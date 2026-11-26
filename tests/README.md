@@ -1532,6 +1532,21 @@ luaebpf` runs only the ones below.
   `line_info`; **load** loads the same program file compiled without the test
   hook, so the quote is the rejection's.
 
+The example case runs an example of the tree as its README does, with the
+object `make install` compiled from its program file.
+
+- **example_filter**: `examples/filter`, run by `lunatik run
+  --context=softirq --percpu --dev=` on the host's end of a veth pair whose
+  peer sits in a namespace of the case's own, where `curl` connects to a
+  listener on the host's end, with an MTU that splits the ClientHello in
+  segments. A ClientHello naming another host than
+  `ebpf.io` reaches the listener and is logged PASS; one naming `ebpf.io`
+  does not, though its connection does, and is logged DROP. The stop leaves
+  no program on the device, no runtime and no pin root. Skips where the
+  object is not installed, where `luaxdp` publishes no BTF and without `socat`
+  or `curl`, and the two ClientHellos where something already listens on port
+  443.
+
 ### monitor
 
 Regression tests for `lunatik_monitor` (spinlock + GC interaction, the gfp its caller
