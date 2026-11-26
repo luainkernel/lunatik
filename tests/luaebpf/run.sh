@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Runs the cases of `lunatik run --dev`, `lunatik attach`, `lunatik detach`, `lunatik stop` and
@@ -13,7 +13,7 @@ DIR="$(dirname "$(readlink -f "$0")")"
 FAILED=0
 
 SEP=""
-CASES="load stop closed unload release undo devices place notarget verifierlog example_filter"
+CASES="load stop closed unload release undo devices place notarget verifierlog example_filter example_sniclassify"
 
 for t in $CASES; do
 	echo "${SEP}# --- $t.sh ---"

@@ -1,6 +1,6 @@
 --
 -- SPDX-FileCopyrightText: (c) 2026 Ashwani Kumar Kamal <ashwanikamal.im421@gmail.com>
--- SPDX-FileCopyrightText: (c) 2024-2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2024-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Based on https://github.com/luainkernel/lunatik/blob/master/examples/filter/sni.lua
@@ -26,7 +26,7 @@ end
 local function sniclassify(ctx)
 	local skb     = ctx:skb()
 	local packet  = skb:data()
-	local payload = ctx:argument():getuint32(0)
+	local payload = ctx:argument():getint64(0)
 	local host    = sni(packet, payload)
 
 	if host then
