@@ -12,7 +12,7 @@ DIR="$(dirname "$(readlink -f "$0")")"
 FAILED=0
 
 SEP=""
-CASES="load stop closed unload undo notarget verifierlog"
+CASES="load stop closed unload undo notarget verifierlog scheduler"
 
 for t in $CASES; do
 	echo "${SEP}# --- $t.sh ---"
