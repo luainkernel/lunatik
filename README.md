@@ -42,8 +42,9 @@ and `sudo lunatik stop passwd` removes it.
 ## Get started
 
 ```sh
-git clone --depth 1 --recurse-submodules https://github.com/luainkernel/lunatik.git
-cd lunatik && sudo make btf_install && make && sudo make install
+git clone --depth 1 https://github.com/luainkernel/lunatik.git
+cd lunatik && git submodule update --init
+sudo make btf_install && make && sudo make install
 sudo lunatik    # a REPL whose lines run in the kernel
 ```
 
