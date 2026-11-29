@@ -395,8 +395,9 @@ and <code>sudo lunatik stop passwd</code> removes it.</p>
 <h2 id="get-started">Get started</h2>
 
 <pre>
-git clone <span class="comment">--depth 1 --recurse-submodules https://github.com/luainkernel/lunatik.git
-</span>cd lunatik &amp;&amp; sudo make btf_install &amp;&amp; make &amp;&amp; sudo make install
+git clone <span class="comment">--depth 1 https://github.com/luainkernel/lunatik.git
+</span>cd lunatik &amp;&amp; git submodule update <span class="comment">--init
+</span>sudo make btf_install &amp;&amp; make &amp;&amp; sudo make install
 sudo lunatik    # a REPL whose lines run <span class="keyword">in</span> the kernel
 </pre>
 
@@ -877,7 +878,7 @@ For more details, see its <a href="https://github.com/luainkernel/klibc/blob/lun
 <a href="../5.1/index.html">5.1 docs</a> ·
 <a href="../5.0/index.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-11-29 03:28:27</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-11-29 13:05:31</span>
 </div>
 </footer>
 </body>

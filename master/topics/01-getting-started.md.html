@@ -230,9 +230,10 @@ sudo apt install lua-readline  # Debian/Ubuntu
 <pre>
 LUNATIK_DIR=~/lunatik  # to be adapted
 <span class="function-name">mkdir</span> <span class="string">"${LUNATIK_DIR}"</span> ; <span class="function-name">cd</span> <span class="string">"${LUNATIK_DIR}"</span>
-git clone <span class="comment">--depth 1 --recurse-submodules https://github.com/luainkernel/lunatik.git
+git clone <span class="comment">--depth 1 https://github.com/luainkernel/lunatik.git
 </span>cd lunatik
-sudo make btf_install
+git submodule update <span class="comment">--init
+</span>sudo make btf_install
 make
 sudo make install
 </pre>
@@ -334,7 +335,7 @@ and remove <code>/etc/kernel/postinst.d/zz-update-lunatik</code> if you installe
 <a href="../../5.1/topics/01-getting-started.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/01-getting-started.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-11-29 03:28:27</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-11-29 13:05:31</span>
 </div>
 </footer>
 </body>
