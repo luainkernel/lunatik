@@ -37,8 +37,9 @@ Compile and install Lunatik:
 ```sh
 LUNATIK_DIR=~/lunatik  # to be adapted
 mkdir "${LUNATIK_DIR}" ; cd "${LUNATIK_DIR}"
-git clone --depth 1 --recurse-submodules https://github.com/luainkernel/lunatik.git
+git clone --depth 1 https://github.com/luainkernel/lunatik.git
 cd lunatik
+git submodule update --init
 sudo make btf_install
 make
 sudo make install
