@@ -8,6 +8,9 @@
 name: Build Modules
 on:
   pull_request:
+    # a bump of the harness mount, whose retry.sh alone the build runs, builds on its push to master
+    paths-ignore:
+    - harness
   push:
     branches:
     - master
