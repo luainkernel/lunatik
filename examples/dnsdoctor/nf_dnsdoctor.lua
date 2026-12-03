@@ -9,13 +9,14 @@ local netfilter = require("netfilter")
 local nf        = require("linux.nf")
 local byteorder = require("byteorder")
 local net       = require("net")
+local socket    = require("linux.socket")
 local action    = nf.action
 local family    = nf.proto
 local hooks     = nf.inet
 local pri       = nf.ip.pri
 local ntoh16    = byteorder.ntoh16
 
-local UDP <const> = 0x11
+local UDP <const> = socket.ipproto.UDP
 local DNS <const> = 0x35
 local IHL <const> = 0x0F
 local UDPLEN <const> = 8
