@@ -44,7 +44,8 @@
 # signed, each verifier allocated by its 6.13 name and, on ENOENT, by the name of 6.12 and earlier.
 #
 # kpp: crypto.kpp agrees ECDH secrets the kernel's P-256, P-384 and, where it serves the curve, P-192
-# vectors give and two generated keys agree on, P-192's where the kernel generates a key for it, opens a secret an ephemeral key wrapped for a key
+# vectors give and two generated keys agree on, P-192's where the kernel generates a key for it,
+# opens a secret an ephemeral key wrapped for a key
 # generated in the kernel through hkdf and gcm(aes), answers nil and EINVAL for a peer's key the curve
 # refuses on P-256 and P-384, which only the binding's check answers, a driver's own refusal raising, and
 # refuses a private key a byte short of each vector's, of another length, out of range, or for another
