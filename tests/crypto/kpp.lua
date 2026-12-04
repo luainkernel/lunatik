@@ -130,7 +130,7 @@ test("crypto.kpp agrees a secret between two generated keys", function()
 	agree("ecdh-nist-p256", 64)
 	agree("ecdh-nist-p384", 96)
 	agree("ecdh-nist-p256-generic", 64)
-	-- ENOENT: FIPS mode serves no ecdh-nist-p192; EINVAL: v6.13 and later serve it and generate no key for it
+	-- ENOENT: FIPS mode serves no ecdh-nist-p192; EINVAL: v6.10 and later refuse to generate a key for it
 	local ok, err = pcall(agree, "ecdh-nist-p192", 48)
 	assert(ok or err == "ENOENT" or err == "EINVAL", tostring(err))
 end)
