@@ -84,6 +84,7 @@ Papers, theses and talks by others that build on or cite this work.
 
 * [The evolution of Lua, continued](https://doi.org/10.1016/j.cola.2025.101326), Roberto Ierusalimschy, Luiz Henrique de Figueiredo, Waldemar Celes, Journal of Computer Languages, 2025
 * [Specification and verification in the field: Applying formal methods to BPF just-in-time compilers in the Linux kernel](https://www.semanticscholar.org/paper/b871ffd6fb22c5964e88bc025d54231e8a3041e3), Luke Nelson, Jacob Van Geffen, Emina Torlak, Xi Wang, USENIX OSDI 2020
+* [Virtualized CPE Services Have Finally Arrived Via Service Delivery Platforms](https://www.nctatechnicalpapers.com/Paper/2019/2019-2019-virtualized-cpe-services-have-finally-arrived-via-service-delivery-platforms), Ian Wheelock, Charles Cheevers, SCTE-ISBE and NCTA technical paper, 2019
 * [Fast, Flexible Packet Filtering in NetBSD using Lua Kernel Scripts](https://2018.eurobsdcon.org/static/slides/Fast,%20Flexible%20Packet%20Filtering%20in%20NetBSD%20using%20Lua%20Kernel%20Scripts%20-%20Andrew%20von%20Dollen.pdf), Andrew von Dollen, EuroBSDCon 2018, Bucharest
 * [Melhoria de tempo na execução de workflows científicos distribuídos baseada na localização informada de arquivos](https://doi.org/10.17771/pucrio.acad.34636), Pedro Mendonça Pinto Rocha, MSc thesis, PUC-Rio, 2018 (in Portuguese)
 * [Malacology: A Programmable Storage System](https://doi.org/10.1145/3064176.3064208), Michael A. Sevilla, Noah Watkins, Ivo Jimenez, Peter Alvaro, Shel Finkelstein, Jeff LeFevre, Carlos Maltzahn, EuroSys 2017
