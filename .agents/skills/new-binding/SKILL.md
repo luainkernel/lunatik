@@ -3,7 +3,7 @@ name: new-binding
 description: Create a new Lunatik kernel module binding (lib/luaX.c) with its build wiring, docs and tests. Use when adding a Lua binding for a kernel API or subsystem.
 ---
 
-AGENTS.md rules everything here: rule 1 (verify in headers and `Module.symvers`), execution
+AGENTS.md and the rules it names rule everything here: rule 1 (verify in headers and `Module.symvers`), execution
 contexts, the object model, C style, comments and LDoc, tests. This skill is the workflow order
 and the wiring the file does not enumerate.
 
@@ -23,6 +23,6 @@ and the wiring the file does not enumerate.
    helper goes to `lunatik.h` only with two or more real users.
 3. **Wire the build**, in alphabetical position in every list: `Kbuild`, `Kconfig`
    (`config LUNATIK_<NAME>`), `Makefile` (`LUNATIK_MODULES`), `config.ld`.
-4. **Docs and tests** per AGENTS.md; a suite under `tests/<name>/` (see the new-test skill).
+4. **Docs and tests** per `.agents/rules/tree.md`; a suite under `tests/<name>/` (see the new-test skill).
 5. **Verify** with the lunatik-cycle skill; grep every new symbol for a caller.
 

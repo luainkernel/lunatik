@@ -103,7 +103,7 @@ the reason the calls are the kernel's sequence.
 `copied.sh` reads the functions a change adds or edits in a C file, against `CHECK_BASE`, for a run of
 16 tokens or more, comments and literals left out, that a function of `lua/`, `luac/` or klibc spells
 too, made of sequences no other C file of the tree spells: code another project wrote is reused, not
-copied (AGENTS.md, *Deciding what to change*), and #2347 copied 22 tokens of `project()` under no note.
+copied (`.agents/rules/kernel.md`, *Deciding what to change*), and #2347 copied 22 tokens of `project()` under no note.
 A sequence the tree spells elsewhere is its own idiom, a call of the Lua API or of the kernel's, and a
 function under a note `based on <function>() @ <path>` follows that function on purpose; neither is named.
 It runs at edit time and over a pull request's diff and annotates, since a copy spread over two files of
@@ -112,7 +112,7 @@ does with `lim` renamed; it reads nothing where the submodules are not checked o
 
 `deferral.sh` reads the lines a change adds to the C of the core or a binding, against `CHECK_BASE`,
 for a deferral: an item of `lunatik_defer`, a work, an irq_work or a tasklet. A hazard is refused in
-its context before it is engineered around (AGENTS.md, *Deciding what to change*). It runs
+its context before it is engineered around (`.agents/rules/kernel.md`, *Deciding what to change*). It runs
 at edit time and over a pull request's diff and annotates, since the core's deferred close is the
 kernel's answer to a release in atomic context; the commit body names the refusal each line it
 prints was weighed against.
@@ -145,10 +145,10 @@ compares nothing is invisible to a budget read where `LUAI_MAXCCALLS` is compare
 
 `contract.sh`, which the mount's `pr-body-guard.sh` runs over an issue a write opens, refuses a finding
 whose stimulus reaches into the runtime's own bookkeeping, out of contract by the honest-mistake bullet
-of AGENTS.md, *Deciding what to change*. `CONTRACT_OK=1` opens it where a script using the API as
+of `.agents/rules/kernel.md`, *Deciding what to change*. `CONTRACT_OK=1` opens it where a script using the API as
 documented reaches the same path. `examples-named.sh`, which the same guard runs over a pull request a
 write opens, fails a body that leaves unnamed an example `examples-touched.sh` lists for its change
-(AGENTS.md, *Before opening a pull request*, item 4), and `EXAMPLES_OK=1` opens one whose body says of
+(the lunatik-cycle skill, *Before opening a pull request*, item 4), and `EXAMPLES_OK=1` opens one whose body says of
 each what it did. Both bind a write to this repository or a fork of it.
 
 `empty-units.sh` reads a tree after `make` and names an object of the tree's own C that defines no
@@ -161,7 +161,7 @@ as `luascx.c` does without `CONFIG_SCHED_CLASS_EXT`, rather than nothing.
 
 `bundled.sh` reads a rev-range and names one whose files take a C binding of `lib/`, a `.c` or a `.h`
 at its top, and a move of the compiler's mount, `luaebpf`, together, whatever commit each one sits in: the
-binding is a pull request of its own and the mount's move is stacked on it (AGENTS.md, *Patches and
+binding is a pull request of its own and the mount's move is stacked on it (`.agents/rules/tree.md`, *Patches and
 commits*), since #2235 carried `lib/luadata.c` under a TC read and the maintainer asked to split it.
 The `Checks` workflow fails a pull request it names, over the range from its base, so the stacked one
 passes; the review's packet runs it over the branch, and the
@@ -180,7 +180,7 @@ into `SCRIPTS_INSTALL_PATH`, or into a variable defined over it, from outside `l
 `tests/`, `autogen/`, `common/` and the root files the table lists, and a file it installs or links into
 the host's Lua path, `LUA_PATH`, `LUA_CPATH` or a variable defined over them, from `lib/`, `examples/` or
 `tests/`, which run only in the kernel; the `Checks` workflow fails on any. Code lives and installs where
-it runs (AGENTS.md, *Layout*), and the luaebpf compiler, which runs only in the CLI's Lua, reached review
+it runs (`.agents/rules/tree.md`, *Layout*), and the luaebpf compiler, which runs only in the CLI's Lua, reached review
 after review at the root of the tree, installing into `/lib/modules/lua/`; once in `bin/`, it required
 `class` from `lib/` through a copy installed in its own root, from a package at `bin/luaebpf/luaebpf/`. A
 source spelled through a variable is not read, so a table the build writes under a variable's name passes
