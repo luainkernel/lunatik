@@ -7,7 +7,8 @@
 # binding's commit, is invisible to whoever reads the history by subject: #848
 # shipped the lock-owner scheme in lunatik.h and doc/capi.md under "fsnotify:
 # watch filesystem events from Lua". The rule is not that core and a binding
-# never mix, which AGENTS.md sanctions; it is that the subject says so.
+# never mix, which the pr-prep skill's commits.md sanctions; it is that the
+# subject says so.
 #
 # This one reads commits, not files, since a subject belongs to a commit and
 # the staged diff the other checks read cannot see commit boundaries. The core

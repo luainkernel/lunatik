@@ -101,7 +101,7 @@ request body with what it did, ran, only loaded or not run and why; `tools/check
 fails a body that leaves one unnamed, and `pr-body-guard.sh` runs it when a pull request opens.
 
 `tools/checks/shadowed-readers.sh` lists the readers of a field a change keeps its own copy of, each
-one a decision (`harness/AGENTS.md`, *Deciding what to change*).
+one a decision (`harness/.agents/rules/code.md`).
 
 A primitive every class inherits, the lock, the allocator, the context check, is changed for the
 caller that needs it, in the arm that caller takes. Widening it to every arm because that is simpler
@@ -117,7 +117,7 @@ resource is spent, not where the bound is read: a recursion that consults nothin
 whatever the measurement showed, and `tools/checks/recursion.sh` lists the ones in the Lua the kernel
 links.
 
-* A check removed as redundant is traced to whoever establishes its invariant (`harness/AGENTS.md`):
+* A check removed as redundant is traced to whoever establishes its invariant (`harness/.agents/rules/code.md`):
   `invoke`'s type check is redundant because `attach` validates the callback first, so it is always a
   function there; a `pcall` that would catch a bad value anyway is a second reason, not the trace.
   A binding's Lua half establishes invariants
@@ -128,7 +128,7 @@ links.
   what the trace showed. `guards.sh` counts the context checks, `lunatik_checkarmed`,
   `lunatik_checkrtnl`, `lunatik_checkowner` and `lunatik_checkirqs`, so `guard-removed.sh` names one
   a change drops.
-* Of the refusals `harness/AGENTS.md` calls a legitimate outcome, `tools/checks/idioms.sh` names a load
+* Of the refusals `harness/.agents/rules/code.md` calls a legitimate outcome, `tools/checks/idioms.sh` names a load
   of one mode.
 * A hazard is refused before it is engineered around. Where a context makes an operation unsafe, the
   operation is refused in that context, and a context is made where none names it yet; a deferral, a
