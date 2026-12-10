@@ -33,7 +33,7 @@ with:
 `core-subject.sh` reads commits rather than files, since a subject belongs to a commit: it takes
 commits or a rev-range (`bash tools/checks/core-subject.sh origin/master..HEAD`) and flags one that
 changes the core under a subject naming only a binding. The rule is not that core and a binding
-never mix, which AGENTS.md, *Patches and commits*, sanctions, but that the subject says so.
+never mix, which the pr-prep skill's `commits.md` sanctions, but that the subject says so.
 
 `kernel-answer.sh` reads commits the same way and names one that builds a mechanism over a kernel
 primitive, RCU, a lock, a reference count or deferred work, with a new function or field, in a body
