@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
-# The contract of AGENTS.md, "Kernel threads", that a line-based read can find: a
+# The contract of .agents/rules/kernel.md, "Kernel threads", that a line-based read can find: a
 # loop that polls thread.shouldstop() gives the CPU up in its body, through
 # linux.schedule(), a helper that calls it, or a call that blocks with a bound.
 # The reader and writer bodies of tests/rcu/object_grace and map_sync looped on
@@ -30,7 +30,7 @@ for file in "$@"; do
 	BEGIN { pause = "schedule[[:space:]]*\\(|yield[[:space:]]*\\(|receive|accept[[:space:]]*\\(|wait|sleep" }
 	function indent(s) { match(s, /^\t*/); return RLENGTH }
 	function report(n) {
-		printf "%s:%d: a loop on thread.shouldstop() with no pause in its body; linux.schedule(), or a call bounded by a timeout (AGENTS.md, Kernel threads)\n", file, n
+		printf "%s:%d: a loop on thread.shouldstop() with no pause in its body; linux.schedule(), or a call bounded by a timeout (.agents/rules/kernel.md, Kernel threads)\n", file, n
 		found = 1
 	}
 	function calls(s,   name) {

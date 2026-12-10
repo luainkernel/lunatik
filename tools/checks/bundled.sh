@@ -26,6 +26,6 @@ compiler=$(grep -E '^luaebpf$' <<< "$files")
 [ -n "$binding" ] && [ -n "$compiler" ] || exit 0
 
 echo "$1 changes a C binding, $(echo $binding), and moves the compiler's mount, luaebpf, together:"
-echo "the binding is a pull request of its own, and the mount's move is stacked on it (AGENTS.md, Patches and commits)"
+echo "the binding is a pull request of its own, and the mount's move is stacked on it (.agents/rules/tree.md, Patches and commits)"
 exit 1
 

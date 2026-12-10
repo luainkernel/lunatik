@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Names a deferral a change adds to the C of the core or of a binding: an item of the core's
-# lunatik_defer, a work, an irq_work or a tasklet. AGENTS.md, "Deciding what to change", has a
+# lunatik_defer, a work, an irq_work or a tasklet. .agents/rules/kernel.md, "Deciding what to change", has a
 # hazard refused in its context before it is engineered around, and a deferral that keeps an
 # unsafe call working is weighed as a capability against that refusal. #1719 wrote the rule,
 # and #1622 still carried a thread's stop handed to lunatik_defer, a back reference and a
@@ -48,7 +48,7 @@ for file in "$@"; do
 	}
 	/^[[:space:]]*(\/?\*|#[[:space:]]*define)/ { next }
 	(all || isadded[FNR]) && $0 ~ deferral {
-		printf "%s:%d: a deferral this change adds: refuse the call in the context that makes it unsafe before deferring it, and name in the commit body the refusal it was weighed against (AGENTS.md, Deciding what to change)\n", file, FNR
+		printf "%s:%d: a deferral this change adds: refuse the call in the context that makes it unsafe before deferring it, and name in the commit body the refusal it was weighed against (.agents/rules/kernel.md, Deciding what to change)\n", file, FNR
 		found = 1
 	}
 	END { exit found }

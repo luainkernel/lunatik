@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
-# Code lives and installs where it runs (AGENTS.md, "Layout"): what runs in the kernel comes from lib/,
+# Code lives and installs where it runs (.agents/rules/tree.md, "Layout"): what runs in the kernel comes from lib/,
 # examples/, tests/, autogen/ and the root files the table lists, and installs under /lib/modules/lua/,
 # where the kernel's require reads; what runs in the CLI installs where the host's Lua finds it; what both
 # run comes from common/ and installs on both sides. The luaebpf compiler, which runs only in the CLI's

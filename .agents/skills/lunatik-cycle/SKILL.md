@@ -1,10 +1,70 @@
 ---
 name: lunatik-cycle
-description: Build, install, reload and run the Lunatik test suites, and recover from a wedged /dev/lunatik, an orphan module, stale autogen output or a vermagic mismatch. Use when building the tree, running tests, or debugging a module that will not load or unload.
+description: Build, install, reload and run the Lunatik test suites and scripts, and recover from a wedged /dev/lunatik, an orphan module, stale autogen output or a vermagic mismatch. Use when building the tree, running tests, or debugging a module that will not load or unload.
 ---
 
-AGENTS.md, "Build, install, test", is the authority on the cycle; this skill orders it and carries what
-the shared host does to it.
+"Build, install, test" and "Running a script" below are the authority on the cycle, and "Before opening a
+pull request" the items of that list that need the host; the rest of this skill orders them and carries
+what the shared host does to them.
+
+# Build, install, test
+
+    sudo apt install linux-headers-$(uname -r)     # after a kernel upgrade
+    make                                           # build every module
+    sudo make install                              # scripts, modules, examples, tests
+    sudo lunatik reload                            # reload the modules
+    sudo lunatik test                              # run every suite
+    sudo lunatik test <suite>                      # run one suite
+
+Use `sudo make install`, not the partial `*_install` targets. Use `sudo lunatik reload`, never
+`rmmod`: the CLI knows the dependency order and unloads cleanly. What the shared host does to a cycle,
+a module that will not unload, a wedged device, a stale install, is this skill's, below.
+
+Never run two `lunatik` operations at once. Concurrent operations wedge `/dev/lunatik` and leave
+processes in D state. `ps` answers for the instant it ran, which is no help when another session
+starts a second later, so a build-install-run cycle takes the lock instead:
+
+    bash harness/tools/lunatik-host sudo lunatik test
+    bash harness/tools/lunatik-host bash harness/tools/watchdog.sh examples/systrack/device
+
+It runs the command with the lock held, names the holder while it waits, and releases on exit
+however the command ends, and runs `harness/tools/checks/disk.sh` as a warning before every cycle.
+The installed tree under `/lib/modules/lua` is shared too: a suite run whose totals do not match the
+tests in your own worktree is a mixed install, one session's modules against another's scripts, and
+it measures neither.
+
+What a worktree holds built and not run is code nobody ran: a cycle run in a worktree not your own
+installs its author's untested edit, and an edit left built while its author waits on a question is
+a crash any session can trigger. An edit is built, installed and run in one step, or reverted before
+the session pauses. A script a cycle reruns lives under `scratch/`, since the reboot such a crash
+forces clears `/tmp`; `harness/tools/lunatik-host` names one it runs from `/tmp`.
+
+## Running a script
+
+    lunatik run [--context=softirq|hardirq] <script>   # one shot
+    lunatik spawn <script>                             # in a kernel thread, always sleepable
+    lunatik stop <script>
+    lunatik list
+
+Scripts are resolved under `/lib/modules/lua/`. The CLI loads the kernel modules a script needs by
+itself, through `require()`. Never tell a user to `modprobe lua*` by hand.
+
+`lunatik run`, `spawn`, `stop` and `list` exit 1 when the kernel refuses them, with `lunatik:` and
+its message on stderr and nothing on stdout, and a wrong invocation exits 2 with the usage on stderr.
+
+# Before opening a pull request
+
+1. `make` is clean, with no new warnings, and a change that touches a `__percpu` pointer, or any
+   other address-space annotated one, is clean under `make C=1` too: sparse models the annotation as
+   an address space, as GCC 14 on x86 does for `__percpu` (`__seg_gs`), so a `void *` holding one, or
+   a cast between the two, is a warning here and a build error there;
+2. `sudo make install && sudo lunatik reload && sudo lunatik test` passes;
+4. every example that uses a binding the change touches is run, not only loaded, through the
+   example's own `setup.sh` and `cleanup.sh` where it has them, and the hand-back says of each
+   one whether it ran, only loaded, or was not run, and why. A loaded script that never fired
+   its hook is the green build the review rule warns about.
+
+Item 3 is in `.agents/rules/tree.md`.
 
 # The cycle
 
