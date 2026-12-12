@@ -49,6 +49,9 @@ jobs:
     - name: Guard cases
       # each command guard read again against the cases it was proved on, its own change or one beneath it
       run: bash harness/tools/checks/cases.sh
+    - name: Hooks wired
+      # each hook a script of this tree or of the mount declares that .claude/settings.json does not run fails the run
+      run: bash harness/tools/checks/wired.sh
     - name: Advisory checks
       # heuristics that nudge a review; they annotate the run and do not fail it
       run: bash harness/tools/checks/advisory.sh --github "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}"
