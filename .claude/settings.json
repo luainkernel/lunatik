@@ -97,6 +97,10 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/memory-guard.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/placement-guard.sh\""
           }
         ]
       },
@@ -153,7 +157,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/checkout-behind.sh\" \"$CLAUDE_PROJECT_DIR\" || echo \"checkout-behind: $CLAUDE_PROJECT_DIR/harness holds no checkout; git -C $CLAUDE_PROJECT_DIR submodule update --init harness checks it out\""
+            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/checkout-behind.sh\" \"$CLAUDE_PROJECT_DIR\""
           }
         ]
       },
