@@ -72,19 +72,9 @@ Item 3 is in `.agents/rules/tree.md`.
     make C=1                 # sparse, for a change touching __percpu or another address space
     bash harness/tools/lunatik-host bash -c 'sudo make install && sudo lunatik reload && sudo lunatik test'
 
-The lock covers install through test as one cycle, since the device and the installed tree under
-`/lib/modules/lua` are shared: another session that installs between your install and your run
-gives you its scripts against your modules. Inside the lock the steps are the usual ones, never a
-partial `*_install` and never `rmmod` by hand:
+The lock covers install through test as one cycle (see `# Build, install, test` for the shared `/lib/modules/lua` tree and why `*_install` and `rmmod` are avoided):
 
-    sudo make install
-    sudo lunatik reload
-    sudo lunatik test [suite]
-
-`lunatik test` runs the INSTALLED suite, so `sudo make install` must precede it. When iterating
-without module changes, `bash tests/<suite>/run.sh` skips the reload and is gentler on the
-device. `make scripts_install` does not install tests: after touching lib or tests, run the full
-install, or the installed suite drifts from the tree.
+`lunatik test` runs the INSTALLED suite, so `sudo make install` must precede it. When iterating without module changes, `bash tests/<suite>/run.sh` skips the reload and is gentler on the device. `make scripts_install` does not install tests: after touching lib or tests, run the full install, or the installed suite drifts from the tree.
 
 A worktree installs only after `make`: `scripts_install` needs the autogen output. Keep the
 install's output visible, and confirm what landed under `/lib/modules/lua/` (timestamp, or a
@@ -134,9 +124,7 @@ hypothesis with what was not captured; `harness/tools/checks/untraced.sh` refuse
 
 # One operation at a time
 
-Never run two lunatik operations concurrently (`test`, `run`, `reload`, a suite's run.sh): the
-device serializes, and concurrent operations deadlock into unkillable D-state processes that
-only a reboot clears. Before starting one:
+Before starting a `lunatik` operation (never run two concurrently; see `# Build, install, test`):
 
     ps -eo pid,stat,cmd | grep -E 'lua5\.5.*[l]unatik|[[]lunatik]'   # any D state = wedged
 
