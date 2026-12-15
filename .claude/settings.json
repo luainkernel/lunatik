@@ -1,5 +1,4 @@
 {
-  "autoCompactWindow": 183000,
   "hooks": {
     "PreToolUse": [
       {
