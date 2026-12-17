@@ -2393,9 +2393,15 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
 
 - **spawn_name**: a spawned script whose name carries an underscore names its
   thread after the last two components of its path, `runtime/my_body` for
-  `tests/runtime/my_body`, and not after the text past the underscore; the
-  check reads the task's comm through the thread `lunatik._ENV.threads`
-  holds.
+  `tests/runtime/my_body`, and not after the text past the underscore; so does
+  one whose name and directory carry a hyphen and a period, `my-dir.d/a-b.c`
+  for `tests/runtime/my-dir.d/a-b.c`, which the test makes; a script with no
+  directory, here the library `class`, names its thread after its one
+  component; a name longer than the 15 characters a task's comm holds,
+  `thread/shouldstop`, is cut to `thread/shouldst` there, and
+  `/proc/<pid>/comm` shows it whole while the body runs, a case that skips
+  outside the initial pid namespace; the checks read each comm through the
+  thread `lunatik._ENV.threads` holds.
 
 - **percpu_netfilter**: the runtimes of a percpu script share one
   `LOCAL_IN` hook: with the ping pinned to the last online CPU, each marked
