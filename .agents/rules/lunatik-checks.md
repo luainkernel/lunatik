@@ -10,7 +10,7 @@ paths:
 # Checks of Lunatik
 
 Lunatik's own checks live in its `tools/checks/`, beside the mount's, which
-`harness/.agents/rules/checks.md` describes: comment and LDoc style on framework files
+`harness/tools/checks.md` describes: comment and LDoc style on framework files
 (`module-conventions.sh`), a sequence of calls a change adds that another C file already makes
 (`core-helper.sh`), a function a change adds that spells a run of code another project wrote
 (`copied.sh`), a deferral a change adds to the core or a binding (`deferral.sh`), a kernel constant
