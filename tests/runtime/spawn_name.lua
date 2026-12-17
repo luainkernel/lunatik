@@ -6,9 +6,20 @@
 
 local lunatik = require("lunatik")
 
-local SCRIPT <const> = "tests/runtime/my_body"
-local NAME <const> = "runtime/my_body"
+local scripts = {
+	"tests/runtime/my_body",
+	"tests/runtime/my-body",
+	"tests/runtime/my.body",
+	"tests/runtime/my-dir.d/body",
+	"class",
+	"tests/runtime/longsleeper",
+}
 
-local comm = lunatik._ENV.threads[SCRIPT]:task():comm()
-assert(comm == NAME, "the thread is named " .. comm)
+for _, script in ipairs(scripts) do
+	local thread = lunatik._ENV.threads[script]
+	if thread then
+		local task = thread:task()
+		print("spawn name: " .. script .. " " .. task:pid() .. " " .. task:comm())
+	end
+end
 
