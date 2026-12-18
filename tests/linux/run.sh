@@ -40,7 +40,8 @@
 # INT_MAX that the script names keep their value. The eleven syscalls asm-generic/unistd.h defines
 # as the name of their __NR3264_ number are in linux.syscall.numbers, and linux.errno holds each
 # errno positive, keyed by the name linux.errname gives it. INT_MAX, which vdso/limits.h defines
-# as a cast and autogen takes because its spec lists it, is linux.limits.int.MAX. linux.eth carries
+# as a cast and autogen takes because its spec lists it, is linux.limits.int.MAX, and S16_MIN and
+# S16_MAX of linux/limits.h, casts alike, are linux.limits.s16.MIN and MAX. linux.eth carries
 # ETH_HLEN and ETH_ALEN at its top, beside the proto table that holds ETH_P_IP, and no ETH_P_ name
 # there, and linux.tls.record carries TLS_RECORD_TYPE_HANDSHAKE.
 #
