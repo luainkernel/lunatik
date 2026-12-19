@@ -70,7 +70,7 @@ return {
 		include = { "ANY", "NOEXIST", "EXIST" } },
 	{ header = "uapi/linux/bpf.h", prefix = "BPF_MAP_TYPE_", module = "bpf.map_type",
 		desc = "BPF map types.",
-		include = { "HASH", "ARRAY", "PERCPU_ARRAY", "LRU_HASH", "QUEUE", "STACK" } },
+		include = { "HASH", "ARRAY", "PERCPU_HASH", "PERCPU_ARRAY", "LRU_HASH", "QUEUE", "STACK" } },
 	{ header = "uapi/linux/bpf.h", prefix = "BPF_FUNC_", module = "bpf.func",
 		desc = "BPF helper function IDs (`enum bpf_func_id`), the number a program's call names.",
 		include = { "map_lookup_elem", "skb_load_bytes", "jiffies64", "trace_printk" } },
