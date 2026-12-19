@@ -62,7 +62,7 @@ row() {
 }
 
 row table_new "table_new.bpf.lua:5: a table constructor cannot run in the kernel" \
-	$'\tlocal t = {}\n\treturn t[1]'
+	$'\tlocal t = {1, 2}\n\treturn t[1]'
 row table_write "table_write.bpf.lua:6: a table cannot be written in a compiled function" \
 	$'\tlocal t = ports\n\tt[1] = 2\n\treturn 0' 'local ports = {}'
 row table_field "table_field.bpf.lua:5: a table cannot be written in a compiled function" \
