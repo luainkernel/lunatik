@@ -1,0 +1,162 @@
+#
+# SPDX-FileCopyrightText: (c) 2026 Ashwani Kumar Kamal <ashwanikamal.im421@gmail.com>
+# SPDX-License-Identifier: MIT OR GPL-2.0-only
+#
+
+name: CI test
+on:
+  pull_request:
+    # a bump of the harness mount, whose retry.sh alone the job runs, runs on its push to master
+    paths-ignore:
+    - harness
+  push:
+    branches:
+    - master
+jobs:
+  test:
+    name: test ${{ matrix.kernel-version }} under virtme-ng
+    strategy:
+      matrix:
+        # v6.12 and later: tests/scx and tests/luaebpf/scheduler.sh skip on a kernel without sched_ext
+        kernel-version: [6.18]
+      fail-fast: false
+    runs-on: ubuntu-latest
+    # vng exits on a panic, and waits forever on a guest that hangs
+    timeout-minutes: 90
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+    - name: Install dependencies
+      run: |
+        # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
+        bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq build-essential bc bison flex libssl-dev dwarves libelf-dev libbpf-dev libncurses-dev clang llvm pkg-config libpcap-dev lua5.5 m4 lld linux-tools-common qemu-system-x86 iproute2 iw socat conntrack pipx'
+        # pinned: virtme-configkernel's list of options is the release's
+        bash harness/tools/retry.sh 5 90 pipx install virtme-ng==1.42
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+    - name: Setup kernel ${{ matrix.kernel-version }}
+      run: |
+        KERNEL_DIR=$(bash tools/kernel-source.sh "${{ matrix.kernel-version }}")
+        echo "KERNEL_DIR=$KERNEL_DIR" >> "$GITHUB_ENV"
+    - name: Configure and build the kernel
+      working-directory: ${{ env.KERNEL_DIR }}
+      run: |
+        make defconfig
+        # before the options below: it adds the virtio and 9p ones vng boots through, and turns off NETFILTER, IPV6 and others they set
+        virtme-configkernel --update
+        cat > "$RUNNER_TEMP/options" <<'EOF'
+        CONFIG_STACK_VALIDATION=n
+        CONFIG_WERROR=n
+        CONFIG_DEBUG_INFO_REDUCED=n
+        CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT=y
+        CONFIG_DEBUG_INFO_BTF=y
+        # the kfuncs of luaxdp, luatc and luascx resolve only in a module that carries BTF
+        CONFIG_DEBUG_INFO_BTF_MODULES=y
+        # tests/lib.sh reads /proc/config.gz to tell which cases this kernel cannot run
+        CONFIG_IKCONFIG=y
+        CONFIG_IKCONFIG_PROC=y
+        CONFIG_BPF_SYSCALL=y
+        CONFIG_BPF_JIT=y
+        CONFIG_BPF_EVENTS=y
+        CONFIG_SCHED_CLASS_EXT=y
+        CONFIG_NET=y
+        CONFIG_NET_NS=y
+        CONFIG_INET=y
+        CONFIG_IPV6=y
+        CONFIG_NET_IPIP=y
+        CONFIG_NETFILTER=y
+        CONFIG_NETFILTER_ADVANCED=y
+        CONFIG_NF_CONNTRACK=y
+        CONFIG_NF_CONNTRACK_MARK=y
+        # conntrack -L, which tests/skb/connmark reads the mark with, asks through ctnetlink
+        CONFIG_NF_CT_NETLINK=y
+        CONFIG_NF_TABLES=y
+        # tests/netfilter/register reads the ARP and bridge families' hook tables
+        CONFIG_NF_TABLES_ARP=y
+        CONFIG_BRIDGE=m
+        CONFIG_NF_TABLES_BRIDGE=m
+        CONFIG_IP_MULTIPLE_TABLES=y
+        CONFIG_IPV6_MULTIPLE_TABLES=y
+        CONFIG_VETH=y
+        # the notifier, netlink and linux/hwaddr cases create dummy devices
+        CONFIG_DUMMY=y
+        CONFIG_NET_SCHED=y
+        # the clsact qdisc the tc and luaebpf cases attach to is NET_SCH_INGRESS's, which depends on NET_CLS_ACT
+        CONFIG_NET_CLS_ACT=y
+        CONFIG_NET_SCH_INGRESS=y
+        CONFIG_NET_CLS_BPF=y
+        CONFIG_NET_ACT_BPF=y
+        # what the cases skip without: nft's ip tables and ct for the socket and connmark cases, the
+        # devices of the skb and tc ones, and the radios of the nl80211 ones
+        CONFIG_NF_TABLES_IPV4=y
+        CONFIG_NFT_CT=m
+        CONFIG_VXLAN=m
+        CONFIG_MACSEC=m
+        CONFIG_NETDEVSIM=m
+        CONFIG_VLAN_8021Q=m
+        CONFIG_XFRM_USER=m
+        CONFIG_INET_ESP=m
+        CONFIG_INET_ESP_OFFLOAD=m
+        CONFIG_WIRELESS=y
+        CONFIG_CFG80211=m
+        CONFIG_MAC80211=m
+        CONFIG_WLAN=y
+        CONFIG_MAC80211_HWSIM=m
+        CONFIG_KPROBES=y
+        CONFIG_KALLSYMS_ALL=y
+        CONFIG_FUNCTION_ERROR_INJECTION=y
+        CONFIG_BPF_KPROBE_OVERRIDE=y
+        CONFIG_FAULT_INJECTION=y
+        CONFIG_FAIL_PAGE_ALLOC=y
+        CONFIG_TRACING=y
+        CONFIG_HID=y
+        CONFIG_HIDRAW=y
+        CONFIG_UHID=y
+        CONFIG_VT=y
+        CONFIG_FANOTIFY=y
+        CONFIG_FANOTIFY_ACCESS_PERMISSIONS=y
+        # these select the CRYPTO_*2 options the crypto and darken cases skip without
+        CONFIG_CRYPTO_USER_API_HASH=y
+        CONFIG_CRYPTO_USER_API_SKCIPHER=y
+        CONFIG_CRYPTO_USER_API_AEAD=y
+        CONFIG_CRYPTO_USER_API_RNG=y
+        CONFIG_CRYPTO_SHA256=y
+        CONFIG_CRYPTO_SHA512=y
+        CONFIG_CRYPTO_HMAC=y
+        CONFIG_CRYPTO_CBC=y
+        CONFIG_CRYPTO_GCM=y
+        CONFIG_CRYPTO_AES=y
+        CONFIG_CRYPTO_AUTHENC=y
+        CONFIG_CRYPTO_NULL=y
+        CONFIG_CRYPTO_ECDH=y
+        CONFIG_CRYPTO_ECDSA=y
+        CONFIG_CRYPTO_RSA=y
+        CONFIG_CRYPTO_DRBG_MENU=y
+        # modules, which the crypto cases load and count
+        CONFIG_CRYPTO_LZ4=m
+        CONFIG_CRYPTO_CRYPTD=m
+        CONFIG_CRYPTO_ANSI_CPRNG=m
+        EOF
+        cat "$RUNNER_TEMP/options" >> .config
+        make olddefconfig
+        bash "$GITHUB_WORKSPACE/tools/kconfig-held.sh" < "$RUNNER_TEMP/options"
+        # vng --run boots the bzImage; modules writes modules.order and Module.symvers, which vng and Lunatik's build read
+        make -j"$(nproc)" bzImage modules
+    - name: Build Lunatik modules
+      run: |
+        # no make clean: kbuild's walks the whole workspace, and would delete the .ko files and modules.order of the kernel in it
+        make -j"$(nproc)" MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"
+    - name: Boot under virtme-ng and run the suite
+      working-directory: ${{ env.KERNEL_DIR }}
+      run: |
+        cat > "$RUNNER_TEMP/in-guest.sh" <<EOF
+        set -euxo pipefail
+        # vng's guest leaves out the directory make install puts lunatik and lunatic in
+        export PATH=/usr/local/sbin:\$PATH
+        cd "$GITHUB_WORKSPACE"
+        make install
+        lunatik test
+        EOF
+        # sudo: the file server vng runs on the host writes make install's files in /usr/local as its own user
+        sudo env "PATH=$PATH" vng --run . --rw --user root --exec "bash $RUNNER_TEMP/in-guest.sh"
