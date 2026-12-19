@@ -1499,6 +1499,13 @@ it reads the counts beside it through `luaebpf.errors`, the reader of
   those stops logs at the write's line, once, `string.pack`'s "unsigned
   overflow" or "integer overflow", or "the map '<name>' refused the update" or
   "the delete". A value that is not a number is refused.
+- **percpu**: a `percpu_hash` and a `percpu_array` a program file declares are
+  pinned as those types, and a program that adds 1 to one key of each, with a
+  lookup and an update, runs pinned to every online CPU at once, a hundred
+  thousand times on each: the values each CPU holds under the key, read back
+  through the loader, sum to the runs made in both maps, no add lost; skipped
+  on a host of one CPU. A `percpu_array` keyed by eight bytes is refused at its
+  line, as an array is.
 - **struct**: a map whose value spec is a `struct` codec, read a field at a
   time: one field of every width and signedness with a gap the codec reads as
   padding and a field marked `bigendian` of each width, a signed one and a
