@@ -2391,11 +2391,17 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   the thread before it closes the runtime, whose lock the body holds while
   it runs.
 
-- **spawn_name**: a spawned script whose name carries an underscore names its
-  thread after the last two components of its path, `runtime/my_body` for
-  `tests/runtime/my_body`, and not after the text past the underscore; the
-  check reads the task's comm through the thread `lunatik._ENV.threads`
-  holds.
+- **spawn_name**: a spawned script whose name carries an underscore, a hyphen
+  or a period names its thread after the last two components of its path,
+  `runtime/my_body` for `tests/runtime/my_body`, and not after the text past
+  that character, so does one whose directory carries a hyphen and a period,
+  `my-dir.d/body` for `tests/runtime/my-dir.d/body`, which the test makes, a
+  script with no directory, the library `class` here, names it after its one
+  component: `runtime/longsleeper`, longer than the 15 characters a task's
+  comm holds, is cut to `runtime/longsle` there, and `/proc/<pid>/comm` shows
+  the whole name while the body runs, a case that skips outside the initial
+  pid namespace, the check reads each comm through the thread
+  `lunatik._ENV.threads` holds.
 
 - **percpu_netfilter**: the runtimes of a percpu script share one
   `LOCAL_IN` hook: with the ping pinned to the last online CPU, each marked
@@ -3430,4 +3436,3 @@ bound before, and a first attach, which finds nothing, logs nothing.
   run again gets the ping only if the kfunc looks it up in the new
   `_ENV.runtimes`, and not in the table it found first, which the runner emptied.
   The case runs last, since the reload replaces every module nothing holds.
-
