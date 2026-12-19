@@ -207,11 +207,12 @@ luaebpf_logcase() {
 	ktap_pass "luaebpf: $title"
 }
 
-# what a pinned map holds under a key, as bpftool prints it, or "absent"
+# what a pinned map holds under a key, as bpftool prints it, on one line, or "absent": bpftool prints
+# a long entry over several lines, its value after "value:" on that line or on the lines below it
 luaebpf_lookup() {
 	local out
 	out=$(bpftool map lookup pinned "$LUAEBPF_MAPS/$1" key $2 2>&1) || { echo absent; return; }
-	echo "$out" | grep -oP 'value: \K.*' | sed 's/ *$//'
+	echo "$out" | sed -n '/value:/,$p' | sed 's/.*value://' | tr -s ' \n' ' ' | sed 's/^ *//; s/ *$//'
 }
 
 # what the program <name> kept in the map corpus.lua declares, under the key the program file's
