@@ -12,9 +12,10 @@
 #     with the same codec, and each program finds that entry on that frame and misses it on a frame
 #     that differs in one field, a frame per field. A field at a wrong offset or width, a byte order
 #     swapped where the layout marks none or kept where it marks one, and padding left to what the
-#     stack held, each key bytes no writer packed. The IPv4 key gets its ports and its protocol by
-#     assignment after its constructor, and the IPv6 one gets every field in the constructor that
-#     indexes the map
+#     stack held, each key bytes no writer packed; the IPv4 program first packs a key of all ones in
+#     the same bytes below its frame, which the tuple's padding reads back unless zeroed. The IPv4
+#     key gets its ports and its protocol by assignment after its constructor, and the IPv6 one gets
+#     every field in the constructor that indexes the map
 #   - a prefix key, a four-byte length then the eight-byte halves of an address at offsets four
 #     and twelve, verifies, which the verifier refuses of a store to the stack not aligned to its
 #     width, and finds and misses as the tuples do

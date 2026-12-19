@@ -68,6 +68,13 @@ local prefix = struct{size = 20, fields = {
 	{name = "lo", offset = 12, size = 8, signed = true},
 }}
 
+-- sixteen bytes a program gives all ones before it packs the IPv4 tuple in the same bytes below the
+-- frame, whose padding then reads those ones back unless the tuple's packing zeroes it
+local ones = struct{size = 16, fields = {
+	{name = "hi", offset = 0, size = 8, signed = true},
+	{name = "lo", offset = 8, size = 8, signed = true},
+}}
+
 -- a signed byte and an unsigned one, which a field the program computes passes
 local narrow = struct{size = 2, fields = {
 	{name = "s", offset = 0, size = 1, signed = true},
@@ -80,11 +87,13 @@ local prefixes = map.hash("prefixes", {key = prefix, value = VALUE, entries = EN
 local written4 = map.hash("written4", {key = tuple4, value = VALUE, entries = ENTRIES})
 local written6 = map.lru_hash("written6", {key = tuple6, value = VALUE, entries = ENTRIES})
 local narrows  = map.hash("narrows", {key = narrow, value = VALUE, entries = ENTRIES})
+local filled   = map.hash("filled", {key = ones, value = VALUE, entries = ENTRIES})
 
 -- the IPv4 key built a field at a time after its constructor, the ports through a view
 local function lookup4(keep)
 	return function(ctx)
 		local p = ctx:packet()
+		filled[{hi = -1, lo = -1}] = nil
 		local tcp = tcphdr:view(p, TCP4)
 		local k = {saddr = p:getuint32(SADDR4), daddr = p:getuint32(DADDR4)}
 		k.sport = tcp.source
