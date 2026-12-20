@@ -160,6 +160,7 @@ window.LUNATIK_SEARCH = [
 ["linux.kbd","modules/linux.kbd.html","Module · Linux kernel constants exposed under linux.kbd."],
 ["linux.limits","modules/linux.limits.html","Module · Linux kernel constants exposed under linux.limits."],
 ["int","modules/linux.limits.html#int","linux.limits · Limits of the C int."],
+["s16","modules/linux.limits.html#s16","linux.limits · Limits of the kernel's s16, the type of struct bpf_insn's off, the most a jump spans."],
 ["linux.netdev","modules/linux.netdev.html","Module · Linux kernel constants exposed under linux.netdev."],
 ["cmd","modules/linux.netdev.html#cmd","linux.netdev · Network device notifier event types."],
 ["linux.netlink","modules/linux.netlink.html","Module · Linux kernel constants exposed under linux.netlink."],
