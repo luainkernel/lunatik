@@ -1,1 +1,0 @@
-../../harness/.agents/agents/lunatik-groomer.md
