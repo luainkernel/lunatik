@@ -97,7 +97,9 @@ Tests for the `bpf` module (pinned eBPF map access). Requires
   raising and storing nothing, the table proxy (assignment, `E2BIG` for a new key assigned to a
   full hash, `nil` delete, `pairs`, `<close>`
   and function-named keys as plain map keys) over hash, array and
-  lru_hash, the queue and stack objects (`push`/`pop`/`peek`, FIFO and
+  lru_hash, a longest-prefix-match map indexed by an address answering
+  its longest prefix, whose `pairs` raises `EOPNOTSUPP`,
+  the queue and stack objects (`push`/`pop`/`peek`, FIFO and
   LIFO order, empty `nil`, full `false`, `info`), spec size validation,
   the refusal of a table spec with no `fields` and the cross-type rejection.
 - **map_softirq**: opens and exercises the hash map while loading a

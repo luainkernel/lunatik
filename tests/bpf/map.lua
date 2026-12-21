@@ -14,6 +14,7 @@ local tbl_path   = "/sys/fs/bpf/test_map_tbl"
 local map_path   = "/sys/fs/bpf/test_map"
 local array_path = "/sys/fs/bpf/test_map_array"
 local lru_path   = "/sys/fs/bpf/test_map_lru"
+local lpm_path   = "/sys/fs/bpf/test_map_lpm4"
 local queue_path = "/sys/fs/bpf/test_map_queue"
 local stack_path = "/sys/fs/bpf/test_map_stack"
 local full_path  = "/sys/fs/bpf/test_map_full"
@@ -139,6 +140,22 @@ test("bpf.map lru_hash round-trip", function()
 	assert(t.abc == "xyz", "expected 'xyz', got: " .. tostring(t.abc))
 	t.abc = nil
 	assert(t.abc == nil, "expected nil after delete")
+end)
+
+test("bpf.map lpm_trie indexing answers the longest prefix and pairs raises", function()
+	local networks <close> = map.lpm_trie(lpm_path, "I4>I4", "c3")
+	networks[{16, 0xc0000000}] = "sht"
+	networks[{24, 0xc0000200}] = "lng"
+	local longer, shorter = networks[{32, 0xc0000201}], networks[{32, 0xc0000301}]
+	local walk = pairs(networks)
+	local walked, err = pcall(walk, networks)
+	networks[{24, 0xc0000200}] = nil
+	local left = networks[{32, 0xc0000201}]
+	networks[{16, 0xc0000000}] = nil
+	assert(longer == "lng", "expected the /24's 'lng', got: " .. tostring(longer))
+	assert(shorter == "sht", "expected the /16's 'sht', got: " .. tostring(shorter))
+	assert(not walked and err == "EOPNOTSUPP", "expected pairs to raise EOPNOTSUPP, got: " .. tostring(err))
+	assert(left == "sht", "expected the /16's 'sht' once the /24 is deleted, got: " .. tostring(left))
 end)
 
 test("bpf.map rejects mismatched specs", function()
