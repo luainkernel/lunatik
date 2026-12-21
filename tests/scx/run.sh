@@ -47,7 +47,11 @@
 # writes the same entry off the lock, where luarcu still asks for GFP_ATOMIC and the
 # Lua allocator for GFP_KERNEL, both with __GFP_KSWAPD_RECLAIM: the body's events are
 # read as the script loads, before the scheduler registers, being the first the
-# instance overwrites. The alloc cases skip where the cells do or tracefs has no
+# instance overwrites. The Lua allocator's events are read by the module of their call
+# site, since a kernel built without frame pointers lets lunatik_alloc tail-call krealloc
+# and the event then names a function of the Lua core; off the lock they are told from the
+# core's other GFP_KERNEL allocations, a runtime's among them, by __GFP_NOWARN, which the
+# Lua allocator alone asks for. The alloc cases skip where the cells do or tracefs has no
 # kmem:kmalloc event, and fail where every cell does before the record is read.
 #
 # The runqueue cases register a scheduler of their own, whose enqueue calls
@@ -167,8 +171,9 @@ INSTANCE="$TRACING/instances/lunatik_scx"
 KMALLOC="$INSTANCE/events/kmem/kmalloc"
 FREES="$TRACING/instances/lunatik_scx_free"
 
-# asked <site> <flags>: an allocation made at <site> asked for <flags>, a name the event prints among its gfp_flags
-asked() { grep -F "call_site=$1" "$INSTANCE/trace" 2>/dev/null | grep -qE "gfp_flags=([^ ]*\|)?$2(\|[^ ]*)? "; }
+LUASITE='[^ ]+ \[lunatik\]' # any function of the core: lunatik_alloc may tail-call krealloc
+# asked <site> <flags>: an allocation whose call site matches <site> asked for <flags>, as the event prints its gfp_flags
+asked() { grep -E "call_site=$1" "$INSTANCE/trace" 2>/dev/null | grep -qE "gfp_flags=([^ ]*\|)?$2(\|[^ ]*)? "; }
 
 ktap_header
 ktap_plan $((4 + ${#RUNQUEUE_TITLES[@]} + ${#CELLS[@]} + ${#ALLOC_TITLES[@]}))
@@ -433,17 +438,17 @@ alloc()
 		allocs skip "$2"
 		return
 	fi
-	if asked lunatik_alloc+ __GFP_HIGH && asked luarcu_ __GFP_HIGH && asked luarcu_ __GFP_NOWARN; then
+	if asked "$LUASITE" __GFP_HIGH && asked luarcu_ __GFP_HIGH && asked luarcu_ __GFP_NOWARN; then
 		ktap_pass "${ALLOC_TITLES[0]}"
 	else
 		ktap_fail "${ALLOC_TITLES[0]}"
-		comment "$(grep -E 'call_site=(lunatik_alloc|luarcu_)' "$INSTANCE/trace" | tail -4)"
+		comment "$(grep -E "call_site=($LUASITE|luarcu_)" "$INSTANCE/trace" | tail -4)"
 	fi
 	if [ "$1" -eq 0 ]; then
 		ktap_pass "${ALLOC_TITLES[1]}"
 	else
 		ktap_fail "${ALLOC_TITLES[1]}"
-		comment "$(grep -E 'call_site=(lunatik_alloc|luarcu_)' "$INSTANCE/trace" | head -4)"
+		comment "$(grep -E "call_site=($LUASITE|luarcu_)" "$INSTANCE/trace" | head -4)"
 	fi
 }
 
@@ -459,7 +464,7 @@ pass()
 	mkdir "$INSTANCE" 2>/dev/null && echo 1 > "$KMALLOC/enable" 2>/dev/null || traceless="no kmem:kmalloc event in tracefs"
 	run_test --context=hardirq "$PASS" || { cells fail "$PASS did not run"; allocs fail "$PASS did not run"; return; }
 	# before the scheduler registers: on a busy host its callbacks' events push the body's out of the instance's buffer
-	asked lunatik_alloc+ GFP_KERNEL && asked luarcu_ GFP_ATOMIC; offlock=$?
+	asked "$LUASITE" 'GFP_KERNEL\|__GFP_NOWARN' && asked luarcu_ GFP_ATOMIC; offlock=$?
 	bpftool struct_ops register "$DIR/scx_pass.bpf.o" > /dev/null ||
 		{ cells fail "the scheduler did not register"; allocs fail "the scheduler did not register"; return; }
 
