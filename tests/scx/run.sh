@@ -47,8 +47,11 @@
 # writes the same entry off the lock, where luarcu still asks for GFP_ATOMIC and the
 # Lua allocator for GFP_KERNEL, both with __GFP_KSWAPD_RECLAIM: the body's events are
 # read as the script loads, before the scheduler registers, being the first the
-# instance overwrites. The alloc cases skip where the cells do or tracefs has no
-# kmem:kmalloc event, and fail where every cell does before the record is read.
+# instance overwrites. A kmalloc event names the function that called the allocator:
+# krealloc is a tail call from lunatik_alloc, so the event names its Lua caller rather
+# than lunatik_alloc, and the module tag [lunatik] identifies the Lua allocator's
+# events. The alloc cases skip where the cells do or tracefs has no kmem:kmalloc
+# event, and fail where every cell does before the record is read.
 #
 # The runqueue cases register a scheduler of their own, whose enqueue calls
 # bpf_luascx_run for runqueue.lua and whose select_cpu dispatches nothing, so that
@@ -169,6 +172,8 @@ FREES="$TRACING/instances/lunatik_scx_free"
 
 # asked <site> <flags>: an allocation made at <site> asked for <flags>, a name the event prints among its gfp_flags
 asked() { grep -F "call_site=$1" "$INSTANCE/trace" 2>/dev/null | grep -qE "gfp_flags=([^ ]*\|)?$2(\|[^ ]*)? "; }
+# askedby <module> <flags>: an allocation made in <module> asked for <flags>, for call sites whose symbol is not the allocator
+askedby() { grep -E "call_site=[^ ]+ \[$1\]" "$INSTANCE/trace" 2>/dev/null | grep -qE "gfp_flags=([^ ]*\|)?$2(\|[^ ]*)? "; }
 
 ktap_header
 ktap_plan $((4 + ${#RUNQUEUE_TITLES[@]} + ${#CELLS[@]} + ${#ALLOC_TITLES[@]}))
@@ -433,7 +438,7 @@ alloc()
 		allocs skip "$2"
 		return
 	fi
-	if asked lunatik_alloc+ __GFP_HIGH && asked luarcu_ __GFP_HIGH && asked luarcu_ __GFP_NOWARN; then
+	if askedby lunatik __GFP_HIGH && asked luarcu_ __GFP_HIGH && asked luarcu_ __GFP_NOWARN; then
 		ktap_pass "${ALLOC_TITLES[0]}"
 	else
 		ktap_fail "${ALLOC_TITLES[0]}"
@@ -459,7 +464,7 @@ pass()
 	mkdir "$INSTANCE" 2>/dev/null && echo 1 > "$KMALLOC/enable" 2>/dev/null || traceless="no kmem:kmalloc event in tracefs"
 	run_test --context=hardirq "$PASS" || { cells fail "$PASS did not run"; allocs fail "$PASS did not run"; return; }
 	# before the scheduler registers: on a busy host its callbacks' events push the body's out of the instance's buffer
-	asked lunatik_alloc+ GFP_KERNEL && asked luarcu_ GFP_ATOMIC; offlock=$?
+	askedby lunatik GFP_KERNEL && asked luarcu_ GFP_ATOMIC; offlock=$?
 	bpftool struct_ops register "$DIR/scx_pass.bpf.o" > /dev/null ||
 		{ cells fail "the scheduler did not register"; allocs fail "the scheduler did not register"; return; }
 
