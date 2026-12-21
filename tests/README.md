@@ -1618,6 +1618,15 @@ suite's own; each tears down before it reads its verdict.
   that root alone; a stop spelled with the `.lua` the runner drops takes the
   deployment down; a stop of a name that climbs out of the pins path removes
   nothing where it lands.
+- **closed**: a script whose only part is its object, `loader.bpf.lua`'s
+  installed as `bare`, runs and stops with `/dev/lunatik` closed to writes, a
+  read-only file bound over it in a mount namespace of the case's own: the run
+  pins the maps and the link, the device carries the program the link holds,
+  and no runtime is registered; the stop exits 0 with the link, the maps and
+  the root gone; a second run redeploys, and a stop of it once stopped exits 1,
+  not running. `loader`, the same object with a kernel script beside it, asks
+  the driver: closed, its run exits 1 with the device's refusal and leaves
+  nothing; open, it registers the runtime, and its stop takes it down.
 - **unload**: an unload, which `reload` and `lunatik test` run through, takes
   down every compiled program a run attached, the one beside a kernel script
   and the one with none, which has no runtime for the shutdown to stop: neither

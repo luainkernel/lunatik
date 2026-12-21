@@ -278,7 +278,9 @@ runtimes, so no program outlives it, not even one with no runtime to stop.
 
 A run of a script that is already running is refused before anything is touched. A script with an
 object and no `<script>.lua` runs the program alone, with no runtime: it takes no `--context` and no
-`--percpu`, and with no runtime to refuse it, a second run redeploys it. `--dev` is required where
+`--percpu`, and with no runtime to refuse it, a second run redeploys it. Neither its run nor
+its stop writes to `/dev/lunatik` or loads a module, so a program of it that calls the runtime loads
+only where `lunatik load` has loaded the module that registers the call. `--dev` is required where
 there is an object and refused where there is none, both exiting 2 with the usage. A name with a
 dot has no root, since bpffs refuses the dot, and neither has one with an empty component, a leading
 or a doubled `/`, which would spell the root of a run registered under the other spelling: its run
