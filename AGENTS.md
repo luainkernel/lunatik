@@ -61,6 +61,8 @@ The kernel's own answer and the hazards a change refuses: `harness/.agents/rules
 another project wrote, and the guards and refusals of Lunatik's core and its bindings:
 `.agents/rules/lunatik-kernel.md`.
 
+The consumers a need is read in are the clones that `LUNATIK_CONSUMERS` lists.
+
 ## Patches and commits
 
 The bullet on a C binding and a move of the compiler's mount: `.agents/rules/tree.md`.
