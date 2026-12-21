@@ -10,23 +10,22 @@ paths:
 # Checks of Lunatik
 
 Lunatik's own checks live in its `tools/checks/`, beside the mount's, which
-`harness/.agents/rules/checks.md` describes: comment and LDoc style on framework files
+`harness/tools/checks.md` describes: comment and LDoc style on framework files
 (`module-conventions.sh`), a sequence of calls a change adds that another C file already makes
-(`core-helper.sh`), a function a change adds that spells a run of code another project wrote
-(`copied.sh`), a deferral a change adds to the core or a binding (`deferral.sh`), a kernel constant
-the Lua of the compiler or of `lib/` spells by hand (`hardcoded.sh`), test scripts that cannot detect
-a failed load or a case their Lua script skips (`test-harness.sh`), a kernel thread loop that never
-pauses (`kthread.sh`), cppcheck on userspace test C (`cppcheck-tests.sh`), a recursion in the Lua the
-kernel links that counts no C level and no bound names (`recursion.sh`), the readers of a field the
-change keeps its own copy of (`shadowed-readers.sh`), the classes and callers a changed core primitive
-reaches (`blast-radius.sh`), the examples that use a binding the change touches, which a review runs
-(`examples-touched.sh`), and the refusal of a string function the kernel removed (`pre-commit`, which
-runs the mount's gate first). Each takes file paths and skips what does not apply. The `edit`,
-`advisory` and `commit` keys of `.agents/harness.conf` name the ones the mount's `on-edit.sh` runs at
-edit time and its `advisory.sh` over a change, and `range` the ones its `review-packet.sh` runs over a
-branch. The commit gate is Lunatik's `pre-commit`, and `commit-msg` a link to the mount's, installed
-with:
+(`core-helper.sh`), a deferral a change adds to the core or a binding (`deferral.sh`), a recursion in
+the Lua the kernel links that counts no C level and no bound names (`recursion.sh`), the classes and
+callers a changed core primitive reaches (`blast-radius.sh`), the examples that use a binding the
+change touches, which a review runs (`examples-touched.sh`), and the refusal of a string function the
+kernel removed (`pre-commit`, which runs the mount's gate first). Each takes file paths and skips what
+does not apply. The `edit`, `advisory` and `commit` keys of `.agents/harness.conf` name the ones the
+mount's `on-edit.sh` runs at edit time and its `advisory.sh` over a change, and `range` the ones its
+`review-packet.sh` runs over a branch. The checks of the mount that read a kernel module project, its
+crash guards, its tests and the stimulus a finding is refused for, read Lunatik through the `guards`, `guardshape`, `guardwild`, `stimulus` and `tests` keys of
+that file, and a check of the `lunatik_check*` family a change adds to `lunatik.h` takes its name in
+the `guards` key. The commit gate is Lunatik's `pre-commit`, and `commit-msg` a link to the mount's,
+installed with:
 
+    # in a Lunatik checkout
     ln -s ../../tools/checks/pre-commit .git/hooks/pre-commit
     ln -s ../../tools/checks/commit-msg .git/hooks/commit-msg
 
@@ -34,36 +33,6 @@ with:
 commits or a rev-range (`bash tools/checks/core-subject.sh origin/master..HEAD`) and flags one that
 changes the core under a subject naming only a binding. The rule is not that core and a binding
 never mix, which the pr-prep skill's `commits.md` sanctions, but that the subject says so.
-
-`kernel-answer.sh` reads commits the same way and names one that builds a mechanism over a kernel
-primitive, RCU, a lock, a reference count or deferred work, with a new function or field, in a body
-that cites neither a `Documentation/` page nor one of that family's own facilities: the kernel has
-usually answered the problem already, and the comparison belongs in the body where the reviewer reads:
-`Documentation/RCU/whatisRCU.rst` says "Will readers need to block? If so, you need SRCU". It annotates, since
-a body can cite the page and still not read it.
-
-`guard-removed.sh` names the crash guards a C file drops against `HEAD` (a checker, an
-`argcheck`, a context check): removing one and running the test that covers it reproduces the
-crash the guard prevents, and on the shared host that is a forced reboot. `crash-guard.sh`, wired
-before a shell call as the mount's guards are, blocks an install, reload or run while any
-worktree drops such a line, unless the command carries `CRASH_AB_OK=1`, set once the maintainer
-authorized the experiment and named the machine it may take down. A command line that writes a C
-source or header, by a redirection onto it or a `sed -i`, `git checkout` or `git restore` naming
-it or its directory, and installs or runs in the same call is blocked under the same marker, since
-the worktrees are read before the call runs: the edit goes in a call of its own, and the install
-after it is read against the tree the edit left. A write a script file makes is not on the line, and
-the line is all the guard reads. A line that installs reads the tree its `make install` runs in,
-the cwd moved by each `cd` and by make's own `-C`, for the install and the runs after it on the line,
-since under `harness/tools/lunatik-host`'s lock they run what it just installed. A line that only runs what is
-installed, one that runs before its first install, one whose tree is not resolved and one that moves
-a directory by another spelling, `pushd`, `env -C`, `sudo -D` or a make option such as `-sC` or
-`--dir=`, read every worktree of the checkout, so one another session left dirty blocks this session's run; its owner
-cleans it, and a review says its run was blocked rather than overriding a guard that was not about its
-tree.
-A guard that only moved, into a helper the methods now share, onto another index or into a
-`LUNATIK_PRIVATECHECKER` that checks its class and reads the object as `private`, is paired with
-the added line that took it in and not reported; both checks read `guards.sh`, where the pattern
-and the pairing live.
 
 `idioms.sh` reads a C file for idioms the tree settled: a `luaL_argerror` as the body of an `if`, which is a wrong value at an index and
 `luaL_argcheck`'s; a check followed by `lunatik_throw` with nothing between, which `lunatik_try`
@@ -88,7 +57,7 @@ a value a function computes before a check that raises and does not read it, whi
 validating, and a load of one mode, which refuses what `require` and `load` take. It names a refusal
 raised with the family's wording as a literal, `luaL_error(L, "not allowed ...")`, whose message is a
 `LUNATIK_ERR_*` constant and whose check a `lunatik_check*` helper beside the family, which
-`guards.sh` counts, and a local array a copy fills only for `lua_pushstring` or `lua_pushlstring` to
+Lunatik's `guards` key names, and a local array a copy fills only for `lua_pushstring` or `lua_pushlstring` to
 read, which copy the string themselves. It annotates rather than fails, since the release-then-throw shape is not `lunatik_try`'s and the line
 between the check and the throw is what the reader decides on.
 
@@ -100,41 +69,13 @@ diff and annotates, since two encryptions that set up one request each are two c
 kernel's API and not a helper missing; the review answers each line it prints with the helper or
 the reason the calls are the kernel's sequence.
 
-`copied.sh` reads the functions a change adds or edits in a C file, against `CHECK_BASE`, for a run of
-16 tokens or more, comments and literals left out, that a function of `lua/`, `luac/` or klibc spells
-too, made of sequences no other C file of the tree spells: code another project wrote is reused, not
-copied (`.agents/rules/lunatik-kernel.md`, *Deciding what to change*), and #2347 copied 22 tokens of `project()` under no note.
-A sequence the tree spells elsewhere is its own idiom, a call of the Lua API or of the kernel's, and a
-function under a note `based on <function>() @ <path>` follows that function on purpose; neither is named.
-It runs at edit time and over a pull request's diff and annotates, since a copy spread over two files of
-the tree reads as the tree's own idiom, and one that renames a local it repeats reads as none, as #2347's
-does with `lim` renamed; it reads nothing where the submodules are not checked out.
-
 `deferral.sh` reads the lines a change adds to the C of the core or a binding, against `CHECK_BASE`,
 for a deferral: an item of `lunatik_defer`, a work, an irq_work or a tasklet. A hazard is refused in
-its context before it is engineered around (`.agents/rules/lunatik-kernel.md`, *Deciding what to change*). It runs
+its context before it is engineered around (`harness/.agents/rules/kernel.md`, *Hazards and refusals*),
+in Lunatik as anywhere. It runs
 at edit time and over a pull request's diff and annotates, since the core's deferred close is the
 kernel's answer to a release in atomic context; the commit body names the refusal each line it
 prints was weighed against.
-
-`hardcoded.sh` reads the lines a change adds to the Lua of `lib/`, against
-`CHECK_BASE`, for a kernel constant spelled by hand: a number beside a comment that names a kernel
-symbol or a C source, trailing the line or heading a run of top-level lines with no blank between,
-`local MAXSTACK <const> = 512 -- MAX_BPF_STACK`, and constants picked by name beside a comment naming
-the C source that defines their set, as #2223's XDP range named `action.ABORTED` and `action.REDIRECT`
-beside `lib/luaxdp.c`. `autogen/` generates the kernel's tables, and `autogen/specs.lua` takes the
-header of one it lacks. A symbol of the Lua the kernel links, `OP_CALL` or `LUAL_BUFFERSIZE`, is not
-the kernel's and is not read, nor a number on a line that reads a table's constant, `1 << flag.AUTHORIZED`.
-It runs at edit time and over a pull request's diff and annotates, since a number counted in the
-comment's own terms, a width in bytes beside `BPF_B`, is no copy of the kernel's.
-
-`test-harness.sh` reads a test's Lua script as well as its `.sh`, for a case the script runs under a
-condition: when the condition is false the case reports nothing and the script's one KTAP line
-counts it as passed, so the skip is decided in the `.sh`, where it is a `# SKIP` line. It also names a script that takes
-`test` from a module other than `tests.lib`, which a merge that does not conflict leaves calling nil.
-`kthread.sh` names a loop on
-`thread.shouldstop()` whose body has no pause it can see; it knows a pause by its name, in the loop or in a function of the same file the loop
-calls, so one behind another module reads as none, and the review decides.
 
 `recursion.sh` compiles the objects `Kbuild` links from `lua/` with the host compiler and the
 configuration `lunatic` takes, reads GCC's call graph (`-fcallgraph-info`) for its cycles, and names a
@@ -143,21 +84,10 @@ with what one level costs on the host; each ledger entry says what bounds a recu
 source. It runs when a change touches `lua/`, `lunatik_conf.h`, `lunatik_aux.c` or its ledger: a recursion that
 compares nothing is invisible to a budget read where `LUAI_MAXCCALLS` is compared.
 
-`contract.sh`, which the mount's `pr-body-guard.sh` runs over an issue a write opens, refuses a finding
-whose stimulus reaches into the runtime's own bookkeeping, out of contract by the honest-mistake bullet
-of `.agents/rules/lunatik-kernel.md`, *Deciding what to change*. `CONTRACT_OK=1` opens it where a script using the API as
-documented reaches the same path. `examples-named.sh`, which the same guard runs over a pull request a
-write opens, fails a body that leaves unnamed an example `examples-touched.sh` lists for its change
-(the lunatik-cycle skill, *Before opening a pull request*, item 4), and `EXAMPLES_OK=1` opens one whose body says of
-each what it did. Both bind a write to this repository or a fork of it.
-
-`empty-units.sh` reads a tree after `make` and names an object of the tree's own C that defines no
-symbol: a unit wholly under a guard the kernel it built against leaves unset compiles to nothing, and the
-build passes without it. The build workflow runs it in every cell and fails one that leaves a unit empty:
-`lib/luacrypto_kpp.c` sits under `IS_REACHABLE(CONFIG_CRYPTO_ECDH)`, which no defconfig the job builds
-sets, and an earlier push of #2360 compiled `crypto.kpp` on no kernel of the matrix. The cell's options
-set what such a guard asks for, and a unit a kernel of the range cannot build keeps an arm that refuses,
-as `luascx.c` does without `CONFIG_SCHED_CLASS_EXT`, rather than nothing.
+`examples-named.sh`, which the mount's `pr-body-guard.sh` runs over a pull request a write opens,
+fails a body that leaves unnamed an example `examples-touched.sh` lists for its change (the
+lunatik-cycle skill, *Before opening a pull request*, item 4), and `EXAMPLES_OK=1` opens one whose
+body says of each what it did. It binds a write to this repository or a fork of it.
 
 `bundled.sh` reads a rev-range and names one whose files take a C binding of `lib/`, a `.c` or a `.h`
 at its top, and a move of the compiler's mount, `luaebpf`, together, whatever commit each one sits in: the

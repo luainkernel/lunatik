@@ -4,14 +4,14 @@ This file holds what speaks of Lunatik alone, under the section names of `harnes
 binds here as this file does: the harness Lunatik shares with luaebpf, mounted at `harness/` with its
 rules, skills and checks.
 
-Two rules outrank everything else in this document:
+In Lunatik, two rules outrank everything else in this document:
 
 1. **Verify, do not assume**, as `harness/AGENTS.md` states it. How the Lua the kernel runs behaves
    is read the same way, in the `_KERNEL`
    arms of `lua/` and in `lunatik_conf.h`, never in upstream Lua's defaults: #2556 was filed on how
    upstream Lua converts a float, a value the kernel's Lua cannot hold.
 2. **Know your execution context.** Code that may sleep must not run from softirq or hardirq context.
-   See "Execution contexts" in `.agents/rules/lunatik-kernel.md`.
+   See "Execution contexts" in `harness/.agents/rules/kernel.md` and `.agents/rules/lunatik-kernel.md`.
 
 ## Layout
 
@@ -48,7 +48,8 @@ documentation, code and a definition live and install: `.agents/rules/tree.md`.
 
 ## Execution contexts
 
-"Execution contexts" and "Kernel threads": `.agents/rules/lunatik-kernel.md`.
+"Execution contexts": `harness/.agents/rules/kernel.md`, and those of Lunatik's runtimes and "Kernel
+threads": `.agents/rules/lunatik-kernel.md`.
 
 ## Releases
 
@@ -56,8 +57,9 @@ Where the tree declares a release, the name it takes and the site it builds: `.a
 
 ## Deciding what to change
 
-The kernel's own answer, code another project wrote, and the guards and refusals of the core and its
-bindings: `.agents/rules/lunatik-kernel.md`.
+The kernel's own answer and the hazards a change refuses: `harness/.agents/rules/kernel.md`; code
+another project wrote, and the guards and refusals of Lunatik's core and its bindings:
+`.agents/rules/lunatik-kernel.md`.
 
 ## Patches and commits
 
