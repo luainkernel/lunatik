@@ -3,9 +3,9 @@ name: new-binding
 description: Create a new Lunatik kernel module binding (lib/luaX.c) with its build wiring, docs and tests. Use when adding a Lua binding for a kernel API or subsystem.
 ---
 
-AGENTS.md and the rules it names rule everything here: rule 1 (verify in headers and `Module.symvers`), execution
-contexts, the object model, C style, comments and LDoc, tests. This skill is the workflow order
-and the wiring the file does not enumerate.
+Lunatik's AGENTS.md and the rules it names rule everything here: rule 1 (verify in headers and
+`Module.symvers`), execution contexts, the object model, C style, comments and LDoc, tests. This
+skill is the workflow order and the wiring the file does not enumerate.
 
 1. **Research first.** Read the kernel API's declaration under
    `/usr/src/linux-headers-$(uname -r)/include` and confirm every symbol is exported in
@@ -13,7 +13,7 @@ and the wiring the file does not enumerate.
    sleep?) find an in-tree precedent in the kernel source; a header signature is not evidence
    of context safety. Before a mechanism is designed over a kernel primitive, a walk, a
    deferral, a reference scheme, read the kernel's own answer under `Documentation/` and its users
-   under `lib/`, and name it in the commit body; `tools/checks/kernel-answer.sh` reads the body for it.
+   under `lib/`, and name it in the commit body; the mount's `kernel-answer.sh` reads the body for it.
    Read the two closest existing bindings end to end and mirror the whole
    file: `lib/luasocket.c` (objects + try macros), `lib/luarcu.c` (registry + callbacks),
    `lib/luanetfilter.c` (per-hook skb registry), `lib/luadata.c` (shared data).

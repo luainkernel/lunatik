@@ -66,7 +66,7 @@ check() {
 		/^\{$/ && name != "" { start=NR; next }
 		/^\}$/ && start { if (NR-start-1 > 30) { sub(/\(.*/, "", name); sub(/.* /, "", name); print signature, name, NR-start-1 } start=0; name="" }
 	' "$file" 2>/dev/null | while read -r signature name body; do
-		finding "$name has $body lines of body; a step of it wants a name as a helper (.agents/rules/lunatik-c.md)" <<< "$signature"
+		finding "$name has $body lines of body; a step of it wants a name as a helper (harness/.agents/rules/design.md)" <<< "$signature"
 	done
 	# (a) a comment right after a preprocessor branch usually restates the condition.
 	awk '
