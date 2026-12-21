@@ -76,6 +76,14 @@ Tests for the `bpf` module (pinned eBPF map access). Requires
   cross-type constructor rejection.
 - **lru**: LRU hash round-trip (update, lookup, remove, delete) and the
   cross-type constructor rejection.
+- **lpm**: longest-prefix-match maps keyed by an IPv4 and by an IPv6
+  prefix — an address under two nested prefixes answered by the longer,
+  one under the shorter alone by it and one under neither by `nil`, the
+  shorter answering once the longer is deleted, `false` deleting a prefix
+  the map does not hold, `next` raising `EOPNOTSUPP`, a prefix longer
+  than the address refused, `false` for a new prefix on a full map,
+  which an overwrite is not, `remove` raising `EOPNOTSUPP`, `info` and the
+  cross-type constructor rejection both ways.
 - **queue**: queue map coverage — push/peek/pop in FIFO order, empty-map
   `nil`, full-map `false` and `BPF_EXIST` overwriting the oldest, invalid
   push flags, the absence of key-value methods on the handle, the class
