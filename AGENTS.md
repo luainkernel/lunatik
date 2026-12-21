@@ -11,7 +11,7 @@ Two rules outrank everything else in this document:
    arms of `lua/` and in `lunatik_conf.h`, never in upstream Lua's defaults: #2556 was filed on how
    upstream Lua converts a float, a value the kernel's Lua cannot hold.
 2. **Know your execution context.** Code that may sleep must not run from softirq or hardirq context.
-   See "Execution contexts" in `.agents/rules/kernel.md`.
+   See "Execution contexts" in `.agents/rules/lunatik-kernel.md`.
 
 ## Layout
 
@@ -34,7 +34,7 @@ Two rules outrank everything else in this document:
 | `harness/` | the harness (luainkernel/harness), a submodule; it runs on the host, in a session and in CI, and installs nowhere |
 | `luaebpf/` | the Lua to eBPF compiler (luainkernel/luaebpf), mounted as a submodule and built and installed by this tree's Makefile |
 | `.agents/` | Lunatik's own skills, its host cycle (lunatik-cycle), a new binding and a new test suite, its rules for a kind of file, and the `harness.conf` the mount's scripts read |
-| `.claude/` | Claude Code's wiring of both trees, which runs Lunatik's own guards, `crash-guard.sh`, `example-guard.sh` and `consumers-guard.sh` |
+| `.claude/` | Claude Code's wiring of both trees, which runs Lunatik's own guards, `example-guard.sh` and `consumers-guard.sh` |
 | `.github/` | the CI workflows |
 | `doc/` | all documentation: the guide pages (`doc/guide/`), the hand written C API reference (`doc/capi.md`), design notes (`doc/design/`), the site's style (`doc/style/`), and generated LDoc output (everything else, gitignored) |
 | `doc/design/` | design notes for work in progress: gap analysis, proposed APIs, verified kernel references, test strategy |
@@ -48,7 +48,7 @@ documentation, code and a definition live and install: `.agents/rules/tree.md`.
 
 ## Execution contexts
 
-"Execution contexts" and "Kernel threads": `.agents/rules/kernel.md`.
+"Execution contexts" and "Kernel threads": `.agents/rules/lunatik-kernel.md`.
 
 ## Releases
 
@@ -57,7 +57,7 @@ Where the tree declares a release, the name it takes and the site it builds: `.a
 ## Deciding what to change
 
 The kernel's own answer, code another project wrote, and the guards and refusals of the core and its
-bindings: `.agents/rules/kernel.md`.
+bindings: `.agents/rules/lunatik-kernel.md`.
 
 ## Patches and commits
 

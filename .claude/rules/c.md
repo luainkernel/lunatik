@@ -1,1 +1,1 @@
-../../.agents/rules/c.md
+../../harness/.agents/rules/c.md

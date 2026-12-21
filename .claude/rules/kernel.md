@@ -1,1 +1,1 @@
-../../.agents/rules/kernel.md
+../../harness/.agents/rules/kernel.md

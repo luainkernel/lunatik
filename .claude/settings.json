@@ -14,7 +14,7 @@
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/checks/crash-guard.sh\""
+            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/crash-guard.sh\""
           },
           {
             "type": "command",
@@ -91,6 +91,10 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/session-dir-guard.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/stop-guard.sh\""
           }
         ]
       },
@@ -135,6 +139,15 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/send-guard.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "TaskStop",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/stop-guard.sh\""
           }
         ]
       },
