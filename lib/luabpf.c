@@ -64,11 +64,14 @@ static const char *luabpf_map_optkey(lua_State *L, struct bpf_map *map, int ix)
 	return key;
 }
 
+/* an op may take from this CPU's cache with bpf_mem_cache_alloc(), which leaves migration to its caller */
 #define luabpf_map_call(ret, op)	\
 do {					\
+	migrate_disable();		\
 	rcu_read_lock();		\
 	ret = (op);			\
 	rcu_read_unlock();		\
+	migrate_enable();		\
 } while (0)
 
 static inline void luabpf_map_checkret(lua_State *L, long ret)
