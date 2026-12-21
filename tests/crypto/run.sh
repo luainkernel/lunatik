@@ -48,7 +48,8 @@
 # generated in the kernel through hkdf and gcm(aes), answers nil and EINVAL for a peer's key the curve
 # refuses on P-256 and P-384, which only the binding's check answers, a driver's own refusal raising, and
 # refuses a private key a byte short of each vector's, of another length, out of range, or for another
-# key agreement. crypto.kpp is nil where the kernel has no ECDH, and the
+# key agreement. P-192's key generation is answered by EINVAL where the kernel serves it and ENOENT in
+# FIPS mode, which serves no P-192 curve. crypto.kpp is nil where the kernel has no ECDH, and the
 # script then raises as for an algorithm the kernel does not serve; where the kernel serves
 # ecdh-nist-p256, which /proc/crypto lists once crypto-ecdh loads, that raise is a binding that was not
 # built, and the case fails.
