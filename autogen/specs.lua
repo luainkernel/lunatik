@@ -73,7 +73,7 @@ return {
 		include = { "HASH", "ARRAY", "PERCPU_HASH", "PERCPU_ARRAY", "LRU_HASH", "QUEUE", "STACK" } },
 	{ header = "uapi/linux/bpf.h", prefix = "BPF_FUNC_", module = "bpf.func",
 		desc = "BPF helper function IDs (`enum bpf_func_id`), the number a program's call names.",
-		include = { "map_lookup_elem", "skb_load_bytes", "jiffies64", "trace_printk" } },
+		include = { "map_lookup_elem", "map_push_elem", "skb_load_bytes", "jiffies64", "trace_printk" } },
 	{ header = "linux/filter.h", prefix = "MAX_BPF_", module = "bpf.max",
 		desc = "BPF program limits: the bytes of stack a program may use.",
 		include = { "STACK" } },
