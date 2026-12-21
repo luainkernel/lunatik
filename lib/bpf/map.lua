@@ -205,6 +205,14 @@ local function openqueue(open, pathname, valuespec)
 	return map_queue:new{map = handle, value = newcodec(valuespec, "value", info.value_size)}
 end
 
+local views = {hash = openproxy, array = openproxy, lru_hash = openproxy, queue = openqueue, stack = openqueue}
+
+for kind, openview in pairs(views) do
+	map[kind] = function(pathname, ...)
+		return openview(bpf[kind], pathname, ...)
+	end
+end
+
 ---
 -- Opens a pinned hash map as a table.
 -- Assigning a key the map does not hold raises `E2BIG` once the map is full.
@@ -214,9 +222,6 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
-function map.hash(pathname, keyspec, valuespec)
-	return openproxy(bpf.hash, pathname, keyspec, valuespec)
-end
 
 ---
 -- Opens a pinned array map as a table.
@@ -229,9 +234,6 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
-function map.array(pathname, keyspec, valuespec)
-	return openproxy(bpf.array, pathname, keyspec, valuespec)
-end
 
 ---
 -- Opens a pinned LRU hash map as a table.
@@ -241,9 +243,6 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
-function map.lru_hash(pathname, keyspec, valuespec)
-	return openproxy(bpf.lru_hash, pathname, keyspec, valuespec)
-end
 
 ---
 -- Opens a pinned queue map (FIFO).
@@ -252,9 +251,6 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_queue the map object
 -- @raise Error if the map cannot be opened or the spec does not match its value size.
-function map.queue(pathname, valuespec)
-	return openqueue(bpf.queue, pathname, valuespec)
-end
 
 ---
 -- Opens a pinned stack map (LIFO).
@@ -263,9 +259,6 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_queue the map object
 -- @raise Error if the map cannot be opened or the spec does not match its value size.
-function map.stack(pathname, valuespec)
-	return openqueue(bpf.stack, pathname, valuespec)
-end
 
 ---
 -- Table view over a key-value map, as returned by `hash`, `array` and
