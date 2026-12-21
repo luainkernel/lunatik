@@ -6,7 +6,8 @@
 # Runs all bpf tests and reports aggregated KTAP results.
 #
 # Creates pinned maps with bpftool (hash, array, lru_hash, queue, stack, a
-# second hash for the bpf.map layer, a hash of two entries that the full-map
+# longest-prefix-match map keyed by an IPv4 prefix and one keyed by an IPv6 prefix,
+# a second hash for the bpf.map layer, a hash of two entries that the full-map
 # cases fill and a percpu hash for the unsupported-type check), seeds the first
 # hash map, then exercises the bpf module API and the
 # bpf.map layer from kernel Lua scripts: per-type coverage in process context,
@@ -36,6 +37,8 @@ PERCPU_MAP=$BPF_FS/test_map_percpu
 QUEUE_MAP=$BPF_FS/test_map_queue
 STACK_MAP=$BPF_FS/test_map_stack
 FULL_MAP=$BPF_FS/test_map_full
+LPM4_MAP=$BPF_FS/test_map_lpm4
+LPM6_MAP=$BPF_FS/test_map_lpm6
 SOFTIRQ_SCRIPT=tests/bpf/map_softirq
 PROBE_SCRIPT=tests/bpf/probe
 PREFIX="bpf probe: "
@@ -48,7 +51,8 @@ cleanup()
 {
 	lunatik stop "$SOFTIRQ_SCRIPT" 2>/dev/null
 	lunatik stop "$PROBE_SCRIPT" 2>/dev/null
-	rm -f "$MAP" "$ARRAY_MAP" "$LRU_MAP" "$TBL_MAP" "$PERCPU_MAP" "$QUEUE_MAP" "$STACK_MAP" "$FULL_MAP"
+	rm -f "$MAP" "$ARRAY_MAP" "$LRU_MAP" "$TBL_MAP" "$PERCPU_MAP" "$QUEUE_MAP" "$STACK_MAP" "$FULL_MAP" \
+		"$LPM4_MAP" "$LPM6_MAP"
 }
 
 trap cleanup EXIT
@@ -67,10 +71,13 @@ create_map "$PERCPU_MAP" type percpu_hash key 3 value 3 entries 128 name test_pe
 create_map "$QUEUE_MAP" type queue key 0 value 3 entries 128 name test_queue
 create_map "$STACK_MAP" type stack key 0 value 3 entries 128 name test_stack
 create_map "$FULL_MAP" type hash key 4 value 4 entries 2 name test_full
+# the kernel refuses a longest-prefix-match map without BPF_F_NO_PREALLOC, flag 1
+create_map "$LPM4_MAP" type lpm_trie key 8 value 3 entries 128 name test_lpm4 flags 1
+create_map "$LPM6_MAP" type lpm_trie key 20 value 3 entries 128 name test_lpm6 flags 1
 
 bpftool map update pinned "$MAP" key hex 66 6f 6f value hex 62 61 72 || skip_script "bpf: cannot seed the pinned map"
 
-TESTS="map_values array lru queue stack map"
+TESTS="map_values array lru lpm queue stack map"
 TOTAL=$(($(echo $TESTS | wc -w) + 3))
 
 ktap_header

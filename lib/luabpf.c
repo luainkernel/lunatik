@@ -9,8 +9,8 @@
 * This module provides typed access to pinned eBPF maps; one
 * constructor per map type, each validating the type on open:
 *
-* `hash`, `array` and `lru_hash` open key-value maps, with `lookup`,
-* `update`, `delete`, `remove` and `next`.
+* `hash`, `array`, `lru_hash` and `lpm_trie` open key-value maps, with
+* `lookup`, `update`, `delete`, `remove` and `next`.
 *
 * `queue` (FIFO) and `stack` (LIFO) open keyless maps, with `push`,
 * `pop` and `peek`.
@@ -87,7 +87,8 @@ static inline void luabpf_map_checkop(lua_State *L, const void *op)
 }
 
 /* an array answers E2BIG for an index past its end, which no delete makes room for */
-#define luabpf_map_isfull(map, ret)	((ret) == -E2BIG && !luabpf_map_istype((map), BPF_MAP_TYPE_ARRAY))
+#define luabpf_map_isfull(map, ret)	\
+	((ret) == -ENOSPC || ((ret) == -E2BIG && !luabpf_map_istype((map), BPF_MAP_TYPE_ARRAY)))
 
 static int luabpf_map_pushresult(lua_State *L, struct bpf_map *map, long ret)
 {
@@ -127,8 +128,8 @@ static struct bpf_map *luabpf_map_get(lua_State *L, const char *pathname, enum b
 
 /***
 * Represents an open key-value map handle.
-* This is a userdata object returned by `bpf.hash()`, `bpf.array()` and
-* `bpf.lru_hash()`. It holds a reference to a pinned `struct bpf_map`.
+* This is a userdata object returned by `bpf.hash()`, `bpf.array()`,
+* `bpf.lru_hash()` and `bpf.lpm_trie()`. It holds a reference to a pinned `struct bpf_map`.
 * @type bpf_hash
 */
 
@@ -172,7 +173,8 @@ static int luabpf_map_lookup(lua_State *L)
 *   - `BPF_NOEXIST`: Create a new element only if the key does not exist.
 *   - `BPF_EXIST`: Update an existing element only if the key exists.
 * @treturn boolean success; `false` when the flag condition is not met
-* (`BPF_EXIST` on an absent key, `BPF_NOEXIST` on a present one) or a hash map is full.
+* (`BPF_EXIST` on an absent key, `BPF_NOEXIST` on a present one) or a hash or a
+* longest-prefix-match map is full.
 * @raise `invalid key size` or `invalid value size` when a string does not match the map, or
 *   the kernel's errno, such as `E2BIG` for an array index past its end or `EINVAL` for bad flags.
 */
@@ -238,7 +240,8 @@ static int luabpf_map_remove(lua_State *L)
 * @function next
 * @tparam[opt] string key Packed key; returns the first key if nothing is passed.
 * @treturn string next_key Packed next key, or `nil` if there are no more keys.
-* @raise `invalid key size` when the key does not match the map, or the kernel's errno.
+* @raise `invalid key size` when the key does not match the map, `EOPNOTSUPP` on a
+*   longest-prefix-match map, or the kernel's errno.
 * @usage
 *   local hash = require("bpf").hash
 *   local flow = hash("/sys/fs/bpf/flow_cache")
@@ -250,6 +253,9 @@ static int luabpf_map_remove(lua_State *L)
 static int luabpf_map_next(lua_State *L)
 {
 	struct bpf_map *map = luabpf_map_check(L, 1);
+	/* trie_get_next_key() of a 6.6 older than 6.6.60 writes past its stack, and no header tells that kernel */
+	if (luabpf_map_istype(map, BPF_MAP_TYPE_LPM_TRIE))
+		lunatik_throw(L, -EOPNOTSUPP);
 	const char *key = luabpf_map_optkey(L, map, 2);
 
 	luaL_Buffer B;
@@ -469,6 +475,39 @@ LUABPF_OPENER(array, hash, ARRAY)
 LUABPF_OPENER(lru_hash, hash, LRU_HASH)
 
 /***
+* Opens a longest-prefix-match map from a pinned bpffs path.
+* A key is a prefix: its length in bits, a 32-bit integer in the host's byte order,
+* followed by the address in network byte order, 4 bytes for IPv4 and 16 for IPv6.
+* `lookup` answers the value of the longest prefix the map holds that contains the
+* key's address, within the key's own length, so an address is looked up under the
+* map's whole length; `update` and `delete` take the prefix itself.
+* `remove` raises `EOPNOTSUPP`, as the kernel has no such operation for this map, and so
+* does `next`: a 6.6 kernel older than 6.6.60 writes past a kernel buffer there when the
+* map's prefixes nest as deep as the address is long, and no header tells that kernel from
+* one that carries the fix.
+* A 6.6 kernel older than 6.6.66 takes no account of `BPF_NOEXIST` and `BPF_EXIST` in `update`
+* and answers `false` to an overwrite on a full map too.
+* Same interrupt-context restriction as `hash`.
+* @function lpm_trie
+* @tparam string path Path to a pinned eBPF longest-prefix-match map.
+* @treturn bpf_hash Opened map handle.
+* @raise Error if the path does not resolve to a pinned eBPF longest-prefix-match map.
+* @usage
+*   local bpf = require("bpf")
+*   local networks = bpf.lpm_trie("/sys/fs/bpf/networks")
+*   local function prefix(length, a, b, c, d)
+*       return string.pack("I4BBBB", length, a, b, c, d)
+*   end
+*   assert(networks:update(prefix(16, 192, 0, 0, 0), string.pack("I4", 1)))
+*   assert(networks:update(prefix(24, 192, 0, 2, 0), string.pack("I4", 2)))
+*   local value = string.unpack("I4", networks:lookup(prefix(32, 192, 0, 2, 1)))
+*   print(value)  -- 2, the longer of the two
+*   networks:close()
+* @within bpf
+*/
+LUABPF_OPENER(lpm_trie, hash, LPM_TRIE)
+
+/***
 * Opens a queue (FIFO) map from a pinned bpffs path.
 * Same interrupt-context restriction as `hash`.
 * @function queue
@@ -501,6 +540,7 @@ static const luaL_Reg luabpf_lib[] = {
 	{"hash",     luabpf_hash_open},
 	{"array",    luabpf_array_open},
 	{"lru_hash", luabpf_lru_hash_open},
+	{"lpm_trie", luabpf_lpm_trie_open},
 	{"queue",    luabpf_queue_open},
 	{"stack",    luabpf_stack_open},
 	{NULL, NULL}
