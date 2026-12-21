@@ -103,7 +103,7 @@ the reason the calls are the kernel's sequence.
 `copied.sh` reads the functions a change adds or edits in a C file, against `CHECK_BASE`, for a run of
 16 tokens or more, comments and literals left out, that a function of `lua/`, `luac/` or klibc spells
 too, made of sequences no other C file of the tree spells: code another project wrote is reused, not
-copied (`.agents/rules/kernel.md`, *Deciding what to change*), and #2347 copied 22 tokens of `project()` under no note.
+copied (`.agents/rules/lunatik-kernel.md`, *Deciding what to change*), and #2347 copied 22 tokens of `project()` under no note.
 A sequence the tree spells elsewhere is its own idiom, a call of the Lua API or of the kernel's, and a
 function under a note `based on <function>() @ <path>` follows that function on purpose; neither is named.
 It runs at edit time and over a pull request's diff and annotates, since a copy spread over two files of
@@ -112,7 +112,7 @@ does with `lim` renamed; it reads nothing where the submodules are not checked o
 
 `deferral.sh` reads the lines a change adds to the C of the core or a binding, against `CHECK_BASE`,
 for a deferral: an item of `lunatik_defer`, a work, an irq_work or a tasklet. A hazard is refused in
-its context before it is engineered around (`.agents/rules/kernel.md`, *Deciding what to change*). It runs
+its context before it is engineered around (`.agents/rules/lunatik-kernel.md`, *Deciding what to change*). It runs
 at edit time and over a pull request's diff and annotates, since the core's deferred close is the
 kernel's answer to a release in atomic context; the commit body names the refusal each line it
 prints was weighed against.
@@ -145,7 +145,7 @@ compares nothing is invisible to a budget read where `LUAI_MAXCCALLS` is compare
 
 `contract.sh`, which the mount's `pr-body-guard.sh` runs over an issue a write opens, refuses a finding
 whose stimulus reaches into the runtime's own bookkeeping, out of contract by the honest-mistake bullet
-of `.agents/rules/kernel.md`, *Deciding what to change*. `CONTRACT_OK=1` opens it where a script using the API as
+of `.agents/rules/lunatik-kernel.md`, *Deciding what to change*. `CONTRACT_OK=1` opens it where a script using the API as
 documented reaches the same path. `examples-named.sh`, which the same guard runs over a pull request a
 write opens, fails a body that leaves unnamed an example `examples-touched.sh` lists for its change
 (the lunatik-cycle skill, *Before opening a pull request*, item 4), and `EXAMPLES_OK=1` opens one whose body says of

@@ -1,1 +1,1 @@
-../../.agents/rules/api.md
+../../harness/.agents/rules/api.md
