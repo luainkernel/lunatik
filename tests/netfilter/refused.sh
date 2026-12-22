@@ -42,9 +42,9 @@ empty() { nft delete table ip6 $TABLE 2> /dev/null; }
 
 cleanup()
 {
+	empty # first: the host shares the table, and a stop waits for a script the driver still loads
 	lunatik stop "$REFUSED" > /dev/null 2>&1
 	lunatik stop "$AGAIN" > /dev/null 2>&1
-	empty
 	unprobe
 }
 trap cleanup EXIT
