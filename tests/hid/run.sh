@@ -88,6 +88,9 @@ RESULT=0
 ktap_totals || RESULT=1
 
 echo ""
+bash "$DIR/refused.sh" || RESULT=1
+
+echo ""
 bash "$DIR/idtable_leak.sh" || RESULT=1
 
 echo ""

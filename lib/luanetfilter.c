@@ -388,9 +388,9 @@ static void luanetfilter_release(void *private)
 
 	if (nf->hook != NULL) {
 		luanetfilter_unregister(nf->hook);
+		lunatik_detach(nf->runtime, nf, skb); /* without a hook, no reference holds nf->runtime */
 		lunatik_putobject(nf->runtime);
 	}
-	lunatik_detach(nf->runtime, nf, skb);
 }
 
 LUNATIK_CLASSES(netfilter, &luanetfilter_class);

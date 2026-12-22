@@ -290,6 +290,13 @@ static inline void lunatik_setready(lunatik_object_t *runtime)
 	lunatik_unlock(runtime);
 }
 
+bool lunatik_ownsstate(lunatik_object_t *runtime)
+{
+	/* the script's body runs without the lock, before ready is set */
+	return !READ_ONCE(lunatik_runtimeof(runtime)->ready) || lunatik_isowner(runtime);
+}
+EXPORT_SYMBOL(lunatik_ownsstate);
+
 static int lunatik_callsleepable(lua_State *L)
 {
 	lunatik_checkarmed(L);

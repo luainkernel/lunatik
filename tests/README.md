@@ -945,6 +945,19 @@ after the watch is stopped.
   bus. A `probe`, `report_fixup`, `raw_event` or `remove` that holds a string
   or a boolean is refused with `function expected` and the field's name.
   Skips when the kernel has no HID bus.
+- **refused**: a driver the kernel refuses with `EBUSY`, collected once its
+  runtime is armed, is released on a kernel worker, which leaves the runtime's
+  Lua state alone. A softirq runtime collects one refused driver in its body,
+  where a probe on `luadata_release` reads its data object freed at the next
+  collection, catches the raise of another with its collector
+  stopped and is resumed twice to run a full collection under its lock, the
+  second time once the release has returned; a probe on `luahid_release` reads
+  that release on a kworker, and the one on `luadata_release` reads that
+  driver's data object freed when the runtime stops, by the task that stops it,
+  and not on a kworker at the second collection. Skips where the two functions
+  cannot be probed, and unless the loaded `luahid` is the installed one and
+  calls `lunatik_ownsstate`, since a build without that check writes the state
+  from the worker with no lock.
 - **idtable_leak**: an `id_table` whose entries raise from `__index` leaves
   nothing allocated behind. The refusal is repeated until what a leak would
   hold is tens of MiB in `SUnreclaim`, and the script then holds as many
