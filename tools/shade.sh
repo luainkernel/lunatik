@@ -97,6 +97,8 @@ cmd_lighten() {
 	read_secret
 	key=$(keyed -aes-256-ecb -P | sed -n 's/^key=//p')
 
+	# uutils 0.12.0 and earlier: install fails over an existing file when it reads a pipe
+	rm -f light.lua
 	install -m 0600 /dev/stdin light.lua <<-EOF
 	return "${key}"
 	EOF
