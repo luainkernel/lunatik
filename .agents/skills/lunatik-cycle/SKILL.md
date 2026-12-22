@@ -49,7 +49,10 @@ its message on stderr and nothing on stdout, and a wrong invocation exits 2 with
 4. every example of `examples/` that uses a binding the change touches is run, not only loaded, through the
    example's own `setup.sh` and `cleanup.sh` where it has them, and the hand-back says of each
    one whether it ran, only loaded, or was not run, and why. A loaded script that never fired
-   its hook is the green build the review rule warns about.
+   its hook is the green build the review rule warns about. `tools/examples-run.sh` runs the installed
+   ones and prints those lines:
+
+       bash tools/checks/examples-touched.sh <changed file>... | bash tools/examples-run.sh
 
 Item 3 is in `.agents/rules/tree.md`.
 
@@ -87,7 +90,9 @@ it; one no program holds is pinned until a reboot, which is the maintainer's.
 A scratch script under `/lib/modules/lua` is copied in with `sudo cp` and its size read before it
 runs, since `lunatik run` of an empty script exits 0 and prints nothing; remove it right after.
 
-An example is run through `sudo bash harness/tools/watchdog.sh examples/<script> [spawn | [--context=softirq|hardirq] [--percpu]]`,
+Each example a change touches is driven by its `stimulus.sh`, through `tools/examples-run.sh`, as the user
+and after the install, in the same cycle or in one of its own. One run by hand goes through
+`sudo bash harness/tools/watchdog.sh examples/<script> [spawn | [--context=softirq|hardirq] [--percpu]]`,
 which stops it if the host loses the connectivity it had; an example that returns a thread body takes
 `spawn` there, or its function is never called. `example-guard.sh` refuses a bare `lunatik run` or
 `spawn` of an example, and `NETWORK_LOSS_OK=1` as a prefix of the `lunatik` call runs one bare on a machine whose
