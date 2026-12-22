@@ -718,10 +718,15 @@ do {							\
 	lua_pop((L), 1);				\
 } while (0)
 
+/* the script's body runs without the lock, before ready is set */
+#define lunatik_ownsstate(runtime)	\
+	(!READ_ONCE(lunatik_runtimeof(runtime)->ready) || lunatik_isowner(runtime))
+
 #define lunatik_detach(runtime, obj, field)			\
 do {								\
 	lua_State *L = lunatik_getstate(runtime);		\
-	if (L != NULL) /* might be called on lunatik_stop */	\
+	/* might be called on lunatik_stop, or on a worker while a callback runs in the state */	\
+	if (L != NULL && lunatik_ownsstate(runtime))		\
 		lunatik_unregister(L, obj->field);		\
 	obj->field = NULL;					\
 } while (0)
