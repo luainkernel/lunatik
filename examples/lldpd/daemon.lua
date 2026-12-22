@@ -116,17 +116,16 @@ local function identifier(payload, mac_subtype)
 	return printable(value)
 end
 
-local function next_tlv(pdu, i)
-	if i + 1 > #pdu then
+local function next_tlv(pdu, offset)
+	if offset + 1 > #pdu then
 		return
 	end
-	local word = string.unpack(">I2", pdu, i)
-	local t = word >> 9
-	local len = word & 0x1ff
-	if i + 1 + len > #pdu then
+	local header = string.unpack(">I2", pdu, offset)
+	local last = offset + 1 + (header & 0x1ff)
+	if last > #pdu then
 		return
 	end
-	return t, pdu:sub(i + 2, i + 1 + len), i + 2 + len
+	return header >> 9, pdu:sub(offset + 2, last), last + 1
 end
 
 local function chassis_id(nbr, payload)
@@ -154,40 +153,33 @@ local decode = {
 	[types.system_name] = system_name,
 }
 
-local function parse_lldp(frame)
-	if #frame < 14 then
-		return
-	end
-	local src = frame:sub(7, 12)
-	local ethtype = string.unpack(">I2", frame, 13)
-	if ethtype ~= eth.LLDP then
-		return
-	end
-
-	local pdu = frame:sub(15)
-	local nbr = {}
-	local i = 1
-	while true do
-		local t, payload, j = next_tlv(pdu, i)
-		if t == nil then
-			return
-		end
-		if t == types.end_pdu then
-			break
-		end
-		local take = decode[t]
-		if take ~= nil then
+local function parse_pdu(pdu)
+	local nbr = {name = ""}
+	local kind, payload, offset = next_tlv(pdu, 1)
+	while kind and kind ~= types.end_pdu do
+		local take = decode[kind]
+		if take then
 			take(nbr, payload)
 		end
-		i = j
+		kind, payload, offset = next_tlv(pdu, offset)
 	end
+	return kind and nbr -- no kind: a TLV runs past the PDU, or no end TLV closes it
+end
 
-	if nbr.chassis == nil or nbr.port == nil or nbr.ttl == nil then
+local function iscomplete(nbr)
+	return nbr.chassis and nbr.port and nbr.ttl
+end
+
+local function parse_lldp(frame)
+	if #frame < 14 or string.unpack(">I2", frame, 13) ~= eth.LLDP then
 		return
 	end
-	nbr.name = nbr.name or ""
-	nbr.src = src
-	return nbr
+
+	local nbr = parse_pdu(frame:sub(15))
+	if nbr and iscomplete(nbr) then
+		nbr.src = frame:sub(7, 12)
+		return nbr
+	end
 end
 
 local function drop_neighbor(seen, published, key, nbr)
