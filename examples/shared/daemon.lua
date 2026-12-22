@@ -20,10 +20,22 @@ local sock = require("linux.socket").sock
 
 local size = 1024
 
+local function nextline(session, pending)
+	while #pending < size and not string.find(pending, "\n", 1, true) do
+		local received = session:receive(size - #pending)
+		if received == "" then
+			break
+		end
+		pending = pending .. received
+	end
+	return string.match(pending, "([^\n]*\n?)(.*)")
+end
+
 local function handle(session)
+	local request, pending = nil, ""
 	repeat
-		local request = session:receive(size)
-		local key, assign, value = string.match(request, "(%w+)(=*)(%w*)\n")
+		request, pending = nextline(session, pending)
+		local key, assign, value = string.match(request, "^(%w+)(=*)(%w*)\n")
 		if key then
 			if assign ~= "" then
 				local slot
