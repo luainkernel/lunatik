@@ -14,7 +14,8 @@
 # that builds the third's objects, the fourth binding and the spec's table, the JSON gh api sends for a
 # create of bump, under sub/, read only after a cd into it, the one for a create of docs, and a gh on
 # stub/ that answers for GitHub's pulls/9, bump on master, pulls/8, stacked on bump, pulls/6, a head this
-# checkout lacks, and the tip of lag, and one on keyed/ that answers as it only with the token in key.
+# checkout lacks, the tip of lag, forker/lunatik as a fork of the repository and other/lunatik as no fork,
+# and one on keyed/ that answers as it only with the token in key.
 #
 # Usage: bash tools/checks/cases/consumers-guard.fixture.sh <dir>
 
@@ -76,6 +77,8 @@ case "\$*" in
 	*pulls/8\ *) echo "$(git rev-parse stacked) bump" ;;
 	*pulls/6\ *) echo "0123456789abcdef0123456789abcdef01234567 master" ;;
 	*branches/lag\ *) echo "$(git rev-parse bump)" ;;
+	*repos/forker/lunatik\ *parent*) echo luainkernel/lunatik ;;
+	*repos/other/lunatik\ *parent*) ;;
 	*) exit 1 ;;
 esac
 STUB

@@ -21,7 +21,7 @@ input=$(cat)
 project=${CLAUDE_PROJECT_DIR:-$(printf '%s' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)}
 cmds=$(gh_commands "$input" words)
 while IFS= read -r post; do
-	[ -n "$post" ] && gh_ours "$post" "$(gh_self "$input")" || continue
+	[ -n "$post" ] && gh_ours "$post" "$(gh_self "$input")" "$input" || continue
 	marked CONSUMERS_OK '^([^ ]*/)?gh (pr (create|new|edit)|api repos/[^/ ]+/[^/ ]+/pulls(/[0-9]+)?( .*)? (-[fFX]|--(raw-)?field|--input|--method))([ =]|$)' "$input" && exit 0
 	read -r base head <<< "$(gh_refs "$input" "$post")"
 	if ! change=$(gh_change "$input" "$post" "$base" "$head" "$project"); then
