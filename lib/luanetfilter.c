@@ -35,6 +35,7 @@
 
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 #include <linux/list.h>
+#include <linux/netdevice.h>
 #include <linux/netfilter.h>
 
 #include <lunatik.h>
@@ -157,6 +158,13 @@ static luanetfilter_hook_t *luanetfilter_find(struct hlist_head *hooks, const lu
 	return NULL;
 }
 
+static void luanetfilter_free(luanetfilter_hook_t *hook)
+{
+	/* a callback in progress still reads the hook and what hook->runtime reaches */
+	synchronize_net();
+	lunatik_free(hook);
+}
+
 static luanetfilter_hook_t *luanetfilter_register(lua_State *L, lunatik_object_t *runtime, const luanetfilter_hook_t *spec)
 {
 	luanetfilter_hook_t *hook = lunatik_checkalloc(L, sizeof(luanetfilter_hook_t));
@@ -167,19 +175,19 @@ static luanetfilter_hook_t *luanetfilter_register(lua_State *L, lunatik_object_t
 	hook->runtime = runtime;
 
 	if ((ret = nf_register_net_hook(&init_net, &hook->nfops)) != 0) {
-		lunatik_free(hook);
+		luanetfilter_free(hook); /* an INET hook refused on IPv6 ran on IPv4 meanwhile */
 		lunatik_throw(L, ret);
 	}
 	return hook;
 }
 
-static void luanetfilter_free(luanetfilter_hook_t *hook)
+static void luanetfilter_unregister(luanetfilter_hook_t *hook)
 {
 	nf_unregister_net_hook(&init_net, &hook->nfops);
-	lunatik_free(hook);
+	luanetfilter_free(hook);
 }
 
-LUNATIK_PERCPUDATA(luanetfilter_hooks, "netfilter.hooks", luanetfilter_hook_t, luanetfilter_free);
+LUNATIK_PERCPUDATA(luanetfilter_hooks, "netfilter.hooks", luanetfilter_hook_t, luanetfilter_unregister);
 
 static unsigned int luanetfilter_numhooks(u8 pf)
 {
@@ -315,7 +323,8 @@ static const lunatik_class_t luanetfilter_class = {
 * @treturn netfilter_hook the hook, which `netfilter.register` keeps for its runtime: dropping it
 *   stops nothing, and the callback runs until `stop` or the end of the runtime. The hook stays
 *   registered until the runtime closes, and the one hook a percpu script's runtimes share until
-*   the percpu set stops.
+*   the percpu set stops. That close and that stop return once no callback of the hook is in
+*   progress, which takes an RCU grace period for each hook.
 * @raise "not allowed once the runtime is armed" past the script body; `runtime context mismatch`
 *   outside a softirq runtime; `not allowed while the runtime closes` from a finalizer that runs at
 *   its close; `bad field 'hook' (function expected, got <type>)` if `hook` is missing or not a
@@ -375,7 +384,7 @@ static void luanetfilter_release(void *private)
 	luanetfilter_t *nf = (luanetfilter_t *)private;
 
 	if (nf->hook != NULL) {
-		luanetfilter_free(nf->hook);
+		luanetfilter_unregister(nf->hook);
 		lunatik_putobject(nf->runtime);
 	}
 	lunatik_detach(nf->runtime, nf, skb);
