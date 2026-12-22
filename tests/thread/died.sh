@@ -11,7 +11,9 @@
 # one tests/thread/name.sh races into an intermittent failure of that suite.
 #
 # The second case writes that benign line itself: it comes of a thread stopped
-# before it was ever scheduled, which no script can ask for on demand.
+# before it was ever scheduled, which no script can ask for on demand. It
+# skips where the line does not reach the log, as with printk.devkmsg=off,
+# since check_dmesg then has no line to pass over.
 #
 # Usage: sudo bash tests/thread/died.sh
 
@@ -43,6 +45,8 @@ mark_dmesg
 ktap_pass "a thread body that dies of a bare errno is an error the harness sees"
 
 echo "$BENIGN" > /dev/kmsg
+dmesg_since | grep -qF "${BENIGN#<4>}" ||
+	skip_script "a stop luathread reports at warning level is not one: the line did not reach the kernel log, as with printk.devkmsg=off"
 check_dmesg || { ktap_totals; exit 1; }
 mark_dmesg
 ktap_pass "a stop luathread reports at warning level is not one"
