@@ -93,6 +93,15 @@ local function macaddr(addr)
 	return string.format("%02x:%02x:%02x:%02x:%02x:%02x", addr:byte(1, 6))
 end
 
+local function escape(char)
+	return string.format("\\x%02x", char:byte())
+end
+
+-- a peer sends any byte in an ID or a name, and a NUL ends the line print writes
+local function printable(text)
+	return (text:gsub("[^\x20-\x7e]", escape))
+end
+
 local function identifier(payload, mac_subtype)
 	if #payload < 2 then
 		return
@@ -102,7 +111,7 @@ local function identifier(payload, mac_subtype)
 	if subtype == mac_subtype then
 		return macaddr(value)
 	end
-	return value
+	return printable(value)
 end
 
 local function next_tlv(pdu, i)
@@ -133,7 +142,7 @@ local function ttl(nbr, payload)
 end
 
 local function system_name(nbr, payload)
-	nbr.name = payload
+	nbr.name = printable(payload)
 end
 
 local decode = {
