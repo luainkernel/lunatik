@@ -2736,7 +2736,9 @@ pid, what a valid call does, and where it refuses to run.
   name whole on the next datagram, where a build that bounds the copy a byte short
   reads it cut. A datagram sent to `127.0.0.1` reaches the IPv4 `LOCAL_OUT` hook
   before `ip_output` gives it a device, and reads nil. Skips without `socat`, veth,
-  a bridge or 8021q.
+  a bridge or 8021q, or where the kernel's configuration lacks
+  `CONFIG_NETFILTER_FAMILY_BRIDGE`, the bridge's hook table, which `CONFIG_BRIDGE`
+  does not select.
 - **resize**: a `LOCAL_OUT` netfilter hook resizes non-linear skbs, the TCP
   segments over loopback whose payload sits in page fragments, one case per
   sender picked by its `SO_PRIORITY`: a shrink inside the payload, a shrink

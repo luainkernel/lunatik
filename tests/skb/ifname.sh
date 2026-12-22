@@ -15,7 +15,9 @@
 # build that bounds the copy a byte short reads it cut. A datagram the initial namespace sends to
 # itself reaches the IPv4 LOCAL_OUT hook before ip_output gives it a device, and reads nil. Both
 # hooks read the datagrams whose payload begins with TAG, print the case the payload names beside
-# the name, and drop them. Skips without socat, veth, a bridge or 8021q.
+# the name, and drop them. Skips without socat, veth, a bridge or 8021q, or where the kernel's
+# configuration lacks CONFIG_NETFILTER_FAMILY_BRIDGE, the bridge's hook table, which CONFIG_BRIDGE
+# does not select.
 #
 # Usage: sudo bash tests/skb/ifname.sh
 
@@ -84,6 +86,7 @@ ktap_header
 ktap_plan 4
 
 command -v socat > /dev/null 2>&1 || skip_all "socat unavailable"
+lacks CONFIG_NETFILTER_FAMILY_BRIDGE && skip_all "needs CONFIG_NETFILTER_FAMILY_BRIDGE"
 
 ip netns add "$NETNS"
 ip link add "$IFACE" type veth peer name "$PEER" netns "$NETNS" 2> /dev/null || skip_all "cannot create a veth pair"
