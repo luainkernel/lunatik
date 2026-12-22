@@ -12,6 +12,8 @@
 #     enabled, and, with no kernel script beside it, no runtime is registered;
 #     the stop unregisters it, sched_ext reports it disabled again, and the root
 #     is gone
+#   - a run while another scheduler is enabled exits 1 where the kernel refuses the
+#     registration, leaves no root, and the scheduler enabled before it stays so
 #   - a run with --dev is refused, before anything is created, the way a program
 #     that needs a device is refused a missing one (notarget.sh)
 #
@@ -29,25 +31,29 @@ DIR="$(dirname "$(readlink -f "$0")")"
 source "$DIR/../lib.sh"
 source "$DIR/common.sh"
 
-LUAEBPF_RUNS="scheduler"
+LUAEBPF_RUNS="scheduler second"
 SCHED=/sys/kernel/sched_ext
 # the struct_ops map takes the scheduler's name, and the link register pins is named for it
 LINK=luaebpfmin-link
 NOLINK="sched_ext needs libbpf 1.2.0" # lualoader_open, luaebpf/loader.c
 trap cleanup EXIT
 
-luaebpf_start 2
+luaebpf_start 3
 
 [ -d "$SCHED" ] || skip_script "luaebpf: the kernel has no sched_ext"
 
 [ "$(cat "$SCHED/state")" = disabled ] || skip_script "luaebpf: another sched_ext scheduler is enabled"
 
+luaebpf_device || fail "luaebpf: the case could not create $LUAEBPF_DEV"
 output=$(luaebpf_stage scheduler) || { comment "$output"; fail "luaebpf: scheduler.bpf.lua did not compile"; }
+cp "$LUAEBPF_OBJECTS/scheduler.bpf.o" "$LUAEBPF_OBJECTS/second.bpf.o"
 
 # the register path: no device, a link pinned, the scheduler enabled, and no runtime
 output=$(lunatik run tests/luaebpf/scheduler 2>&1)
 status=$?
 grep -qF "$NOLINK" <<< "$output" && skip_script "luaebpf: $NOLINK"
+luaebpf_undone "a scheduler refused while another is enabled leaves nothing" \
+	second 1 "couldn't register luaebpfmin"
 state=$(cat "$SCHED/state" 2>/dev/null)
 pinned=$(ls "$LUAEBPF_ROOT/scheduler" 2>/dev/null | tr '\n' ' ')
 listed=$(lunatik list)
@@ -65,7 +71,6 @@ grep -qxF tests/luaebpf/scheduler <<< "$listed" && fail "luaebpf: a scheduler wi
 [ "$after" = disabled ] || fail "luaebpf: the stop left sched_ext '$after', not disabled"
 ktap_pass "luaebpf: a scheduler compiles and registers with no device, and the stop unregisters it"
 
-luaebpf_device || fail "luaebpf: the case could not create $LUAEBPF_DEV"
 luaebpf_undone "a scheduler with --dev is refused" \
 	scheduler 2 'is a scheduler and takes no device' --dev="$LUAEBPF_DEV"
 
