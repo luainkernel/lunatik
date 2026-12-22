@@ -8,6 +8,12 @@ block	sudo lunatik run ./examples/filter/sni
 block	sudo lunatik run -c softirq ./examples/filter/sni
 pass	sudo bash tools/watchdog.sh examples/filter/sni --context=softirq
 pass	NETWORK_LOSS_OK=1 sudo lunatik run examples/filter/sni
+pass	sudo NETWORK_LOSS_OK=1 lunatik spawn examples/echod/daemon
+block	sudo lunatik run examples/filter/sni # NETWORK_LOSS_OK=1
+block	echo NETWORK_LOSS_OK=1; sudo lunatik run examples/filter/sni
+block	NETWORK_LOSS_OK=1 sudo lunatik stop examples/filter/sni; sudo lunatik run examples/filter/sni
+block	NETWORK_LOSS_OK=0 sudo lunatik run examples/filter/sni
+block	NETWORK_LOSS_OK=1 sudo lunatik run examples/filter/sni; sudo lunatik spawn examples/echod/daemon
 pass	sudo lunatik run tests/runtime/self_stop
 pass	sudo lunatik run ./tests/runtime/self_stop
 pass	git grep 'lunatik run examples/filter'

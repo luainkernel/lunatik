@@ -8,8 +8,9 @@
 # on stdin, runs consumers.sh over the change of each pull request a gh write
 # opens or edits, from its base to its head, as pr-body-guard
 # reads them, and blocks (exit 2) when a consumer turns up, or when the checkout
-# cannot read that change, unless the command carries CONSUMERS_OK=1, set once
-# they were read. Silent when LUNATIK_CONSUMERS is unset or nothing matches.
+# cannot read that change, unless each such write runs under CONSUMERS_OK=1, an
+# assignment before it, set once they were read. Silent when LUNATIK_CONSUMERS is
+# unset or nothing matches.
 
 input=$(cat)
 
@@ -22,24 +23,21 @@ esac
 
 . "$(dirname "$0")/../../harness/tools/checks/commands.sh"
 
-case "$(command_text "$input")" in
-	*CONSUMERS_OK=1*) exit 0 ;;
-esac
-
 project=${CLAUDE_PROJECT_DIR:-$(printf '%s' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)}
 cmds=$(gh_commands "$input")
 while IFS= read -r post; do
 	[ -n "$post" ] && gh_ours "$post" "$(gh_self "$input")" || continue
+	marked CONSUMERS_OK '^([^ ]*/)?gh (pr (create|new|edit)|api repos/[^/ ]+/[^/ ]+/pulls(/[0-9]+)?( .*)? (-[fFX]|--(raw-)?field|--input|--method))([ =]|$)' "$input" && exit 0
 	read -r base head <<< "$(gh_refs "$input" "$post")"
 	if ! change=$(gh_change "$input" "$post" "$base" "$head" "$project"); then
-		echo "consumers-guard: the change from $base to ${head:-a head neither the write nor GitHub names} is not one this checkout can read, so the bindings it touches cannot be listed; fetch the ref, or pass CONSUMERS_OK=1 once the consumers were read." >&2
+		echo "consumers-guard: the change from $base to ${head:-a head neither the write nor GitHub names} is not one this checkout can read, so the bindings it touches cannot be listed; fetch the ref, or pass CONSUMERS_OK=1 as a prefix of the write once the consumers were read." >&2
 		exit 2
 	fi
 	read -r from files <<< "$change"
 	report=$(cd "$project" && CHECK_BASE=$from CHECK_HEAD=$head bash "$(dirname "$0")/consumers.sh" $files)
 	[ -n "$report" ] || continue
 	echo "$report" >&2
-	echo "consumers-guard: read them, then re-run with CONSUMERS_OK=1 as a command prefix." >&2
+	echo "consumers-guard: read them, then re-run with CONSUMERS_OK=1 as a prefix of the write." >&2
 	exit 2
 done <<< "$(gh_writes "$cmds" 'pr (create|new|edit)' '^(https://api\.github\.com)?/?repos/[^/]+/[^/]+/pulls(/[0-9]+)?$')"
 exit 0
