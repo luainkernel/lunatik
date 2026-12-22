@@ -21,10 +21,12 @@ jobs:
       matrix:
         kernel-version: [6.6, 6.18, 7.3]
         defconfig: [defconfig]
-        # a 32-bit kernel: modpost fails a module that leaves a libgcc helper unresolved, or exports one vmlinux does
+        # 32-bit kernels: modpost fails a module that leaves a libgcc helper unresolved, or exports one vmlinux does
         include:
         - kernel-version: 6.6
           defconfig: i386_defconfig
+        - kernel-version: 6.6
+          defconfig: qcom_defconfig
       fail-fast: false
     runs-on: ubuntu-latest
     steps:
@@ -36,6 +38,11 @@ jobs:
       run: |
         # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
         bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq build-essential bc bison flex libssl-dev dwarves libelf-dev libbpf-dev libncurses-dev clang llvm pkg-config libpcap-dev lua5.5 m4 lld'
+    - name: Cross-build for 32-bit ARM
+      if: matrix.defconfig == 'qcom_defconfig'
+      run: |
+        bash harness/tools/retry.sh 5 90 sudo apt-get install -yq gcc-arm-linux-gnueabihf
+        printf '%s\n' ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- >> "$GITHUB_ENV"
     - name: Setup kernel ${{ matrix.kernel-version }}
       run: |
         SERIES="${{ matrix.kernel-version }}"
@@ -76,6 +83,8 @@ jobs:
           CONFIG_SCHED_CLASS_EXT=y
           # crypto.kpp links crypto_ecdh_encode_key, which ecdh_generic exports and no defconfig builds
           CONFIG_CRYPTO_ECDH=y
+          # luanetfilter does not compile without it, and qcom_defconfig leaves it unset
+          CONFIG_NETFILTER=y
         )
         printf '%s\n' "${options[@]}" >> .config
         # modpost resolves our modules' symbols against the Module.symvers this full build writes
@@ -103,6 +112,13 @@ jobs:
         env -u PWD make -j$(nproc) -C "$GITHUB_WORKSPACE" MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"
         # kbuild handed an empty M= builds its own tree and passes
         test -f "$GITHUB_WORKSPACE/lunatik.ko" || { echo "make built no lunatik.ko"; exit 1; }
+    - name: Check the exports of the ARM division helpers
+      # lunatik.ko alone calls them, so modpost passes without the exports a binding that divides a 64-bit integer links against
+      if: matrix.defconfig == 'qcom_defconfig'
+      run: |
+        for helper in __aeabi_ldivmod __aeabi_uldivmod; do
+          grep -qw "$helper" Module.symvers || { echo "lunatik.ko does not export $helper"; exit 1; }
+        done
     - name: Check empty units
       # a unit wholly under a guard this kernel leaves unset compiles to nothing, and the build passes without it
       run: bash harness/tools/checks/empty-units.sh
