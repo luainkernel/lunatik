@@ -184,42 +184,33 @@ local function drop_neighbor(seen, published, key, nbr)
 	print(string.format("[lldpd] neighbor dropped port=%s name=%s", nbr.port, nbr.name))
 end
 
-local function remember_neighbor(seen, published, nbr)
-	local chassis, port, name, hold = nbr.chassis, nbr.port, nbr.name, nbr.ttl
-	local key = chassis .. "@" .. port
-	if hold == 0 then
-		local nbr = seen[key]
-		if nbr ~= nil then
-			drop_neighbor(seen, published, key, nbr)
+local function remember_neighbor(seen, published, nbr, now)
+	local key = nbr.chassis .. "@" .. nbr.port
+	local known = seen[key]
+	if nbr.ttl == 0 then
+		if known then
+			drop_neighbor(seen, published, key, known)
 		end
 		return
 	end
 
-	local now = linux.time()
-	local nbr = seen[key]
-	if nbr == nil then
-		seen[key] = {port = port, name = name, ttl = hold, remaining = hold, last_seen = now}
-		published[key] = hold
-		print(string.format("[lldpd] neighbor appears port=%s name=%s", port, name))
-	elseif nbr.name ~= name or nbr.ttl ~= hold then
-		seen[key] = {port = port, name = name, ttl = hold, remaining = hold, last_seen = now}
-		published[key] = hold
-		print(string.format("[lldpd] neighbor changes port=%s name=%s", port, name))
-	else
-		nbr.remaining = hold
-		nbr.last_seen = now
-		published[key] = hold
+	if not known then
+		print(string.format("[lldpd] neighbor appears port=%s name=%s", nbr.port, nbr.name))
+	elseif known.name ~= nbr.name or known.ttl ~= nbr.ttl then
+		print(string.format("[lldpd] neighbor changes port=%s name=%s", nbr.port, nbr.name))
 	end
+	nbr.last_seen = now
+	seen[key] = nbr
+	published[key] = nbr.ttl
 end
 
 local function expire_neighbors(seen, published, now)
 	for key, nbr in pairs(seen) do
-		local elapsed = (now - nbr.last_seen) // 1000000000
-		nbr.remaining = nbr.ttl - elapsed
-		if nbr.remaining <= 0 then
+		local remaining = nbr.ttl - (now - nbr.last_seen) // 1000000000
+		if remaining <= 0 then
 			drop_neighbor(seen, published, key, nbr)
 		else
-			published[key] = nbr.remaining
+			published[key] = remaining
 		end
 	end
 end
@@ -236,11 +227,10 @@ local function serve(sock, published)
 	while (not shouldstop()) do
 		local frame = sock:receive(RX_LEN) -- nil when the timeout ends the wait
 		local nbr = frame and parse_lldp(frame)
-		if nbr and nbr.src ~= src_mac then
-			remember_neighbor(seen, published, nbr)
-		end
-
 		local now = linux.time()
+		if nbr and nbr.src ~= src_mac then
+			remember_neighbor(seen, published, nbr, now)
+		end
 		expire_neighbors(seen, published, now)
 
 		if last_tx == 0 or (now - last_tx) >= tx_interval_ns then
