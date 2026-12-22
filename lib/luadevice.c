@@ -20,7 +20,11 @@
 * returns a length or an offset that is not an integer, or an errno that is not
 * one, the kernel's own from `ERESTARTSYS` on included, `invalid errno` in the
 * log, fails its operation with `ECANCELED`, and the error goes to the kernel
-* log.
+* log. A signal to the task ends an interruptible wait of its callback, and a
+* call that raises for it, as `socket:receive` does, raises `ERESTARTSYS` or
+* `EINTR`: that error is logged as any other unless the callback catches it and
+* returns `-errno.EINTR`. A `release` callback has only the catch, since its
+* return is ignored.
 *
 * @module device
 */
