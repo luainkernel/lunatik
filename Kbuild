@@ -26,6 +26,8 @@ KLIBC_LIBGCC := $(KLIBC_USR)/klibc/libgcc
 LUNATIK_FLAGS := -D_LUNATIK -D_KERNEL -I$(src)/$(KLIBC_INC)
 
 asflags-y += $(LUNATIK_FLAGS)
+# setjmp.S picks its half by __thumb__, and a Thumb-2 kernel sets the mode of the assembler alone
+asflags-$(CONFIG_THUMB2_KERNEL) += -mthumb
 # include/ ahead of KLIBC_INC: its klibc/diverr.h stands in for klibc's, which includes <signal.h>
 ccflags-y += -I$(src)/include $(LUNATIK_FLAGS) \
 	-Wimplicit-fallthrough=0 -I$(src) -I$(src)/lua
