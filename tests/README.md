@@ -1011,6 +1011,28 @@ Tests for Lunatik's installed modules among the host's.
 
 - **test**: kernel `io` library (open/read/write/seek/lines/type); also
   asserts `io` is absent from softirq and hardirq runtimes.
+- **errno**: a failed operation returns nil, the errno's name and the errno,
+  positive as `linux.errno` holds it, on a tmpfs of the test's own: `ENOENT`
+  for a missing file, which `io.lines` raises, `EACCES` for a device node on a
+  `nodev` mount, `EISDIR` for a directory opened to write, `EINVAL` for a read
+  of one in each format, raised by the iterators of `io.lines` and
+  `file:lines`, `ENOSPC` for a write past the end of the mount, stopped part way
+  and at its first byte, with the bytes the file then holds, and `EINVAL` and
+  `ESPIPE` for a seek to a negative position and in a FIFO. `file:flush` and
+  `file:close` succeed after the failed writes, and each method on a closed file
+  raises `attempt to use a closed file`.
+- **fault**: the failures no file system of the test host gives, from a device
+  the test builds against the running kernel and loads, `io_fault.c`:
+  `file:read("a", "a")` answers the `EIO` of its first format though the second
+  meets the end of the file; `file:write` goes on from the byte the last write
+  of a device that takes one at a time stopped at, and answers
+  `(no extra info)` and 0 once the device takes nothing and gives no errno; and
+  `file:close` answers the errno of the device's flush. Skipped where the kernel
+  has no build tree.
+- **owner**: the errno is the calling runtime's. Two runtimes on two threads
+  fail at once, one opening a missing file and the other a directory to write,
+  and each open answers its own errno; one the two shared would hand over the
+  other's, or a 0. Skipped on a single CPU.
 
 ### linux
 

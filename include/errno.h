@@ -6,7 +6,7 @@
 #ifndef lunatik_errno_h
 #define lunatik_errno_h
 
-static __maybe_unused int errno;
+/* placeholder: lunatik_conf.h defines errno, below the kernel headers that name a parameter so */
 
 #endif
 

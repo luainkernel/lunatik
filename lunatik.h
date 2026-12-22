@@ -150,6 +150,7 @@ typedef struct lunatik_runtime_s {
 	int cpu;
 	bool ready;
 	unsigned long cstack;
+	int errno;
 } lunatik_runtime_t;
 
 #define lunatik_runtimeof(runtime)	container_of(runtime, lunatik_runtime_t, object)

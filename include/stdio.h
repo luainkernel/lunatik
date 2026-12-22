@@ -8,16 +8,17 @@
 #ifndef lunatik_stdio_h
 #define lunatik_stdio_h
 
-#include <errno.h>
-
 #include <linux/printk.h>
 #include <linux/fs.h>
 #include <linux/slab.h>
 
 #define BUFSIZE			(512)
 #define EOF			(-1)
+#define fopen(p, m)		lunatik_fopen((p), (m), &errno)
+#define fclose(f)		lunatik_fclose((f), &errno)
+#define fwrite(p, s, n, f)	lunatik_fwrite((p), (s), (n), (f), &errno)
 #define feof(f)			((f)->eof)
-#define ferror(f)		((f)->err)
+#define ferror(f)		((errno = (f)->err) != 0)
 #define clearerr(f)		((f)->eof = 0, (f)->err = 0)
 #define fflush(f)		(0)
 #define bufempty(f)		((f)->bufpos >= (f)->buflen && unlikely(fill(f) == 0))
@@ -25,7 +26,7 @@
 #define l_getc(f)		getc(f)
 #define l_lockfile(f)		((void)(f))
 #define l_unlockfile(f)		((void)(f))
-#define l_fseek(f, o, w)	seek((f), (o), (w))
+#define l_fseek(f, o, w)	seek((f), (o), (w), &errno)
 #define l_ftell(f)		((f)->pos)
 #define l_seeknum		loff_t
 
@@ -34,13 +35,13 @@ typedef struct {
 	loff_t pos;
 	int bufpos;
 	int buflen;
-	int err;
+	int err;	/* errno of a failed read, which ferror() reports */
 	int eof;
 	int unget;	/* -1 = empty, 0-255 = pushed-back char */
 	char buf[BUFSIZE];
 } FILE;
 
-static inline FILE *fopen(const char *path, const char *mode)
+static inline FILE *lunatik_fopen(const char *path, const char *mode, int *err)
 {
 	if (unlikely(!mode))
 		return NULL;
@@ -63,11 +64,14 @@ static inline FILE *fopen(const char *path, const char *mode)
 	}
 
 	FILE *f = kzalloc(sizeof(FILE), GFP_KERNEL);
-	if (unlikely(!f))
+	if (unlikely(!f)) {
+		*err = ENOMEM;
 		return NULL;
+	}
 
 	f->filp = filp_open(path, flags, 0666);
 	if (unlikely(IS_ERR(f->filp))) {
+		*err = -PTR_ERR(f->filp);
 		kfree(f);
 		return NULL;
 	}
@@ -75,10 +79,11 @@ static inline FILE *fopen(const char *path, const char *mode)
 	return f;
 }
 
-static inline int fclose(FILE *f)
+static inline int lunatik_fclose(FILE *f, int *err)
 {
 	int ret = filp_close(f->filp, NULL);
 	kfree(f);
+	*err = -ret;
 	return ret ? EOF : 0;
 }
 
@@ -89,7 +94,8 @@ static inline int fill(FILE *f)
 	f->bufpos = 0;
 	if (unlikely(n <= 0)) {
 		f->eof = (n == 0);
-		f->err = (n < 0);
+		if (n < 0)
+			f->err = (int)-n;
 		f->buflen = 0;
 		return 0;
 	}
@@ -144,27 +150,30 @@ static inline size_t fread(void *ptr, size_t sz, size_t nmemb, FILE *f)
 	return done / sz;
 }
 
-static inline size_t fwrite(const void *ptr, size_t sz, size_t nmemb, FILE *f)
+static inline size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, FILE *f, int *err)
 {
 	size_t total;
 	if (unlikely(sz == 0 || (total = sz * nmemb) == 0))
 		return 0;
 
-	ssize_t n = kernel_write(f->filp, ptr, total, &f->pos);
-	if (unlikely(n < 0)) {
-		f->err = 1;
-		return 0;
+	size_t done = 0;
+	while (done < total) {
+		ssize_t n = kernel_write(f->filp, (const char *)ptr + done, total - done, &f->pos);
+		if (unlikely(n <= 0)) {
+			*err = (int)-n;
+			break;
+		}
+		done += n;
 	}
-
-	return (size_t)n / sz;
+	return done / sz;
 }
 
-static inline int seek(FILE *f, loff_t off, int whence)
+static inline int seek(FILE *f, loff_t off, int whence, int *err)
 {
 	loff_t ret = vfs_llseek(f->filp, off, whence);
 
 	if (unlikely(ret < 0)) {
-		f->err = 1;
+		*err = (int)-ret;
 		return -1;
 	}
 
