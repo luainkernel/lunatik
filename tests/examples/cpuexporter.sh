@@ -6,7 +6,11 @@
 # Runs examples/cpuexporter/daemon over stand-ins for the cpu, thread and
 # socket.unix modules, so what each sample reads is the test's and neither the
 # host's CPUs nor the example's socket is touched. Each sample it serves must be
-# a name, its labels and a value, with no timestamp after it.
+# a name, its labels and a value, with no timestamp after it. A CPU that goes
+# offline between cpu.online() and cpu.stats(), as the daemon loads or in a
+# scrape, is left out and the other CPUs are still served; one brought online
+# after the last sample is left out of that scrape, since its counters run since
+# boot, and reported in the next one over the time between the two.
 #
 # Usage: sudo bash tests/examples/cpuexporter.sh
 
@@ -14,6 +18,9 @@ SCRIPT="tests/examples/cpuexporter"
 MODULE="lunatik_run"
 CASES=(
 	"a sample is a value with no timestamp"
+	"a CPU gone offline as the daemon loads is left out"
+	"a CPU gone offline during a scrape is left out"
+	"a CPU brought online is reported from its second scrape"
 )
 DIR="$(dirname "$(readlink -f "$0")")"
 

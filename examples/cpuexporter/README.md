@@ -2,6 +2,7 @@
 
 [cpuexporter](daemon.lua) will gather CPU usage statistics and expose them in the [Prometheus text exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/#text-based-format) (version 0.0.4) at the abstract UNIX socket `cpuexporter`, which leaves no file behind a stop.
 A client that sends anything but an HTTP request gets the metrics alone; a `GET /metrics` gets them as an HTTP response.
+A percentage covers the time since the previous scrape, or since the daemon started, so a CPU brought online is reported from the second scrape that finds it, and one taken offline is left out.
 
 ## Usage
 
