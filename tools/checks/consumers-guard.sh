@@ -14,17 +14,12 @@
 
 input=$(cat)
 
-# a cheap bail on the raw input, which carries the description too; the command itself decides below
-case "$input" in
-	*"gh api"*pulls*|*"gh pr "*|*"gh -"*) ;;
-	*) exit 0 ;;
-esac
 [ -n "$LUNATIK_CONSUMERS" ] || exit 0
 
 . "$(dirname "$0")/../../harness/tools/checks/commands.sh"
 
 project=${CLAUDE_PROJECT_DIR:-$(printf '%s' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)}
-cmds=$(gh_commands "$input")
+cmds=$(gh_commands "$input" words)
 while IFS= read -r post; do
 	[ -n "$post" ] && gh_ours "$post" "$(gh_self "$input")" || continue
 	marked CONSUMERS_OK '^([^ ]*/)?gh (pr (create|new|edit)|api repos/[^/ ]+/[^/ ]+/pulls(/[0-9]+)?( .*)? (-[fFX]|--(raw-)?field|--input|--method))([ =]|$)' "$input" && exit 0
