@@ -448,18 +448,14 @@ local function step(root, script, done, message)
 	if not done then undo(root, script, message) end
 end
 
--- a compiled program's run takes a device, unless it is a scheduler the kernel registers, which
--- takes none; a context or percpu only where a kernel script takes them
+-- a run takes a device, a scheduler's none, and a context or percpu only where a kernel script takes them
 local function deployable(parsed, script, scheduler)
 	local scripted = exists(SCRIPTS_PATH .. script .. ".lua")
-	if scheduler then
-		if parsed.dev ~= nil then
-			misuse(script .. " is a scheduler and takes no device")
-		end
-	elseif parsed.dev == nil then
+	if scheduler and parsed.dev then
+		misuse(script .. " is a scheduler and takes no device")
+	elseif not (scheduler or parsed.dev) then
 		misuse(script .. " needs --dev")
-	end
-	if not scripted and (parsed.context or parsed.percpu) then
+	elseif not scripted and (parsed.context or parsed.percpu) then
 		misuse(script .. " has no kernel script to take a context or percpu")
 	end
 	local root = rootof(script) or fail("couldn't pin " .. script .. ": a root takes no dot and no empty component")
