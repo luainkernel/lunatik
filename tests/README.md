@@ -2065,7 +2065,10 @@ higher-level `netlink.*` modules built on top of it.
   `gcc`/`genl`). The script's body
   refuses as out of bounds a port id past 32 bits or negative and a command past
   8 bits or negative, by values whose low bits a truncating build would send
-  to, and takes both at the top of their range; it refuses a unicast to port id
+  to, and takes both at the top of their range; a family name with a NUL, inside
+  it or at its start, is refused with `contains zeros` and leaves no family under
+  the part before the NUL, and one of `GENL_NAMSIZ` bytes is refused for its
+  length; it refuses a unicast to port id
   0 and a family named with the empty string, with `GENL_NAMSIZ` bytes or with
   the name it registered (`EEXIST`), and registers the longest name. Once the
   script stops, `genl` finds neither family. Three calls meet two of `new`'s

@@ -15,9 +15,11 @@ local ABSENT_PORT  = 0x7fffffff  -- unbound port id: a unicast to it must drop
 local ARMED = "not allowed once the runtime is armed"
 local OUTOFBOUNDS <const> = "out of bounds"
 local BADNAME     <const> = "invalid family name length"
+local ZEROS       <const> = "contains zeros"
 local U8          <const> = 1 << 8  -- past genlmsg_put's u8 command
 local U32         <const> = 1 << 32 -- past the u32 port id
 local FAMILY      <const> = "lunatiktest" -- FAMILY in channel.sh
+local CUT         <const> = "lunatik_cut" -- CUT in channel.sh
 local NAMSIZ      <const> = 16 -- GENL_NAMSIZ, the name and its terminator
 local LONGEST     <const> = string.rep("x", NAMSIZ - 1) -- LONGEST in channel.sh
 
@@ -51,9 +53,12 @@ print("netlink channel: unicast to port id 0 is refused")
 
 refuses("an empty name", BADNAME, channel.new, "")
 refuses("a name of GENL_NAMSIZ bytes", BADNAME, channel.new, string.rep("x", NAMSIZ))
+refuses("a name of GENL_NAMSIZ bytes that starts with a NUL", BADNAME, channel.new, "\0" .. LONGEST)
+refuses("a name with a NUL inside", ZEROS, channel.new, CUT .. "\0x")
+refuses("a name that starts with a NUL", ZEROS, channel.new, "\0x")
 refuses("a registered name", "EEXIST", channel.new, FAMILY)
 channel.new(LONGEST)
-print("netlink channel: new refuses an empty, too long or registered name")
+print("netlink channel: new refuses an empty, too long or registered name, or one with a NUL")
 
 local function channel_hook()
 	if not done then

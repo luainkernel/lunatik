@@ -18,7 +18,10 @@
 # before the netfilter registration that would raise there too.
 # Its body refuses, as out of bounds, a port id past 32 bits or negative and a
 # command past 8 bits or negative, each with low bits a truncating build would
-# send to, and takes both at the top of their range; it refuses a unicast to
+# send to, and takes both at the top of their range; a family name with a NUL,
+# where the kernel would end it, is refused with "contains zeros", be the NUL
+# inside it or at its start, and leaves no family under the part before the NUL,
+# and one of GENL_NAMSIZ bytes is refused for its length; it refuses a unicast to
 # port id 0, the kernel's, and a family named with the empty string, with
 # GENL_NAMSIZ bytes, which leave no room for the terminator, or with the name it
 # registered, which genl_register_family answers with EEXIST, and registers the
@@ -38,6 +41,7 @@ ARMED="tests/netlink/channel_armed"
 MODULE="luanetlink"
 FAMILY="lunatiktest"
 LONGEST="xxxxxxxxxxxxxxx" # GENL_NAMSIZ - 1 bytes
+CUT="lunatik_cut" # what precedes the NUL in a name the script tries
 DIR="$(dirname "$(readlink -f "$0")")"
 
 source "$DIR/../lib.sh"
@@ -94,8 +98,9 @@ ktap_pass "channel: a port id or command past its range is refused as out of bou
 dmesg_since | grep -q "netlink channel: unicast to port id 0 is refused" || fail "a unicast to port id 0 was not refused"
 ktap_pass "channel: a unicast to port id 0 is refused"
 
-dmesg_since | grep -q "netlink channel: new refuses an empty, too long or registered name" || fail "netlink.channel.new took a name it should refuse"
-ktap_pass "channel: new refuses an empty name, one of GENL_NAMSIZ bytes and a registered one"
+dmesg_since | grep -q "netlink channel: new refuses an empty, too long or registered name, or one with a NUL" || fail "netlink.channel.new took a name it should refuse"
+genl ctrl get name "$CUT" > /dev/null 2>&1 && fail "a name refused for its NUL left $CUT registered"
+ktap_pass "channel: new refuses an empty name, one of GENL_NAMSIZ bytes, one with a NUL and a registered one"
 
 # the family is now registered; resolve its multicast group id (the group line
 # is the only one with an "ID-0x" token; the family id prints as "ID: 0x")
