@@ -2,9 +2,14 @@
 -- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- The IPv4 LOCAL_OUT hook the netfilter mark and stop scripts register (see mark.sh and stop.sh).
+-- The IPv4 LOCAL_OUT hook the netfilter mark, stop and release scripts register, and the test for the pings the mark
+-- and release ones read (see mark.sh, stop.sh and release.sh).
 
-local nf = require("linux.nf")
+local nf        = require("linux.nf")
+local byteorder = require("byteorder")
+
+local LENGTH <const> = 84 -- an IPv4 header and the 64 bytes of ICMP of a ping
+local DADDR  <const> = 16 -- the destination address in an IPv4 header
 
 local hooks = {}
 
@@ -17,6 +22,10 @@ function hooks.localout(hook, mark, mask, priority)
 		mark     = mark,
 		mask     = mask,
 	}
+end
+
+function hooks.pinged(skb, target)
+	return #skb == LENGTH and byteorder.ntoh32(skb:data():getuint32(DADDR)) == target -- length first: data() linearizes
 end
 
 return hooks

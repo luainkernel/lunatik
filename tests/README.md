@@ -1809,6 +1809,20 @@ hooks it keeps off the object's lock).
   hook from the last CPU, which the plain runtime does not report and the
   percpu set reports from that CPU's runtime, whose callback still runs. Needs
   `taskset`.
+- **release**: releasing a hook returns only once every callback in progress has,
+  since such a callback reads the hook the release frees. A hook of another
+  runtime stays 200 ms with each marked ping of the last CPU, and as it takes one,
+  CPU 0 releases a hook no packet reaches, on ARP's `FORWARD`: the stop of a
+  runtime, the stop of a percpu set, and the unwinding of a script that raises
+  after it registered the hook, plain and percpu, must each find that callback
+  gone from its packet as they return. Then a `LOCAL_OUT` hook whose callback
+  stays 500 us with a packet and returns a mark under a mask is created and
+  stopped in a loop, as a runtime and as a percpu set, under pings from every
+  online CPU: each ping gets through, and leaves with the mark it was sent with or
+  the callback's bits under the mask. That race is not forced, and only a kernel
+  with KASAN shows for certain a read of a freed hook in it. Skips where the
+  loaded `luanetfilter` does not call `synchronize_net`, on one CPU, and without
+  `CONFIG_NETFILTER_FAMILY_ARP`. Needs `taskset`.
 
 ### netlink
 
