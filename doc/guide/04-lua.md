@@ -28,8 +28,13 @@ no default input/output (`io.read`, `io.write`, `io.input`, `io.output`), no pro
 (`io.popen`), no temporary files (`io.tmpfile`), and no buffering control (`file:setvbuf`).
 The available functions are `io.open`, `io.lines`, `io.type`, and the file handle methods
 `read`, `write`, `lines`, `flush`, `seek`, and `close`.
-On failure no errno reaches the script: `io.open` returns `nil`, `"<file>: (no extra info)"` and
-`0`, and a function that raises, such as `io.lines`, says `I/O error`.
+On failure, `io.open` and the methods `read`, `write`, `seek` and `close` return `nil`, the errno's
+name and the errno, positive as `linux.errno` holds it. `io.open` puts the file's name ahead of the
+errno's, `nil`, `"<file>: ENOENT"` and `2` for a missing file, and `write` returns the bytes it wrote
+as a fourth result. `io.lines` raises `cannot open file '<file>' (ENOENT)`, and the iterator it or
+`file:lines` returns raises the name alone, `EINVAL` for a directory. The name is `unknown` where the
+kernel has none for the errno, as for every errno without `CONFIG_SYMBOLIC_ERRNAME`; a write that
+stops with no errno from the kernel returns `(no extra info)` and `0`.
 A file `loadfile`, `dofile` or `require` opens and cannot read fails with the errno's name:
 `EINVAL` for a directory. A file `loadfile` or `dofile` cannot open fails with `cannot open <file>: `
 and the errno's name, `ENOENT` for a missing one.
