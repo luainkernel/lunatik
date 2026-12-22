@@ -277,7 +277,9 @@ runs it backwards: it detaches each link, stops the runtime and removes the pins
 directory above it the root leaves empty. Whether there is a runtime to stop is the driver's answer
 and not the installed files', so a stop takes down the runtime of a script whose `<script>.lua` was
 removed under its run. A root holds pins and nothing else, so a stop of a name that only parents
-other scripts' roots leaves them alone. `lunatik unload`, and `reload` and `test` with it, detaches
+other scripts' roots leaves them alone. A root is a directory, so a name that spells a pin of
+another script's root, `filter/counts` for the map `counts` of `filter`, has none: its run fails, and
+its stop reaches no root, so the pin stays. `lunatik unload`, and `reload` and `test` with it, detaches
 every link under `/sys/fs/bpf/lunatik/` and removes the tree before it stops the runtimes, so no
 program outlives it, not even one with no runtime to stop.
 

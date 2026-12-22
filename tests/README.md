@@ -1727,6 +1727,13 @@ suite's own; each tears down before it reads its verdict.
   its stop takes the runtime, the root and the program down. So is one run with
   no object whose kernel script then leaves and whose object arrives: a run of
   the program is refused and pins nothing, and a stop takes the runtime down.
+  A name that spells a pin of a live root has no root of its own: a run of the
+  map's name, with an object staged for it, exits 1 where it would pin its maps
+  under that name, a stop of the map's name stops the kernel script the case
+  runs under that name and exits 0, a stop of it with nothing running under it
+  and one of the link's exit 1, not running, and `lunatik bpf --errors` finds no
+  program under the map's, all with the live pins and program untouched, and the
+  stops with the live root's runtime still registered.
 - **closed**: a script whose only part is its object, `loader.bpf.lua`'s
   installed as `bare`, runs and stops with `/dev/lunatik` closed to writes, a
   node of the driver's own device with mode 0400 bound over it in a mount
