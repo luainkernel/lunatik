@@ -3479,9 +3479,9 @@ Regression tests for `luaxdp`. The suite builds real XDP programs that call
 `bpf_luaxdp_run`, pins them via `bpftool` and attaches them to a veth pair
 whose peer sits in a network namespace, with the neighbor entries pinned so
 ARP never competes with ICMP for the verdict; skipped when the module lacks
-BTF, or `bpftool` or `clang` is unavailable. The pass, drop and reattach cases
-also fail on a "no callback attached" line: `xdp.attach` detaches whatever was
-bound before, and a first attach, which finds nothing, logs nothing.
+BTF, or `bpftool` or `clang` is unavailable. The pass, drop, reattach and kept
+cases also fail on a "no callback attached" line: `xdp.attach` detaches whatever
+was bound before, and a first attach, which finds nothing, logs nothing.
 
 - **xdp pass**: the callback inspects `ctx:packet()` (IPv4 ethertype and the
   ICMP protocol byte of the ping) and `ctx:argument()` (a magic passed by the
@@ -3505,6 +3505,12 @@ bound before, and a first attach, which finds nothing, logs nothing.
   its context only in a weak table, drops its parameter and collects: the
   dispatcher clears that context after the callback returns, so it must survive
   the collection, and the case fails when the weak table lost it.
+
+- **xdp kept**: the callback keeps its ctx in an upvalue and passes the ping,
+  which then reaches a netfilter hook the same script registers. There
+  `ctx:packet()`, `ctx:argument()`, `ctx:ingress()` and `ctx:queue()` must each
+  raise "ctx is not set". The hook reports the pass, so the case fails when the
+  ping never reaches it.
 
 - **xdp attach**: `xdp.attach` refuses a sleepable runtime with "runtime
   context mismatch: xdp.ctx needs softirq".
