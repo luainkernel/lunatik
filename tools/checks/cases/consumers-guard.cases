@@ -74,6 +74,8 @@ pass	tok=$(cat key); GH_TOKEN=$tok gh api -X PATCH repos/luainkernel/lunatik/pul
 pass	tok=$(cat key) && GH_TOKEN=${tok} gh pr edit 8 --base master
 block	GH_TOKEN=$tok gh api -X PATCH repos/luainkernel/lunatik/pulls/8 -f base=master
 block	GH_TOKEN=$tok gh api -X PATCH repos/luainkernel/lunatik/pulls/8 -f base=master; tok=$(cat key)
+block	GH_TOKEN=$(cat key) gh api repos/forker/lunatik/pulls -f head=bump -f base=master -F body=@b.md
+pass	GH_TOKEN=$(cat key) gh api repos/other/lunatik/pulls -f head=bump -f base=master -F body=@b.md
 # env: LUNATIK_CONSUMERS=
 pass	gh api repos/luainkernel/lunatik/pulls -f head=gone -f base=master -F body=@b.md
 
