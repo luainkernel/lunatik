@@ -45,6 +45,16 @@ pass	gh api graphql -f query='mutation($id: ID!) { convertPullRequestToDraft(inp
 pass	gh api repos/luainkernel/lua/pulls -f head=bump -f base=master -F body=@b.md
 pass	echo gh api -X POST repos/luainkernel/lunatik/pulls -f head=bump -f base=master
 pass	git log -1	gh api -X POST repos/luainkernel/lunatik/pulls -f head=bump
+block	gh  pr create --head bump --base master --body-file b.md
+block	gh\tpr create --head bump --base master --body-file b.md
+block	gh \x5c\n  pr create --head bump --base master --body-file b.md
+block	g''h 'pr' create --head bump --base master --body-file b.md
+block	gh 2>/dev/null pr create --head bump --base master --body-file b.md
+block	gh  api repos/luainkernel/lunatik/pulls -f head=bump -f base=master -F body=@b.md
+block	p=repos/luainkernel/lunatik/pulls; gh api $p -f head=bump -f base=master -F body=@b.md
+block	gh api repos/luainkernel/lunatik/pulls -f head=bump -f base=master -f title="drop -X GET"
+pass	gh  pr create --head docs --base master --body-file b.md
+pass	CONSUMERS_OK=1 gh  pr create --head bump --base master --body-file b.md
 pass	CONSUMERS_OK=1 gh api repos/luainkernel/lunatik/pulls -f head=bump -f base=master -F body=@b.md
 pass	cd sub && CONSUMERS_OK=1 gh pr create --head bump --base master --body-file b.md
 pass	CONSUMERS_OK=1 gh pr edit 9 --base master
