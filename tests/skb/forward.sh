@@ -28,6 +28,15 @@
 # head and panics the host, so the tunnel's cases also skip unless the loaded luaskb is the
 # installed one and the installed one carries the refusal.
 #
+# A TCP segment to the loopback address carries its payload in page frags, which the copy
+# forward() sends shares with it. A PRE_ROUTING hook picks it by an SO_PRIORITY only a privileged
+# process may set, makes no call that would linearize it, forwards it and drops it, as it does
+# each time TCP sends it again, so the peer reads the payload from a copy alone, compared with the
+# bytes sent: a build whose copy loses the frags fails there. A net_dev_start_xmit event, in a
+# tracing instance of the test's own, counts what lo transmits with the whole payload in frags,
+# twice for each segment forwarded, the original and its copy: a segment linearized before
+# forward(), or a copy sent linear, fails there. The case skips without socat or the event.
+#
 # Usage: sudo bash tests/skb/forward.sh
 
 SCRIPT="tests/skb/forward"
@@ -41,20 +50,33 @@ PAST_MARK=1291   # PAST_MARK in forward.lua
 BEFORE_MARK=1292 # BEFORE_MARK in forward.lua
 AT_MARK=1293     # AT_MARK in forward.lua
 COPY_MARK=1294   # COPY_MARK in forward.lua
+PORT=5573
+PRIORITY=$((0x23510000)) # PRIORITY in forward.lua
+PAYLOAD=3511             # PAYLOAD in forward.lua
 PAST="forward: refuses a MAC header past the data"
 BEFORE="forward: sends a copy of its own when the MAC header precedes the data"
 AT="forward: sends a copy of its own when the MAC header is at the data"
 COPY="forward: a copy's resize after forward() leaves the views it took on the head they read"
+PAGED="forward: sends a copy of a segment whose payload is in page frags, and the peer reads it whole"
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
+
+INSTANCE="$TRACING/instances/lunatik_forward"
+EVENT="$INSTANCE/events/net/net_dev_start_xmit"
+TMP=$(mktemp -d)
 
 IPIP_LOADED=0
 cleanup() {
 	lunatik stop "$SCRIPT" 2>/dev/null
 	ip link del "$TUNNEL" 2>/dev/null
 	[ "$IPIP_LOADED" = 1 ] && modprobe -r ipip 2>/dev/null
+	pkill -f "TCP-LISTEN:$PORT," 2>/dev/null
+	if [ -d "$INSTANCE" ]; then
+		echo 0 > "$EVENT/enable" 2>/dev/null
+		rmdir "$INSTANCE"
+	fi
 }
-trap cleanup EXIT
+trap 'cleanup; rm -rf "$TMP"' EXIT
 cleanup
 
 verdict() {
@@ -69,8 +91,39 @@ verdict() {
 	fi
 }
 
+# counts what lo transmits with the whole payload in page frags
+trace_paged() {
+	mkdir "$INSTANCE" && echo "data_len == $PAYLOAD && name == \"lo\"" > "$EVENT/filter" &&
+		echo 1 > "$EVENT/enable"
+}
+
+# one payload drawn per run to a peer that keeps what it reads; each side is bounded, since a build
+# that loses the payload never ends the connection
+send_paged() {
+	head -c "$PAYLOAD" /dev/urandom > "$TMP/sent"
+	timeout 10 socat -u "TCP-LISTEN:$PORT,reuseaddr" STDOUT > "$TMP/received" 2>/dev/null &
+	local peer=$!
+	TRIES=20 awaited listens -t "$PORT"
+	timeout 5 socat -u STDIN "TCP:$LOCAL:$PORT,priority=$PRIORITY" < "$TMP/sent" 2>/dev/null
+	wait "$peer"
+}
+
+verdict_paged() {
+	local forwarded=$(echo "$out" | grep -c "skb forward: paged sent")
+	local transmitted=$(grep -c "net_dev_start_xmit:" "$INSTANCE/trace")
+	if [ "$forwarded" -eq 0 ]; then
+		ktap_fail "$PAGED: the hook never forwarded it"
+	elif ! cmp -s "$TMP/sent" "$TMP/received"; then
+		ktap_fail "$PAGED: the peer read $(wc -c < "$TMP/received") bytes, which are not the $PAYLOAD sent"
+	elif [ "$transmitted" -ne $((2 * forwarded)) ]; then
+		ktap_fail "$PAGED: $transmitted transmissions in page frags, not the original and the copy of $forwarded"
+	else
+		ktap_pass "$PAGED"
+	fi
+}
+
 ktap_header
-ktap_plan 4
+ktap_plan 5
 
 cat /sys/module/$MODULE/refcnt > /dev/null 2>&1 || {
 	echo "# SKIP: $MODULE not loaded"
@@ -78,6 +131,7 @@ cat /sys/module/$MODULE/refcnt > /dev/null 2>&1 || {
 	ktap_skip "$AT"
 	ktap_skip "$BEFORE"
 	ktap_skip "$COPY"
+	ktap_skip "$PAGED"
 	ktap_totals
 	exit 0
 }
@@ -95,6 +149,13 @@ if [ -z "$skip" ]; then
 	ip route add "$PEER/32" dev "$TUNNEL"
 fi
 
+unpaged=""
+if ! command -v socat > /dev/null 2>&1; then
+	unpaged="socat unavailable"
+elif ! trace_paged 2>/dev/null; then
+	unpaged="couldn't trace net:net_dev_start_xmit in an instance of its own"
+fi
+
 mark_dmesg
 run_script --context=softirq "$SCRIPT"
 if [ -z "$skip" ]; then
@@ -105,6 +166,7 @@ fi
 for mark in "$BEFORE_MARK" "$COPY_MARK"; do
 	ping -c 1 -W 1 -m "$mark" "$LOCAL" > /dev/null 2>&1
 done
+[ -z "$unpaged" ] && send_paged
 lunatik stop "$SCRIPT" 2>/dev/null
 
 out=$(dmesg_since)
@@ -119,5 +181,10 @@ else
 fi
 verdict before "$BEFORE"
 verdict copy "$COPY"
+if [ -n "$unpaged" ]; then
+	ktap_skip "$PAGED: $unpaged"
+else
+	verdict_paged
+fi
 ktap_totals
 
