@@ -22,9 +22,16 @@
 --
 -- @module netlink.rt.qdisc
 -- @see netlink.session
+-- @see netlink.rt.class
 -- @usage
--- local qdisc <close> = require("netlink").rt.qdisc()
+-- local rt = require("netlink").rt
+-- local qdisc <close> = rt.qdisc()
+-- local class <close> = rt.class()
+--
+-- -- on device 2, 1 MB/s for the class 1:10, which takes every packet no other claims
 -- qdisc:add{ifindex = 2, handle = 0x10000, kind = "htb", options = {defcls = 0x10, rate2quantum = 10}}
+-- class:add{ifindex = 2, handle = 0x10010, kind = "htb",
+-- 	options = {rate = 1000000, buffer = 250000, cbuffer = 250000}}
 --
 
 local tc      = require("netlink.rt.tc")

@@ -1691,6 +1691,16 @@ higher-level `netlink.*` modules built on top of it.
   nested attribute, are listed (skips without `sch_fq_pie`), and `tc` reads the
   `htb` the script leaves (skips without `tc`). Skips without `sch_htb` or
   `nsenter`.
+- **class**: over the same setup, `rt.class():add()` puts an `htb` class under
+  another and `list()` gives back their parent, their options and their level;
+  a rate past 32 bits is listed whole; `change()` sets the whole set of options;
+  a `pfifo` is added under a class; `del()` raises `EBUSY` while a class has one
+  under it; a rate of zero or left out, a second add and an absent discipline or
+  class raise; `list()` is empty for an ifindex no device has and raises without
+  one. A class of `fq_codel` raises `EOPNOTSUPP`, and one of a `drr` under an
+  `htb` class takes a string and is listed with the `htb`'s, each under its kind
+  (each skips without the module), and `tc` reads the class the script leaves
+  (skips without `tc`). Skips without `sch_htb` or `nsenter`.
 - **list_family**: `list{family = ...}` on `rt.addr`, `rt.route` and `rt.rule`
   lists, given `AF_INET` or `AF_INET6`, at least one record and only records
   of that family, where a dump without a family carries both (skips where `lo`
