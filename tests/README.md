@@ -767,9 +767,9 @@ permission mark allows and only asks whether the mask is taken.
 
 - **raise**: a callback that raises on a notification event is logged under the
   module's name, and the next event on the same mark still reaches it, so the
-  first case cannot pass because the watch was gone. `error` asserts the same
-  of a permission event and skips without the hooks; this one runs on every
-  kernel.
+  first case cannot pass because the watch was gone. Each of the two opens logs
+  that raise once and no other error. `error` asserts the same of a permission
+  event and skips without the hooks; this one runs on every kernel.
 
 - **identity**: the matrix of event kind by accessor. A file open carries a
   `struct path`, so `name`, `ino`, `dir`, `isdir`, `pid` and `path` all answer;
@@ -872,8 +872,8 @@ after the watch is stopped.
 
 - **error**: a callback that raises allows the access and the raise is logged;
   a second open still reaches the callback, so the first case cannot pass
-  because the watch was gone. Its kernel log carries a Lua error on purpose,
-  as `raise`'s does.
+  because the watch was gone. Its kernel log carries a Lua error on purpose, as
+  `raise`'s does: each open logs that raise once and no other error.
 
 - **internal**: a callback answering `-EIOCBQUEUED`, of the kernel's own errno
   block, which io_uring reads as a request queued, allows the open and logs
