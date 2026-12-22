@@ -258,7 +258,7 @@ static int luasocket_send(lua_State *L)
 	}
 
 	bool unbound = luasocket_isunbound(socket); /* the send binds it, or fails with EAGAIN */
-	ret = kernel_sendmsg(socket, &msg, &vec, 1, len);
+	ret = lunatik_initfs(kernel_sendmsg(socket, &msg, &vec, 1, len));
 	if (ret == -EAGAIN && !(unbound && luasocket_isunbound(socket)))
 		lua_pushboolean(L, false);
 	else if (ret < 0)
@@ -407,7 +407,7 @@ static int luasocket_bind(lua_State *L)
 	struct socket *socket = luasocket_check(L, 1);
 	struct sockaddr_storage addr;
 	size_t size = luasocket_checkaddr(L, socket, &addr, 2);
-	lunatik_try(L, kernel_bind, socket, luasocket_addr(kernel_bind, &addr), size);
+	lunatik_try(L, lunatik_initfs, kernel_bind(socket, luasocket_addr(kernel_bind, &addr), size));
 	return 0;
 }
 
@@ -470,7 +470,7 @@ static int luasocket_connect(lua_State *L)
 	struct sockaddr_storage addr;
 	size_t size = luasocket_checkaddr(L, socket, &addr, 2);
 	int flags = luaL_opt(L, luasocket_checkint, luasocket_ispair(luasocket_family(socket)) ? 4 : 3, 0);
-	int ret = kernel_connect(socket, luasocket_addr(kernel_connect, &addr), size, flags);
+	int ret = lunatik_initfs(kernel_connect(socket, luasocket_addr(kernel_connect, &addr), size, flags));
 
 	if (ret == -EAGAIN && LUASOCKET_ISUNIX(luasocket_family(socket))) /* inet's is a failed autobind */
 		lua_pushboolean(L, false);

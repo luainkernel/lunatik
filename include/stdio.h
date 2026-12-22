@@ -14,6 +14,8 @@
 #include <linux/fs.h>
 #include <linux/slab.h>
 
+#include <lunatik_fs.h>
+
 #define BUFSIZE			(512)
 #define EOF			(-1)
 #define feof(f)			((f)->eof)
@@ -66,7 +68,7 @@ static inline FILE *fopen(const char *path, const char *mode)
 	if (unlikely(!f))
 		return NULL;
 
-	f->filp = filp_open(path, flags, 0666);
+	f->filp = lunatik_initfs(filp_open(path, flags, 0666));
 	if (unlikely(IS_ERR(f->filp))) {
 		kfree(f);
 		return NULL;

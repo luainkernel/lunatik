@@ -250,6 +250,7 @@ static inline bool lunatik_isoneof(const lunatik_class_t *class, const lunatik_c
 /* end of internals */
 
 #include "lunatik_lock.h"
+#include "lunatik_fs.h"
 
 int lunatik_runtime(lunatik_object_t **pruntime, const char *script, lunatik_opt_t opt);
 int lunatik_stop(lunatik_object_t *runtime);
