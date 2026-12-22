@@ -77,7 +77,7 @@ jobs:
         # since it trims a lean VM config (it drops NETFILTER, among others), and our
         # fragment is applied last so olddefconfig honours it over the trim.
         virtme-configkernel --update
-        cat >> .config <<'EOF'
+        cat > "$RUNNER_TEMP/options" <<'EOF'
         CONFIG_STACK_VALIDATION=n
         CONFIG_WERROR=n
         CONFIG_DEBUG_INFO_REDUCED=n
@@ -145,7 +145,9 @@ jobs:
         CONFIG_CRYPTO_RSA=y
         CONFIG_CRYPTO_DRBG_MENU=y
         EOF
+        cat "$RUNNER_TEMP/options" >> .config
         make olddefconfig
+        bash "$GITHUB_WORKSPACE/tools/kconfig-held.sh" < "$RUNNER_TEMP/options"
         # bzImage, not just vmlinux: vng --run boots arch/x86/boot/bzImage, which
         # `make vmlinux` does not produce; modules give the Module.symvers the Lunatik
         # build links against

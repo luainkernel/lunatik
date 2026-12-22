@@ -40,3 +40,9 @@ To check it works:
 sudo dpkg-reconfigure linux-image-`uname -r`
 ```
 
+## kconfig-held.sh
+
+Fails on an option requested of a kernel's configuration that its `.config` does not hold, which kconfig
+drops without a word where a dependency is unmet. The Build and the CI test workflows run it, from the
+kernel's tree, over the options each sets.
+

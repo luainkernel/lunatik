@@ -80,17 +80,7 @@ jobs:
         printf '%s\n' "${options[@]}" >> .config
         # modpost resolves our modules' symbols against the Module.symvers this full build writes
         make -j$(nproc) vmlinux modules
-        # syncconfig drops an option whose dependency is unmet, and the build passes without it
-        for option in "${options[@]}"; do
-          symbol=${option%=*}
-          held=$(grep -E "^(# )?${symbol}[= ]" .config || true)
-          case $option in
-          *=n) [[ $held =~ =[ym]$ ]] || continue ;;
-          # a symbol no Kconfig of the series defines, as SCHED_CLASS_EXT before v6.12, is not required
-          *) [[ $held != "$option" ]] && grep -rqE "^\s*(menu)?config\s+${symbol#CONFIG_}\s*$" --include='Kconfig*' . || continue ;;
-          esac
-          echo "$option requested, .config holds ${held:-no $symbol line}"; exit 1
-        done
+        printf '%s\n' "${options[@]}" | bash "$GITHUB_WORKSPACE/tools/kconfig-held.sh"
         echo "KERNEL_DIR=$(pwd)" >> $GITHUB_ENV
     - name: Build Lunatik
       # not the checkout and holding no Makefile, so a build file that takes the checkout from PWD fails here
