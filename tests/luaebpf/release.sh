@@ -51,6 +51,8 @@ release() {
 	TRIES=300 awaited settled
 	sleep 0.3
 	rm -f "$HELD"
+	# lazy RCU may hold each callback of the release for longer than the unload waits
+	for _ in 1 2; do echo 1 > /sys/module/rcutree/parameters/do_rcu_barrier; done 2>/dev/null
 }
 
 # waits <title> [<command>...]: the unload that follows <command> waits twice and leaves no module
