@@ -174,8 +174,15 @@ static int luasocket_pushfail(lua_State *L, int ret, bool outcome)
 	return lunatik_pushfail(L, ret);
 }
 
+#if defined(IPPROTO_SMC)
+/* v6.11 and later: its port is the one of the TCP socket it carries, and its own inet_num stays 0 */
+#define luasocket_issmc(socket)		((socket)->sk->sk_protocol == IPPROTO_SMC)
+#else
+#define luasocket_issmc(socket)		false
+#endif
+
 #define luasocket_isunbound(socket)	\
-	(LUASOCKET_ISINET(luasocket_family(socket)) && !(socket)->sk->sk_prot->no_autobind && \
+	(LUASOCKET_ISINET(luasocket_family(socket)) && !luasocket_issmc(socket) && \
 	data_race(!inet_sk((socket)->sk)->inet_num))
 
 /***

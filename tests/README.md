@@ -20,6 +20,7 @@ Optional tools, without which the suites that need them skip:
 - `gcc`, which builds the userspace peers: device, examples, netlink, socket
 - `genl`: netlink
 - `iw` and the `mac80211_hwsim` module: netlink
+- the `sctp` module and, from v6.11, the `smc` module: socket
 - `nsenter`: netlink, notifier, socket, tc
 - `nft`: skb, socket
 - `setarch`: probe, rcu, signal
@@ -2758,6 +2759,22 @@ pid, what a valid call does, and where it refuses to run.
   socket closes the send binds the port and answers the message's length. An
   AF_INET6 send raises the same `EAGAIN`, a case of its own that skips where the
   kernel does not carry the family.
+
+- **sctp**: `socket:send()` raises `EAGAIN` when the implicit bind of an SCTP
+  one-to-many socket, which SCTP makes in its own `sendmsg`, finds no free port:
+  its port range, `IP_LOCAL_PORT_RANGE`, is the one port another SCTP socket is
+  bound to. The test loads the `sctp` module where the host has not, and unloads
+  it at the end; it skips where the kernel has no `CONFIG_IP_SCTP` or the module
+  does not load.
+
+- **smc**: `socket:send()` answers `false` when a send timeout ends its wait on
+  an `IPPROTO_SMC` socket, whose port is the one of the TCP socket it carries, so
+  that its own reads 0 as an unbound socket's does, and a build that takes it for
+  one raises `EAGAIN`. The peer is a TCP listener that accepts and never reads,
+  for which the connection falls back to TCP. The test loads the `smc` module
+  where the host has not, and unloads it at the end; it skips where the kernel
+  has no `CONFIG_SMC` or the module does not load, and before v6.11, which has no
+  `IPPROTO_SMC`.
 
 - **packet**: the AF_PACKET address a `socket:send()` with a destination builds.
   A `SOCK_DGRAM` send on loopback names the protocol and the interface, and the
