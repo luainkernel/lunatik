@@ -30,7 +30,7 @@ asflags-y += $(LUNATIK_FLAGS)
 asflags-$(CONFIG_THUMB2_KERNEL) += -mthumb
 # include/ ahead of KLIBC_INC: its klibc/diverr.h stands in for klibc's, which includes <signal.h>
 ccflags-y += -I$(src)/include $(LUNATIK_FLAGS) \
-	-Wimplicit-fallthrough=0 -I$(src) -I$(src)/lua
+	-Wno-implicit-fallthrough -I$(src) -I$(src)/lua
 # presence, not version: stable series took the helper with the passive namespace reference it drops
 LUNATIK_SOCK_H := $(srctree)/include/net/sock.h
 LUNATIK_NET_NAMESPACE_H := $(srctree)/include/net/net_namespace.h
