@@ -2,14 +2,7 @@
 # SPDX-FileCopyrightText: (c) 2026 Ashwani Kumar Kamal <ashwanikamal.im421@gmail.com>
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
-# luainkernel/lunatik#1417: the Build Modules matrix links every module and loads
-# none, so nothing runs the KTAP suite. This workflow closes that gap. It boots a
-# built kernel under virtme-ng with the host userspace, installs Lunatik and its BTF
-# in the guest and runs the whole suite (`lunatik test`), which the Phase 0 spike
-# proved a hosted runner can do within a CI budget. A real suite failure fails the
-# job; a case the kernel's configuration cannot serve skips itself (the suites test
-# their options and ktap_skip), so the config fragment below widens coverage rather
-# than guards against red.
+
 name: CI test
 on:
   pull_request:
@@ -24,8 +17,7 @@ jobs:
     name: test ${{ matrix.kernel-version }} under virtme-ng
     strategy:
       matrix:
-        # a series >= 6.12, so /sys/kernel/sched_ext exists and tests/scx and
-        # tests/luaebpf/scheduler.sh run rather than skip
+        # v6.12 and later: tests/scx and tests/luaebpf/scheduler.sh skip on a kernel without sched_ext
         kernel-version: [6.18]
       fail-fast: false
     runs-on: ubuntu-latest
@@ -51,10 +43,7 @@ jobs:
       working-directory: ${{ env.KERNEL_DIR }}
       run: |
         make defconfig
-        # virtme-configkernel --update adds the virtio, 9p and console options vng boots
-        # through; without it the guest has no root fs and no console. It runs first,
-        # since it trims a lean VM config (it drops NETFILTER, among others), and our
-        # fragment is applied last so olddefconfig honours it over the trim.
+        # before the options below: it adds the virtio and 9p ones vng boots through, and turns off NETFILTER, IPV6 and others they set
         virtme-configkernel --update
         cat > "$RUNNER_TEMP/options" <<'EOF'
         CONFIG_STACK_VALIDATION=n
@@ -62,15 +51,12 @@ jobs:
         CONFIG_DEBUG_INFO_REDUCED=n
         CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT=y
         CONFIG_DEBUG_INFO_BTF=y
-        # scx's host (lib/luascx.c) reads the lunatik module's BTF, which only this emits
+        # the kfuncs of luaxdp, luatc and luascx resolve only in a module that carries BTF
         CONFIG_DEBUG_INFO_BTF_MODULES=y
         CONFIG_BPF_SYSCALL=y
         CONFIG_BPF_JIT=y
         CONFIG_BPF_EVENTS=y
         CONFIG_SCHED_CLASS_EXT=y
-        # the subsystems Lunatik's unguarded modules compile against, which the lean
-        # virtme config trims: luanetfilter needs NETFILTER, luahid HID, luaprobe
-        # KPROBES, luafsnotify FANOTIFY, and the socket/netlink/xdp/tc/skb modules NET
         CONFIG_NET=y
         CONFIG_NET_NS=y
         CONFIG_INET=y
@@ -88,13 +74,10 @@ jobs:
         CONFIG_IP_MULTIPLE_TABLES=y
         CONFIG_IPV6_MULTIPLE_TABLES=y
         CONFIG_VETH=y
-        # notifier, netlink and linux/hwaddr create dummy devices; virtme's lean
-        # config omits the driver, so ip otherwise reports "Unknown device type".
+        # the notifier, netlink and linux/hwaddr cases create dummy devices
         CONFIG_DUMMY=y
         CONFIG_NET_SCHED=y
-        # TC and luaebpf attach BPF programs through the clsact qdisc.  In
-        # 6.18, sch_clsact is provided by CONFIG_NET_SCH_INGRESS and depends
-        # on classifier actions.
+        # the clsact qdisc the tc and luaebpf cases attach to is NET_SCH_INGRESS's, which depends on NET_CLS_ACT
         CONFIG_NET_CLS_ACT=y
         CONFIG_NET_SCH_INGRESS=y
         CONFIG_NET_CLS_BPF=y
@@ -124,8 +107,7 @@ jobs:
         CONFIG_VT=y
         CONFIG_FANOTIFY=y
         CONFIG_FANOTIFY_ACCESS_PERMISSIONS=y
-        # the crypto suite and darken reach a spread of classes; the *2 symbols the
-        # suites name are selected by the algorithms below, so olddefconfig pulls them in
+        # these select the CRYPTO_*2 options the crypto and darken cases skip without
         CONFIG_CRYPTO_USER_API_HASH=y
         CONFIG_CRYPTO_USER_API_SKCIPHER=y
         CONFIG_CRYPTO_USER_API_AEAD=y
@@ -150,9 +132,7 @@ jobs:
         cat "$RUNNER_TEMP/options" >> .config
         make olddefconfig
         bash "$GITHUB_WORKSPACE/tools/kconfig-held.sh" < "$RUNNER_TEMP/options"
-        # bzImage, not just vmlinux: vng --run boots arch/x86/boot/bzImage, which
-        # `make vmlinux` does not produce; modules give the Module.symvers the Lunatik
-        # build links against
+        # vng --run boots the bzImage; modules writes modules.order and Module.symvers, which vng and Lunatik's build read
         make -j"$(nproc)" bzImage modules
     - name: Build Lunatik modules
       run: |
@@ -163,20 +143,11 @@ jobs:
       run: |
         cat > "$RUNNER_TEMP/in-guest.sh" <<EOF
         set -euxo pipefail
-        # install puts lunatik and lunatic in /usr/local/sbin; tests_install's bpf
-        # compile has lunatik spawn lunatic by bare name, and the suite calls lunatik
-        # the same way, so that dir must be on the guest PATH
+        # vng's guest leaves out the directory make install puts lunatik and lunatic in
         export PATH=/usr/local/sbin:\$PATH
-        uname -r
-        [ -d /sys/kernel/sched_ext ] && echo "sched_ext present" || echo "no sched_ext"
         cd "$GITHUB_WORKSPACE"
         make install
         lunatik test
         EOF
-        # root is needed on both sides: --user root is root in the guest, and sudo makes
-        # vng's host-side 9p/virtiofs server root too, so a guest-root write through --rw
-        # reaches the host's root-owned /lib/modules and /usr (make install's paths); a
-        # non-root server refuses it (EACCES) whatever the guest user is. env "PATH=$PATH"
-        # carries the runner's ~/.local/bin, where pipx put vng, into root's PATH, which
-        # sudo's secure_path would otherwise drop, so vng finds its own virtme-run.
+        # sudo: the file server vng runs on the host writes make install's files in /usr/local as its own user
         sudo env "PATH=$PATH" vng --run . --rw --user root --exec "bash $RUNNER_TEMP/in-guest.sh"
