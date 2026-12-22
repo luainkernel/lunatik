@@ -208,15 +208,18 @@ const lunatik_class_t lunatik_percpu_class = {
 * @function percpu
 * @tparam string script script name (e.g., `"mymod"` loads `/lib/modules/lua/mymod.lua`)
 * @tparam[opt="process"] string context execution context, as in @{runtime|lunatik.runtime}
+* @param ... Lunatik objects the body of each runtime receives as its arguments, as in
+*   @{runtime|lunatik.runtime}
 * @treturn percpu
-* @raise if allocation fails or the script errors on load, after releasing the runtimes
-*   already created
+* @raise if allocation fails, the script errors on load or an object cannot cross, as in
+*   @{runtime|lunatik.runtime}, after releasing the runtimes already created
 * @within lunatik
 */
 int lunatik_percpu(lua_State *L)
 {
 	const char *script = luaL_checkstring(L, 1);
 	lunatik_opt_t opt = lunatik_optcontext(L, 2);
+	int nobjects = lunatik_checkobjects(L, LUNATIK_OBJECTIX);
 	int cpu;
 
 	lunatik_object_t *object = lunatik_newobject(L, &lunatik_percpu_class, sizeof(lunatik_percpu_t), opt);
@@ -226,7 +229,7 @@ int lunatik_percpu(lua_State *L)
 		lunatik_enomem(L);
 
 	for_each_possible_cpu(cpu) {
-		if (lunatik_newruntime(per_cpu_ptr(percpu->runtimes, cpu), L, script, opt, object, cpu) != 0) {
+		if (lunatik_newruntime(per_cpu_ptr(percpu->runtimes, cpu), L, script, opt, object, cpu, nobjects) != 0) {
 			lunatik_stopdata(object);
 			lunatik_closeprivate(object); /* release the runtimes now, not on collection */
 			lua_error(L);

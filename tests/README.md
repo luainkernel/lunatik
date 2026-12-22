@@ -2544,6 +2544,20 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   one. A build without the budget overflows the kernel stack instead, so the
   test skips unless the loaded core has `lunatik_maxccalls`.
 
+- **handoff**: the objects `lunatik.runtime` and `lunatik.percpu` take after
+  the context reach the script's body as its `...` and nothing else. A spawned
+  creator hands a softirq runtime a data object holding a key; the body reads
+  the key, holds until a chunk written to the driver has walked `lunatik._ENV`
+  and the tables it holds without finding the object, and then registers a
+  marked netfilter hook that a ping sees run. The control publishes the key in
+  `lunatik._ENV` as well, and the same chunk finds it. A process and a hardirq
+  body, and every body of a softirq percpu set, read the object, and a process
+  body created with `nil` for the context reads the second of two; a body given
+  none sees `...` empty; and both calls refuse an invalid object and a SINGLE
+  one, numbered by their position in the call, and a runtime handle, of a
+  process-context class, handed to a softirq runtime, none of them running the
+  body, which raises. The hardirq row skips on `CONFIG_PREEMPT_RT`.
+
 ### scx
 
 Regression tests for `luascx`: the attach guards, and the dispatch path

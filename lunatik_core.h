@@ -6,8 +6,10 @@
 #ifndef lunatik_core_h
 #define lunatik_core_h
 
+#define LUNATIK_OBJECTIX	3	/* first object in lunatik.runtime(script, context, object, ...) */
+
 int lunatik_newruntime(lunatik_object_t **pruntime, lua_State *Lfrom, const char *script, lunatik_opt_t opt,
-	lunatik_object_t *percpu, int cpu);
+	lunatik_object_t *percpu, int cpu, int nobjects);
 int lunatik_resume(lua_State *Lto, lua_State *Lfrom, int ixfrom, int nargs);
 int lunatik_closekillable(lunatik_object_t *object);
 

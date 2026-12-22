@@ -204,6 +204,8 @@ with a pointer for the new created `runtime` environment,
 sets the _reference counter_ to `1` and then returns `0`.
 The script's first return value stays on the state's stack, at index `1`, below what a handler
 pushes.
+The script's body receives no argument: its `...` is empty. Only `lunatik.runtime` and
+`lunatik.percpu`, called from a script, hand the body objects.
 Otherwise, it returns `-ENOMEM`, if insufficient memory is available;
 `-EOPNOTSUPP`, if `opt` is `LUNATIK_OPT_HARDIRQ` on a kernel built with `CONFIG_PREEMPT_RT`,
 where that spinlock sleeps, before the script runs;
@@ -889,6 +891,16 @@ lunatik_object_t *lunatik_checkshareable(lua_State *L, int ix);
 Returns the Lunatik object at `ix`, as `lunatik_checkobject` does, and raises
 `cannot share SINGLE object` when it is `LUNATIK_OPT_SINGLE`: for a value about to be handed to
 another runtime.
+
+### lunatik\_checkobjects
+```C
+int lunatik_checkobjects(lua_State *L, int ixfrom);
+```
+Checks every argument from `ixfrom` to the top of the stack with
+[`lunatik_checkshareable`](#lunatik_checkshareable) and returns how many there are, `0` when the
+call has none there: for the objects a function takes last and hands to another runtime with
+[`lunatik_copyobjects`](#lunatik_copyobjects). That copy refuses the same values in the other
+state, numbered from the first it copies; this check numbers each by its position in the call.
 
 ### LUNATIK\_PRIVATECHECKER
 ```C

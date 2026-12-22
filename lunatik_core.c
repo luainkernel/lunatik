@@ -379,8 +379,8 @@ static void lunatik_setenv(lua_State *L)
 
 static int lunatik_runscript(lua_State *L)
 {
+	int nobjects = lua_gettop(L) - 1;
 	const char *script = lua_pushfstring(L, "%s%s.lua", LUA_ROOT, lua_touserdata(L, 1));
-	int scriptix = lua_gettop(L);
 
 	lunatik_setversion(L);
 
@@ -403,13 +403,14 @@ static int lunatik_runscript(lua_State *L)
 	if (lunatik_loadfile(L, script, NULL) != LUA_OK)
 		lua_error(L);
 
-	lua_call(L, 0, 1);
-	lua_remove(L, scriptix);
+	lua_replace(L, 1); /* chunk, below the objects it is called with */
+	lua_pop(L, 1); /* script */
+	lua_call(L, nobjects, 1);
 	return 1; /* callback */
 }
 
 int lunatik_newruntime(lunatik_object_t **pruntime, lua_State *Lfrom, const char *script, lunatik_opt_t opt,
-	lunatik_object_t *percpu, int cpu)
+	lunatik_object_t *percpu, int cpu, int nobjects)
 {
 	lunatik_object_t *runtime;
 	lua_State *L;
@@ -444,7 +445,9 @@ int lunatik_newruntime(lunatik_object_t **pruntime, lua_State *Lfrom, const char
 
 	lua_pushcfunction(L, lunatik_runscript);
 	lua_pushlightuserdata(L, (void *)script);
-	if (lua_pcall(L, 1, 1, 0) != LUA_OK) {
+	int status = lunatik_copyobjects(L, Lfrom, LUNATIK_OBJECTIX, nobjects);
+
+	if (status != LUA_OK || lua_pcall(L, 1 + nobjects, 1, 0) != LUA_OK) {
 		lunatik_runerror(Lfrom, lunatik_errmsg(L));
 		runtime->private = NULL;
 		lua_close(L); /* hooks hold extra krefs; putobject alone won't reach 0 */
@@ -465,7 +468,7 @@ int lunatik_newruntime(lunatik_object_t **pruntime, lua_State *Lfrom, const char
 
 int lunatik_runtime(lunatik_object_t **pruntime, const char *script, lunatik_opt_t opt)
 {
-	return lunatik_newruntime(pruntime, NULL, script, opt, NULL, LUNATIK_CPU_NONE);
+	return lunatik_newruntime(pruntime, NULL, script, opt, NULL, LUNATIK_CPU_NONE, 0);
 }
 EXPORT_SYMBOL(lunatik_runtime);
 
@@ -495,19 +498,35 @@ EXPORT_SYMBOL(lunatik_runtime);
 *   (kprobes), since only a lock that turns interrupts off cannot be taken again by an
 *   interrupt on the CPU that holds it. A kernel built with `CONFIG_PREEMPT_RT` creates no
 *   `"hardirq"` runtime: its spinlock neither turns interrupts off nor spins there.
+*   Spelled out, or `nil`, when objects follow.
+* @param ... Lunatik objects the script's body receives as its arguments, the chunk's `...`, in
+*   the order given, before the runtime is armed. The body holds a reference of its own to each,
+*   and the call puts them nowhere else: not in `lunatik._ENV`, nor under any name another runtime
+*   or chunk reads. Without objects `...` is empty.
 * @treturn runtime
-* @raise if allocation fails or the script errors on load; `hardirq runtime not allowed on
+* @raise if allocation fails or the script errors on load; "invalid object" or "cannot share
+*   SINGLE object" for a value passed to the body, numbered by its position in the call, and
+*   `'<class>': process-context class in interrupt-context runtime` for an object of such a class
+*   passed to a softirq or hardirq runtime, the body not run; `hardirq runtime not allowed on
 *   PREEMPT_RT, where a spinlock sleeps` for a `"hardirq"` runtime on a kernel built with
 *   `CONFIG_PREEMPT_RT`, before the script runs
+* @usage
+*   -- filter.lua, a softirq script whose body reads the key its creator holds
+*   local key = ...
+*
+*   -- the creator, a process runtime
+*   local key = data.new(32)
+*   local runtime = lunatik.runtime("filter", "softirq", key)
 * @within lunatik
 */
 static int lunatik_lruntime(lua_State *L)
 {
 	const char *script = luaL_checkstring(L, 1);
 	lunatik_opt_t opt = lunatik_optcontext(L, 2);
+	int nobjects = lunatik_checkobjects(L, LUNATIK_OBJECTIX);
 
 	lunatik_object_t **pruntime = lunatik_newpobject(L, 1);
-	if (lunatik_newruntime(pruntime, L, script, opt, NULL, LUNATIK_CPU_NONE) != 0)
+	if (lunatik_newruntime(pruntime, L, script, opt, NULL, LUNATIK_CPU_NONE, nobjects) != 0)
 		lua_error(L);
 	lunatik_setclass(L, &lunatik_runtime_class, true);
 	if (lunatik_isclosing(lunatik_toruntime(L)))
