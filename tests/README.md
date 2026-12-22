@@ -2391,11 +2391,11 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   the thread before it closes the runtime, whose lock the body holds while
   it runs.
 
-- **spawn_name**: a spawned script whose name carries an underscore, a hyphen
-  or a period names its thread after the last two components of its path,
-  `runtime/my_body` for `tests/runtime/my_body`, and not after the text past
-  that character, so does one whose directory carries a hyphen and a period,
-  `my-dir.d/body` for `tests/runtime/my-dir.d/body`, which the test makes, a
+- **spawn_name**: a spawned script whose name carries an underscore names its
+  thread after the last two components of its path, `runtime/my_body` for
+  `tests/runtime/my_body`, and not after the text past the underscore, so does
+  one whose name and directory carry a hyphen and a period, `my-dir.d/a-b.c`
+  for `tests/runtime/my-dir.d/a-b.c`, which the test makes, a
   script with no directory, the library `class` here, names it after its one
   component: `thread/shouldstop`, longer than the 15 characters a task's
   comm holds, is cut to `thread/shouldst` there, and `/proc/<pid>/comm` shows

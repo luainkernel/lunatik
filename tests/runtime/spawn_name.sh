@@ -9,9 +9,8 @@
 # operator would then find in ps and in the kernel log.
 #
 # - a hyphen and a period stay in the name as the underscore does, in the
-#   script's part and in the directory's, no directory of the install has
-#   either, so the test makes one below the suite's, so that its thread's name
-#   leaves out more than first component;
+#   script's component and in the directory's: no directory of the install
+#   carries either, so the test makes one that holds a copy of my_body;
 # - a script with no dir names its thread after its one component: the
 #   install keeps every test script under tests/<suite>, so the case spawns
 #   `class`, a lib at the top of the script root that runs with no arg;
@@ -25,12 +24,10 @@
 
 CHECK="tests/runtime/spawn_name"
 UNDERSCORE="tests/runtime/my_body"
-HYPHEN="tests/runtime/my-body"
-PERIOD="tests/runtime/my.body"
-DIRECTORY="tests/runtime/my-dir.d/body"
+PUNCTUATED="tests/runtime/my-dir.d/a-b.c"
 TOPLEVEL="class"
 LONG="tests/thread/shouldstop"
-SCRIPTS=("$UNDERSCORE" "$HYPHEN" "$PERIOD" "$DIRECTORY" "$TOPLEVEL" "$LONG")
+SCRIPTS=("$UNDERSCORE" "$PUNCTUATED" "$TOPLEVEL" "$LONG")
 MADE="/lib/modules/lua/tests/runtime/my-dir.d"
 WHOLE="spawn: /proc/<pid>/comm shows the whole of a longer name while the body runs"
 
@@ -55,10 +52,10 @@ named()
 trap cleanup EXIT
 cleanup
 
-mkdir "$MADE" && cp "/lib/modules/lua/$UNDERSCORE.lua" "$MADE/body.lua"
+mkdir "$MADE" && cp "/lib/modules/lua/$UNDERSCORE.lua" "$MADE/a-b.c.lua"
 
 ktap_header
-ktap_plan 7
+ktap_plan 5
 
 mark_dmesg
 for script in "${SCRIPTS[@]}"; do
@@ -78,12 +75,8 @@ check_dmesg || { ktap_totals; exit 1; }
 
 named "${comm[$UNDERSCORE]}" "runtime/my_body" \
 	"spawn: a script whose name carries an underscore names its thread after its last two components"
-named "${comm[$HYPHEN]}" "runtime/my-body" \
-	"spawn: a script whose name carries a hyphen names its thread after its last two components"
-named "${comm[$PERIOD]}" "runtime/my.body" \
-	"spawn: a script whose name carries a period names its thread after its last two components"
-named "${comm[$DIRECTORY]}" "my-dir.d/body" \
-	"spawn: a script whose directory carries a hyphen and a period names its thread after its last two components"
+named "${comm[$PUNCTUATED]}" "my-dir.d/a-b.c" \
+	"spawn: a script whose name and directory carry a hyphen and a period names its thread after its last two components"
 named "${comm[$TOPLEVEL]}" "class" "spawn: a script with no directory names its thread after its one component"
 named "${comm[$LONG]}" "thread/shouldst" "spawn: a task's comm holds the first 15 characters of a longer name"
 if initpidns; then

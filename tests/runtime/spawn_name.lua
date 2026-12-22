@@ -8,9 +8,7 @@ local lunatik = require("lunatik")
 
 local scripts = {
 	"tests/runtime/my_body",
-	"tests/runtime/my-body",
-	"tests/runtime/my.body",
-	"tests/runtime/my-dir.d/body",
+	"tests/runtime/my-dir.d/a-b.c",
 	"class",
 	"tests/thread/shouldstop",
 }
