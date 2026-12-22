@@ -11,7 +11,7 @@ local lib       = require("tests.lib")
 local attempt   = require("tests.socket.attempt")
 
 local REFUSAL   <const> = "SMC needs a socket with a file"
-local PROTO_SMC <const> = 256 -- IPPROTO_SMC, which sk.ipproto names on v6.11 and later
+local PROTO_SMC <const> = 256
 
 local function spared(...)
 	local ok, err = attempt.new(socket.new, ...)
