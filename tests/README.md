@@ -645,7 +645,10 @@ status the CLI exits by.
   case skips without `gcc` to build it. A GET of a key that was set answers
   with the value and nothing
   else, over a rewrite to a shorter value too, which the byte-exact assertion
-  tells from a reply carrying the whole slot.
+  tells from a reply carrying the whole slot. Requests the client sends at once,
+  and requests it sends in pieces, are each answered in order up to the line with
+  no key; a line of 1024 bytes with its newline is served, and as many bytes with
+  no newline end the session, as does a line that does not open with its key.
 
 ### fifo
 

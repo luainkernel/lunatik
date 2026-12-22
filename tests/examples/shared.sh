@@ -10,6 +10,14 @@
 # was set must answer with the value and nothing else, a rewrite to a shorter
 # value included, which only a byte-exact assertion tells from the whole slot.
 #
+# A request is a line, however the client's sends split or join them: requests
+# sent at once are each answered, in order, up to the line with no key that ends
+# the session, and so are requests sent in pieces, which the client spaces for
+# the daemon to receive each piece alone. A line of 1024 bytes with its newline
+# is served, and as many bytes with no newline end the session with no reply. A
+# line that does not open with its key, "=key", ends the session too, rather than
+# answer the key it carries further on.
+#
 # The peer that resets its session is a userspace one, shared_reset.c, which the
 # test builds with gcc and skips without: luasocket's release shuts the socket
 # down before releasing it, so a lunatik client always says goodbye
@@ -39,7 +47,7 @@ trap cleanup EXIT
 cleanup
 
 ktap_header
-ktap_plan 5
+ktap_plan 10
 
 cat /sys/module/$MODULE/refcnt > /dev/null 2>&1 || skip_script "$MODULE not loaded"
 
@@ -75,6 +83,21 @@ ktap_pass "shared: a GET answers with the value and nothing else"
 
 dmesg_since | grep -q "shared example: rewrite ok" || fail "a rewritten key did not answer with the new value alone"
 ktap_pass "shared: a SET over a longer value answers with the shorter one alone"
+
+dmesg_since | grep -q "shared example: together ok" || fail "requests sent at once were not each answered"
+ktap_pass "shared: requests sent at once are each answered, up to the line with no key"
+
+dmesg_since | grep -q "shared example: pieces ok" || fail "requests sent in pieces were not each answered"
+ktap_pass "shared: requests sent in pieces are each answered"
+
+dmesg_since | grep -q "shared example: longest ok" || fail "a line of 1024 bytes was not served"
+ktap_pass "shared: a line of 1024 bytes is served"
+
+dmesg_since | grep -q "shared example: overlong ok" || fail "1024 bytes with no newline did not end the session"
+ktap_pass "shared: 1024 bytes with no newline end the session"
+
+dmesg_since | grep -q "shared example: keyless ok" || fail "a line that does not open with its key did not end the session"
+ktap_pass "shared: a line that does not open with its key ends the session"
 
 cleanup
 check_dmesg || { ktap_totals; exit 1; }
