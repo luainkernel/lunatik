@@ -1839,6 +1839,14 @@ higher-level `netlink.*` modules built on top of it.
 - **socket**: opens an `AF_NETLINK` socket; a bind/`getsockname` round-trip
   exercises the address translation, and an `RTM_GETLINK` dump exercises send
   (which attaches the kernel destination) and receive.
+- **file**: a netlink socket carries a `struct file` from `socket.new` to its
+  close, the one the kernel reads where it asks who opened a netlink socket. A
+  script that keeps a thousand sockets open raises the count of open files in
+  `/proc/sys/fs/file-nr` by as many, its stop brings the count back, and a
+  socket closed frees its port id at once, for the next one to bind. The reads
+  themselves, for an event from another namespace, for a request that names one
+  and for a sock_diag reply among them, are not exercised: on a build whose
+  sockets carry no file, each oopses the kernel.
 - **message**: builds a message with attributes and parses it back, asserting
   the round-trip preserves the type and attribute values; and the edges:
   malformed wire data parses to nothing, empty attribute sets round-trip

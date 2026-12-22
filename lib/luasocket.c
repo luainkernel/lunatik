@@ -32,6 +32,7 @@
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 #include <linux/version.h>
 #include <linux/string.h>
+#include <linux/file.h>
 #include <linux/net.h>
 #include <linux/un.h>
 #include <linux/netlink.h>
@@ -606,7 +607,10 @@ static void luasocket_release(void *private)
 {
 	struct socket *sock = (struct socket *)private;
 	kernel_sock_shutdown(sock, SHUT_RDWR);
-	sock_release(sock);
+	if (sock->file)
+		__fput_sync(sock->file); /* fput would leave the socket open past its close */
+	else
+		sock_release(sock);
 }
 
 static const luaL_Reg luasocket_lib[] = {
@@ -697,9 +701,26 @@ static int luasocket_accept(lua_State *L)
 	return 1; /* object */
 }
 
+static void luasocket_newfile(lua_State *L, struct socket **psocket)
+{
+	struct file *file = sock_alloc_file(*psocket, 0, NULL);
+
+	if (IS_ERR(file)) {
+		*psocket = NULL; /* sock_alloc_file released it */
+		lunatik_throw(L, PTR_ERR(file));
+	}
+}
+
 /***
 * Creates a new socket object.
 * This function is the primary way to create a socket.
+*
+* An `AF_NETLINK` socket carries the credentials of the task that creates it, which the kernel reads
+* wherever it asks who opened a netlink socket. Among those reads, it asks them for `CAP_NET_BROADCAST`
+* before it delivers an event of another network namespace, which `NETLINK_LISTEN_ALL_NSID` requests,
+* and for `CAP_NET_ADMIN`, beside those of the task that makes the call, before it serves an rtnetlink
+* request that names another namespace by its id, and it spells the user ids of a `NETLINK_SOCK_DIAG`
+* reply in their user namespace.
 *
 * @function new
 * @tparam integer family address family (e.g., `linux.socket.af.INET`).
@@ -759,6 +780,8 @@ static int luasocket_lnew(lua_State *L)
 	}
 	luasocket_upgrade((*psocket)->sk);
 	put_net(net);
+	if (family == AF_NETLINK) /* netlink reads the file with no test, and sock_create_kern leaves it NULL */
+		luasocket_newfile(L, psocket);
 	return 1; /* object */
 }
 
