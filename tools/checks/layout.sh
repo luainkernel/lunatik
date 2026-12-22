@@ -59,7 +59,7 @@ trees() {
 sources() {
 	sed -nE 's/.*INSTALL_LUA,([^,]*),.*/\1/p' <<< "$1"
 	grep -q 'INSTALL_LUA' <<< "$1" && return
-	sed -E 's/.*\$\{(INSTALL|LN)\}//' <<< "$1" | tr ' \t' '\n\n' | grep -vE '^(-.*|[0-9]+|)$' | sed '$d'
+	sed -E 's/.*\$\{(INSTALL|LN)\}//; s/[;|&].*//' <<< "$1" | tr ' \t' '\n\n' | grep -vE '^(-.*|[0-9]+|)$' | sed '$d'
 }
 
 # the line and each source of every install or link into the trees <pattern> matches
