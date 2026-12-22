@@ -8,13 +8,14 @@
 #
 # order.lua registers two hooks, one call after the other, with its collector
 # stopped. Kprobes on the entry of luanetfilter_lregister, on nf_register_net_hook
-# and on lua_rawsetp, which writes the registry and raises where it cannot grow
-# it, are read in the order they ran: from the kernel taking the first hook to the
-# second call, nothing may have written the registry. Every step that prepares a
-# hook, its skb and its handle among them, ends in such a write. A percpu set is
-# read the same way in its first runtime, which registers the hooks the others
-# share. The order is read and no allocation is failed, since the kernel lets one
-# of Lua's be failed only where it is built with CONFIG_FAILSLAB.
+# and on lunatik_lua_rawsetp, the symbol lunatik_prefix.h gives lua_rawsetp, which
+# writes the registry and raises where it cannot grow it, are read in the order
+# they ran: from the kernel taking the first hook to the second call, nothing may
+# have written the registry. Every step that prepares a hook, its skb and its
+# handle among them, ends in such a write. A percpu set is read the same way in
+# its first runtime, which registers the hooks the others share. The order is read
+# and no allocation is failed, since the kernel lets one of Lua's be failed only
+# where it is built with CONFIG_FAILSLAB.
 #
 # Usage: sudo bash tests/netfilter/order.sh
 
@@ -22,7 +23,7 @@ SCRIPT="tests/netfilter/order"
 MODULE="luanetfilter"
 CALLED="lunatik_order/luanetfilter_lregister"
 HOOKED="lunatik_order/nf_register_net_hook"
-WRITTEN="lunatik_order/lua_rawsetp"
+WRITTEN="lunatik_order/lunatik_lua_rawsetp"
 PROBES=("$CALLED" "$HOOKED" "$WRITTEN")
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"

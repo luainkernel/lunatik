@@ -1809,11 +1809,12 @@ hooks it keeps off the object's lock).
 - **order**: `netfilter.register()` gives the kernel its hook last, so that one
   that raises for lack of memory leaves no hook there with no callback. A script
   registers two hooks, one call after the other, and kprobes on
-  `luanetfilter_lregister`, `nf_register_net_hook` and `lua_rawsetp` are read in
-  the order they ran: nothing writes the registry, a write that may raise, from
-  the kernel taking the first hook to the second call. It runs on a plain runtime
-  and on a percpu set, whose first runtime registers the hooks the others share.
-  Skips where one of the three cannot be probed.
+  `luanetfilter_lregister`, `nf_register_net_hook` and `lunatik_lua_rawsetp`,
+  the core's symbol for `lua_rawsetp`, are read in the order they ran: nothing
+  writes the registry, a write that may raise, from the kernel taking the first
+  hook to the second call. It runs on a plain runtime and on a percpu set, whose
+  first runtime registers the hooks the others share. Skips where one of the
+  three cannot be probed.
 - **refused**: a hook the kernel refuses leaves nothing behind. `nft` fills the
   IPv6 output table to the 1024 hooks the kernel takes, so an `INET` hook on
   `LOCAL_OUT` is refused with `E2BIG` once it is on IPv4. A script catches the
