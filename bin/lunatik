@@ -37,6 +37,7 @@ local SHUTDOWN <const> = [[
 ]]
 
 local modules = config.modules
+local kfuncs = {"luatc", "luaxdp"} -- the modules whose functions a compiled program calls
 
 local function quote(word)
 	return "'" .. word:gsub("'", "'\\''") .. "'"
@@ -119,13 +120,21 @@ local function stale_modules()
 end
 
 local function unload_unused()
-	local removed = 0
-	for m in loaded_modules() do
-		if refcount(m) == 0 and sh("rmmod $MODULE", m, true) then
-			removed = removed + 1
+	repeat
+		local removed = 0
+		for m in loaded_modules() do
+			if refcount(m) == 0 and sh("rmmod $MODULE", m, true) then
+				removed = removed + 1
+			end
 		end
+	until removed == 0
+end
+
+local function isheld()
+	for _, m in ipairs(kfuncs) do
+		if (refcount(m) or 0) > 0 then return true end
 	end
-	return removed
+	return false
 end
 
 -- a directory under a root is another script's root, as tests/xdp/pass's is under tests
@@ -174,9 +183,11 @@ local function unload_modules()
 	end
 	-- the last put of a program frees it after a callback, and until then it holds the module of a kfunc it calls
 	flush_callbacks()
-	repeat
-		local removed = unload_unused()
-	until removed == 0
+	unload_unused()
+	if isheld() then -- the callback leaves the module's put to a work item, which no barrier waits for
+		os.execute("sleep 1")
+		unload_unused()
+	end
 end
 
 local function unload()

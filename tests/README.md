@@ -1689,10 +1689,11 @@ suite's own; each tears down before it reads its verdict.
   `bpf_luaxdp_run` writes `rcutree.do_rcu_barrier` twice, which a kprobe on the
   parameter's setter counts, leaves no module loaded, exits 0 and prints
   nothing; so does one after a `stop`, whose own takedown finds no program. Both
-  skip where the kernel has no such parameter, v6.6. While a second pin
-  holds the program for good, the unload leaves `luaxdp` and exits 1 with every
-  module it left named on stderr. All skip where the kernel publishes no BTF for
-  `luaxdp`.
+  skip where the kernel has no such parameter, v6.6. One whose program a second
+  pin holds until every other module is gone tries again and leaves no module
+  loaded, exits 0 and prints nothing. While that pin holds the program for good,
+  the unload leaves `luaxdp` and exits 1 with every module it left named on
+  stderr. All skip where the kernel publishes no BTF for `luaxdp`.
 - **undo**: a run that fails at any step exits 1 with that step's message and
   leaves no pin root, no runtime and nothing on the device: a program the
   verifier rejects after libbpf pinned the maps, a kernel script that raises, a

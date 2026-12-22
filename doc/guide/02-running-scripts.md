@@ -38,7 +38,7 @@ usage: lunatik [-h | -V]
   unload Lunatik kernel modules, failing with `couldn't unload <modules>: in use` when something still
   holds one, as another process holds `luadevice` in a REPL, or a program loaded outside `run` the
   module whose function it calls. A program holds that module until the kernel frees it, shortly after
-  its takedown, and the unload waits for that on kernel 6.7 and later
+  its takedown, and the unload gives it up to a second for that before it fails
 * `reload`: take down every compiled program, stop every running script and reload Lunatik kernel
   modules, failing with
   `couldn't replace <modules>: loaded from another build` when a module that could not be unloaded
