@@ -9,11 +9,7 @@ local hooks = require("tests.netfilter.hooks")
 
 local MARK <const> = 248
 
-local function accept()
-	return nf.action.ACCEPT
-end
-
-local hook = hooks.localout(accept, MARK)
+local hook = hooks.localout(hooks.accept, MARK)
 hook.pf = nf.proto.INET -- registered on IPv4, then on IPv6
 
 return hook
