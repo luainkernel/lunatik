@@ -175,8 +175,7 @@ static int luasocket_pushfail(lua_State *L, int ret, bool outcome)
 }
 
 #define luasocket_isunbound(socket)	\
-	(LUASOCKET_ISINET(luasocket_family(socket)) && !(socket)->sk->sk_prot->no_autobind && \
-	data_race(!inet_sk((socket)->sk)->inet_num))
+	(LUASOCKET_ISINET(luasocket_family(socket)) && data_race(!inet_sk((socket)->sk)->inet_num))
 
 /***
 * A kernel socket, returned by `socket.new()`.
@@ -711,6 +710,13 @@ static void luasocket_newfile(lua_State *L, struct socket **psocket)
 	}
 }
 
+#if defined(IPPROTO_SMC)
+#define luasocket_issmc(family, type, proto)	\
+	((family) == AF_SMC || (LUASOCKET_ISINET(family) && (type) == SOCK_STREAM && (proto) == IPPROTO_SMC))
+#else /* v6.10 and earlier */
+#define luasocket_issmc(family, type, proto)	((family) == AF_SMC)
+#endif
+
 /***
 * Creates a new socket object.
 * This function is the primary way to create a socket.
@@ -726,7 +732,9 @@ static void luasocket_newfile(lua_State *L, struct socket **psocket)
 * @tparam integer family address family (e.g., `linux.socket.af.INET`).
 * @tparam integer type socket type (e.g., `linux.socket.sock.STREAM`). `linux.socket.sock.PACKET` is
 *   refused; `SOCK_RAW` and `SOCK_DGRAM` replace it on `AF_PACKET`.
-* @tparam integer protocol protocol (e.g., `linux.socket.ipproto.TCP`).
+* @tparam integer protocol protocol (e.g., `linux.socket.ipproto.TCP`). SMC is refused, by its family,
+*   `linux.socket.af.SMC`, as by its protocol, `linux.socket.ipproto.SMC` on a stream socket of
+*   `AF_INET` or `AF_INET6`.
 *   For `AF_PACKET` sockets, `protocol` is an ethertype in host byte order, as `bind` takes it
 *   (e.g., `linux.eth.proto.ALL` for every frame).
 * @tparam[opt] integer pid a task whose network namespace the socket is created in, instead of the
@@ -738,6 +746,7 @@ static void luasocket_newfile(lua_State *L, struct socket **psocket)
 * @treturn socket A new socket object; `nil` and `"ESRCH"` if no task has that pid, or the task
 *   has exited.
 * @raise Error if socket creation fails, "unsupported socket type" for `linux.socket.sock.PACKET`,
+*   "SMC needs a socket with a file" for an SMC socket,
 *   "out of bounds" for an argument past an `int`, an `AF_PACKET` protocol past 16 bits or a pid
 *   outside 1 to `PID_MAX_LIMIT`,
 *   `EOPNOTSUPP` on a kernel whose sockets cannot hold a namespace of their own, or
@@ -763,6 +772,8 @@ static int luasocket_lnew(lua_State *L)
 	int type = luasocket_checkint(L, 2);
 	luaL_argcheck(L, type != SOCK_PACKET, 2, "unsupported socket type");
 	int proto = family == AF_PACKET ? (__force u16)luasocket_checkethertype(L, 3) : luasocket_checkint(L, 3);
+	/* smc_accept_dequeue writes to the file of the socket it accepts into, and kernel_accept's has none */
+	luaL_argcheck(L, !luasocket_issmc(family, type, proto), family == AF_SMC ? 1 : 3, "SMC needs a socket with a file");
 	pid_t pid = lua_isnoneornil(L, 4) ? LUASOCKET_PID_NONE : (pid_t)lunatik_checkinteger(L, 4, 1, PID_MAX_LIMIT);
 	lunatik_object_t *object = luasocket_new(L);
 	struct socket **psocket = luasocket_psocket(object);
