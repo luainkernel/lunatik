@@ -38,12 +38,9 @@ trap cleanup EXIT
 
 luaebpf_start 2
 
-# the scheduler's state, which register and the stop reach on another task
-sched_is() { [ "$(cat "$SCHED/state" 2>/dev/null)" = "$1" ]; }
-
 [ -d "$SCHED" ] || skip_script "luaebpf: the kernel has no sched_ext"
 
-sched_is disabled || skip_script "luaebpf: another sched_ext scheduler is enabled"
+[ "$(cat "$SCHED/state")" = disabled ] || skip_script "luaebpf: another sched_ext scheduler is enabled"
 
 output=$(luaebpf_stage scheduler) || { comment "$output"; fail "luaebpf: scheduler.bpf.lua did not compile"; }
 
@@ -51,13 +48,12 @@ output=$(luaebpf_stage scheduler) || { comment "$output"; fail "luaebpf: schedul
 output=$(lunatik run tests/luaebpf/scheduler 2>&1)
 status=$?
 grep -qF "$NOLINK" <<< "$output" && skip_script "luaebpf: $NOLINK"
-awaited sched_is enabled
 state=$(cat "$SCHED/state" 2>/dev/null)
 pinned=$(ls "$LUAEBPF_ROOT/scheduler" 2>/dev/null | tr '\n' ' ')
 listed=$(lunatik list)
 stopped=$(lunatik stop tests/luaebpf/scheduler 2>&1)
 halted=$?
-awaited sched_is disabled
+# read at once: a pin removed with no detach unregisters the scheduler after the stop has returned
 after=$(cat "$SCHED/state" 2>/dev/null)
 left=$(ls -d "$LUAEBPF_ROOT/scheduler" 2>/dev/null)
 
