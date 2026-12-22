@@ -31,7 +31,7 @@ end
 
 hid.register({
 	name = "lunatik_crypto_irqsoff",
-	id_table = {{bus = 0x06, vendor = 0xf055, product = 0x2379}}, -- BUS_VIRTUAL, irqsoff.c's device alone
+	id_table = {{bus = 0x06, vendor = 0xf055, product = 0x2379}}, -- BUS_VIRTUAL, transport.c's device alone
 	raw_event = raw_event,
 })
 

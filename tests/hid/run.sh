@@ -31,8 +31,8 @@
 # a fix that also freed the table by hand would free it twice. The finalizer the
 # script forces after each refusal is where that lands.
 #
-# hid.register needs a softirq runtime: its class is LUNATIK_OPT_SOFTIRQ and
-# lunatik_checkruntime() refuses any other context.
+# hid.register needs a softirq or a hardirq runtime: its class takes the context of
+# an interrupt runtime and lunatik_checkruntime() refuses a process one.
 #
 # Usage: sudo bash tests/hid/run.sh
 
@@ -95,6 +95,9 @@ bash "$DIR/context.sh" || RESULT=1
 
 echo ""
 bash "$DIR/device.sh" || RESULT=1
+
+echo ""
+bash "$DIR/hardirq.sh" || RESULT=1
 
 echo ""
 bash "$DIR/stop.sh" || RESULT=1

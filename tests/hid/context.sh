@@ -3,17 +3,20 @@
 # SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
-# hid.register from a callback is refused, and accepted from the script body.
+# hid.register from a callback is refused, and accepted from the script body of a
+# softirq or hardirq runtime.
 #
-# A probe, report_fixup or raw_event callback runs under the softirq runtime's
+# A probe, report_fixup or raw_event callback runs under the runtime's
 # spinlock, and registering a driver allocates with GFP_KERNEL, adds a kobject
 # and takes the device lock of each device on the bus, any of which sleeps.
-# context.lua creates a softirq runtime whose body, which runs in process
-# context, registers a driver, and resumes it past the body, the armed state a
-# callback runs in, where registering another is refused with the message the
-# case asserts. A build without the refusal registers that driver under the
-# spinlock, so the case skips unless the loaded luahid is the installed one and
-# that file carries the refusal, which is inline and has no symbol of its own.
+# context.lua creates a runtime of each of the two contexts whose body, which
+# runs in process context, registers a driver, and resumes it past the body, the
+# armed state a callback runs in, where registering another is refused with the
+# message the case asserts. From its own runtime, a process one, whose lock is a
+# mutex, registering is refused with "runtime context mismatch". A build without
+# the armed refusal registers that driver under the spinlock, so the case skips
+# unless the loaded luahid is the installed one and that file carries the
+# refusal, which is inline and has no symbol of its own.
 #
 # Usage: sudo bash tests/hid/context.sh
 

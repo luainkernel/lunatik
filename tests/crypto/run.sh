@@ -36,7 +36,7 @@
 # completes each request after the call returned, through the backlog for decompress.
 #
 # irqsoff: shash and skcipher methods refuse a softirq runtime's hid raw_event reached with IRQs off, as an HCD
-# without HCD_BH reaches it, through a HID transport the test builds whose one report comes from hardirq context.
+# without HCD_BH reaches it under threadirqs, through the HID transport of tests/hid, which the test builds.
 #
 # seed: rng and reset without a seed seed an algorithm with seedsize() random bytes, ansi_cprng's 48.
 #

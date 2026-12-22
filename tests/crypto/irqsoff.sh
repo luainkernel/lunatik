@@ -4,13 +4,14 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # crypto.shash and crypto.skcipher methods raise "not allowed with IRQs disabled" in a softirq runtime's
-# callback reached with IRQs already off. hid's raw_event runs there for a device behind an HCD whose
-# hc_driver carries no HCD_BH, OHCI's, which completes a URB in its interrupt handler: hid_irq_in calls
+# callback reached with IRQs already off. hid's raw_event runs there on a kernel booted with threadirqs, for a
+# device behind an HCD whose hc_driver carries no HCD_BH, OHCI's, which completes a URB in its interrupt
+# handler: the handler's thread turns IRQs off around it (irq_forced_thread_fn), hid_irq_in calls
 # hid_input_report and the driver's raw_event, and luahid takes the runtime's lock with spin_lock_irqsave.
+# Without threadirqs, that handler runs in hardirq, where luahid drops the report (see tests/hid/hardirq.sh).
 # No test host carries such a controller, and uhid hands a report on from a write, with IRQs on, so
-# irqsoff.c, built against the running kernel's build tree as deferred.sh builds deferred.c and loaded for
-# the case, is a HID transport whose one device, added as the module loads, gets one input report from a
-# hard irq_work, which runs in hardirq context.
+# tests/hid/transport.c, built against the running kernel's build tree and loaded for the case, is a HID
+# transport whose one device, added as the module loads, gets one input report as that thread delivers it.
 #
 # irqsoff.lua, a softirq runtime, creates a sha256 and a ctr(aes) in its body, keys the cipher there, and
 # registers a driver only that device matches, whose raw_event calls digest, setkey and encrypt, answers
@@ -26,7 +27,7 @@
 # Usage: sudo bash tests/crypto/irqsoff.sh
 
 SCRIPT=tests/crypto/irqsoff
-MODULE=irqsoff
+MODULE=transport
 CRYPTO=luacrypto
 EPROTO=-71 # what irqsoff.lua's raw_event answers once each method refused
 REFUSAL="not allowed with IRQs disabled"
@@ -53,7 +54,7 @@ carries $CRYPTO "$REFUSAL" ||
 	skip_script "crypto/irqsoff: the loaded $CRYPTO does not carry the refusal: ctr-aes-ce would key in NEON with IRQs off"
 
 TMP=$(mktemp -d)
-build_module "$DIR/$MODULE.c" "$TMP" || fail "crypto/irqsoff: $MODULE.c did not build"
+build_module "$DIR/../hid/$MODULE.c" "$TMP" || fail "crypto/irqsoff: $MODULE.c did not build"
 
 if ! output=$(run_test --context=softirq "$SCRIPT"); then
 	unserved=$(grep -o -m 1 'the kernel serves no [^[:space:]]*' <<< "$output") &&
@@ -61,7 +62,7 @@ if ! output=$(run_test --context=softirq "$SCRIPT"); then
 	echo "$output"
 	fail "crypto/irqsoff: the script did not load"
 fi
-insmod "$TMP/$MODULE.ko" || fail "crypto/irqsoff: $MODULE.ko did not load"
+insmod "$TMP/$MODULE.ko" threaded=1 || fail "crypto/irqsoff: $MODULE.ko did not load"
 
 status=$(cat "/sys/module/$MODULE/parameters/status")
 rmmod "$MODULE"

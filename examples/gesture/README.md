@@ -21,11 +21,12 @@ It supports gestures: swiping right locks the mouse, and swiping left unlocks it
 </devices>
 ```
 
-2. run the gesture script:
+2. run the gesture script, in a hardirq runtime: a guest's UHCI or OHCI controller delivers the tablet's
+reports in hardirq, where a driver registered from a softirq runtime does not get them:
 
 ```
 sudo make install         			# installs Lunatik and the examples
-sudo lunatik run --context=softirq examples/gesture/driver 	# runs gesture
+sudo lunatik run --context=hardirq examples/gesture/driver 	# runs gesture
 # In QEMU window, a drag is a move with the left button held:
 # Drag right to lock the mouse
 # Drag left to unlock the mouse
