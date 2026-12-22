@@ -2,8 +2,8 @@
 -- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- The IPv4 LOCAL_OUT hook the netfilter mark, stop and release scripts register, and the test for the pings the mark
--- and release ones read (see mark.sh, stop.sh and release.sh).
+-- The IPv4 LOCAL_OUT hook the netfilter mark, stop, release and synchronize scripts register, and the test for the
+-- pings the mark and release ones read (see mark.sh, stop.sh, release.sh and synchronize.sh).
 
 local nf        = require("linux.nf")
 local byteorder = require("byteorder")

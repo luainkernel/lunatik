@@ -1836,6 +1836,14 @@ hooks it keeps off the object's lock).
   with KASAN shows for certain a read of a freed hook in it. Skips where the
   loaded `luanetfilter` does not call `synchronize_net`, on one CPU, and without
   `CONFIG_NETFILTER_FAMILY_ARP`. Needs `taskset`.
+- **synchronize**: `rcu.synchronize()` returns only once every packet whose walk of
+  the hooks began before it has left that walk. A `LOCAL_OUT` hook of a percpu set
+  reads a flag as its callback starts, stays 10 ms and counts, as it ends, the
+  packets whose flag it read set, under pings from every online CPU. A process
+  runtime sets the flag until a callback of each of those CPUs has counted one
+  and one that read it set is in progress, clears it, waits and reads the counts,
+  which must not grow afterwards in any of 20 rounds; the same rounds without the
+  wait must see them grow. Skips on one CPU. Needs `taskset`.
 
 ### netlink
 
@@ -2198,6 +2206,12 @@ from a pid namespace other than the initial one, whose pids are not the ones
   counts what it holds after the store. The walk takes `LUARCU_MAXWALK` tables
   that hold tables and refuses one more; a table that holds none is not
   counted, and one held under several keys is counted once.
+
+- **synchronize**: `rcu.synchronize()` returns nothing in a process runtime, from
+  the script's body and from the callback of `rcu.foreach()`, and raises
+  `runtime context mismatch: rcu.synchronize needs process` in a softirq and in a
+  hardirq runtime, whose script body makes the call. That the wait waits is the
+  netfilter suite's **synchronize**.
 
 - **cycle_release**: two tables a refused store kept apart are released once
   their handles go, which a kprobe on `luarcu_release` counts, and a build that

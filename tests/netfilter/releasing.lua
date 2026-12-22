@@ -2,7 +2,7 @@
 -- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- What the scripts of the netfilter release test share (see release.sh).
+-- What the scripts of the netfilter release and synchronize tests share (see release.sh and synchronize.sh).
 
 local lunatik = require("lunatik")
 local linux   = require("linux")
@@ -27,6 +27,9 @@ local releasing = {
 	PENDING  = "netfilter_release_pending", -- the pings before the raced hook and not yet past it
 	SETS     = "netfilter_release_sets", -- the pings past it with REMARKED
 	BAD      = "netfilter_release_bad", -- a mark neither the ping nor the callback gave
+	FLAG     = "netfilter_synchronize_flag", -- what synchronize's callbacks read as they start
+	READ     = "netfilter_synchronize_read_", -- with a CPU's id, how many of that CPU's read it set
+	FLAGGED  = "netfilter_synchronize_flagged_", -- and how many of those ended
 }
 
 function releasing.microseconds()
