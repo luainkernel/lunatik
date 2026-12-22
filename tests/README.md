@@ -1094,6 +1094,15 @@ Tests for Lunatik's installed modules among the host's.
   nothing, and it refuses any other value as `boolean expected`, changing
   nothing. The script leaves tracing as it found it. Skipped without
   `CONFIG_TRACING`, where the kernel's three are stubs.
+- **tracefs**: `/sys/kernel/tracing/tracing_on`, which the shell reads between
+  two runs of a script, shows 0 after `linux.tracing(false)`, 0 still after a
+  second one, on a state already off, and 1 after `linux.tracing(true)`; a
+  trace instance the test makes keeps its own `tracing_on` at 1 after a
+  `linux.tracing(false)`. `linux.tracing()` answers `false` once the shell wrote
+  0 to that file after a `linux.tracing(true)`, and `true` once it wrote 1 after
+  a `linux.tracing(false)`. The state is the whole host's, so the test writes
+  back the one it found, on a failure and on a signal too. Skips where tracefs is
+  not mounted at `/sys/kernel/tracing` or makes no instance.
 - **time**: `linux.clock` carries `REALTIME`, `MONOTONIC` and `BOOTTIME` at
   their uapi ids and no other clock. `linux.time` reads the real time given
   nothing or `nil`, between two reads of `REALTIME`; two reads of `MONOTONIC`

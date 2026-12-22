@@ -166,7 +166,9 @@ fi
 RESULT=0
 ktap_totals || RESULT=1
 
-echo ""
-bash "$DIR/hwaddr.sh" || RESULT=1
+for t in hwaddr tracefs; do
+	echo ""
+	bash "$DIR/$t.sh" || RESULT=1
+done
 exit $RESULT
 
