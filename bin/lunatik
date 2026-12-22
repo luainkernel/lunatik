@@ -49,14 +49,18 @@ local function probe()
 	return exists(DEVICE)
 end
 
+-- the system's message is the user's, with no position in this script
+local function must(value, err)
+	if value == nil then error(err, 0) end
+	return value
+end
+
 local function open(path, mode)
-	local file, err = io.open(path, mode)
-	if file == nil then error(err, 0) end -- the message is the user's, with no position in this script
-	return file
+	return must(io.open(path, mode))
 end
 
 local function receive(session)
-	local reply = assert(session:read("a"))
+	local reply = must(session:read("a"))
 	local status, result = reply:match("^(%a+)\t(.*)$")
 	if status == nil then error("couldn't read " .. DEVICE .. ": loaded from another build", 0) end
 	return status == "true", result
@@ -66,7 +70,7 @@ local function dostring(chunk)
 	if chunk == "" then return true, "" end -- an empty write never reaches the driver
 	local session <close> = open(DEVICE, "r+")
 	session:setvbuf("no") -- the driver runs each write as a chunk
-	assert(session:write(chunk))
+	must(session:write(chunk))
 	session:flush()
 	return receive(session)
 end
