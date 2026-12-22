@@ -12,12 +12,18 @@ extern int bpf_luatc_run(char *key, size_t key__sz, struct __sk_buff *skb,
 static char runtime[] = "tests/tc/resend";
 
 int const TC_ACT_OK = 0;
+int const TC_ACT_SHOT = 2;
 
 SEC("classifier")
 int test_tc_resend(struct __sk_buff *skb)
 {
-	int ret = bpf_luatc_run(runtime, sizeof(runtime), skb, NULL, 0);
-	return ret < 0 ? TC_ACT_OK : ret;
+	__u32 arg = 0;
+	int ret = bpf_luatc_run(runtime, sizeof(runtime), skb, &arg, sizeof(arg));
+
+	if (ret == -1)
+		return TC_ACT_OK;
+	/* cls_bpf reads a code it does not know as TC_ACT_UNSPEC, which lets the frame out */
+	return ret < 0 ? TC_ACT_SHOT : ret;
 }
 
 char _license[] SEC("license") = "Dual MIT/GPL";

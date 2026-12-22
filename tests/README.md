@@ -3174,7 +3174,10 @@ was bound before, and a first attach, which finds nothing, logs nothing.
   namespace, flips its ICMP type through the view it read the reply by and
   drops it, so the ping is answered only if the frame `forward()` sent left with
   the type it had. A build whose `forward()` sends a clone, which shares the head
-  the callback writes, fails the ping.
+  the callback writes, fails the ping. The frame `forward()` sent crosses the same
+  program while the runtime is held, and the program lets it out only when
+  `bpf_luatc_run` returns exactly `-1`, so a build that returns the `-EDEADLK` of
+  `lunatik_run` instead fails the ping too.
 
 - **tc shared**: the program on the ingress of the host's veth end, where a packet
   socket a second script holds open there takes a clone of each frame before the

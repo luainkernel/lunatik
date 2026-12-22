@@ -74,9 +74,10 @@
 # The resend case's callback forwards the echo reply to a ping from the namespace, flips its ICMP
 # type through the view it read the reply by and drops it, so only the frame forward() sent reaches
 # the peer, and the ping is answered only if that frame left with the type it had. The copy goes
-# out of the same egress, where the program's second bpf_luatc_run finds the runtime held and lets
-# it through. A build whose forward() sends a clone, which shares the head the callback writes and
-# which the veth hands to the peer's backlog unread, fails the ping.
+# out of the same egress, where the program's second bpf_luatc_run finds the runtime held, for which
+# lunatik_run returns -EDEADLK, and the program lets it through only on exactly -1. A build whose
+# forward() sends a clone, which shares the head the callback writes and which the veth hands to the
+# peer's backlog unread, fails the ping, and so does one whose kfunc answers the errno as it came.
 #
 # The shared case puts its program on the ingress of the host's veth end, where a packet socket a
 # second script holds open on that end takes a clone of each frame before the classifier, so the
