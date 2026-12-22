@@ -323,14 +323,15 @@ skip without `cryptd` and `ansi_cprng`, which select the APIs they reach.
   a seed of 31 bytes and an empty one are refused with `EINVAL`. Skips where the
   kernel has no `ansi_cprng`, and unloads it when the test loaded it.
 - **refused**: a name whose template refuses the type the constructor asks for,
-  `shash("cbc(aes)")`, whose template builds a cipher, and `skcipher`, `aead` and
-  `sig` of `"hmac(sha256)"`, whose template builds a hash, raises `EINVAL` on
-  6.12 and later, where the kernel hands the template's refusal to the
-  allocation, and `ENOENT` on 6.11 and earlier, and `sig`'s on 6.13 too, where
-  the binding's check before the allocation answers first; `refused.sh` writes
-  the errno of the running release for each of the four cases. Each skips where
-  the kernel's configuration has no option for its template, `CONFIG_CRYPTO_CBC`
-  or `CONFIG_CRYPTO_HMAC`.
+  `shash("cbc(aes)")`, whose template builds a cipher, and `skcipher`, `aead`,
+  `sig`, `rng`, `comp` and `kpp` of `"hmac(sha256)"`, whose template builds a
+  hash, raises `EINVAL` on 6.12 and later, where the kernel hands the template's
+  refusal to the allocation, and `ENOENT` on 6.11 and earlier, and `sig`'s on
+  6.13 too, where the binding's check before the allocation answers first;
+  `refused.sh` writes the errno of the running release for each of the seven
+  cases. Each skips where the kernel's configuration has no option for its
+  template, `CONFIG_CRYPTO_CBC` or `CONFIG_CRYPTO_HMAC`, and `kpp`'s where it
+  has no `CONFIG_CRYPTO_ECDH`, without which there is no `crypto.kpp`.
 - **kpp_status**: `kpp` raises `EIO` where the engine answers a positive status,
   the chip's error code atmel-ecc answers, which is not an errno. No test host
   carries the chip, so the test builds `kpp_status.c` against the running kernel
