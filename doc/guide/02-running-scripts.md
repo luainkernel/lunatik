@@ -151,6 +151,40 @@ sudo lunatik run hello
 instead of source, so an error raised from one of them reads `?:?:`. `class` stays source, since the CLI's Lua reads
 it too.
 
+## A locked-down kernel
+
+A kernel [locked down](https://man7.org/linux/man-pages/man7/kernel_lockdown.7.html), at `integrity` or
+at `confidentiality`, loads no module it did not verify, and Lunatik no script the kernel did not
+verify. A script is verified when `<script>.lua.p7s`, beside `<script>.lua`, holds
+a detached PKCS#7 signature of its bytes, source or chunk, by a key of the kernel's built-in or
+secondary keyring, where the kernel looks for the key of a module.
+
+Whoever holds the key that signs Lunatik's modules signs the scripts too, after each install, since an
+install replaces the scripts and signs none. Every script a runtime loads needs its signature, Lunatik's
+own among them:
+
+```Shell
+SIGN=/lib/modules/$(uname -r)/build/scripts/sign-file
+sudo find /lib/modules/lua -name '*.lua' -exec $SIGN -d sha512 signing_key.pem signing_key.x509 {} \;
+```
+
+A script the kernel did not verify, run by name or loaded by `require`, `loadfile` or `dofile`, fails to
+load with `cannot verify <path>: <errno name>`, and a line in the kernel log says the same: `ENODATA`
+with no signature, `ENOKEY` with one by a key the kernel does not hold, `EKEYREJECTED` with one of other
+bytes. On a kernel built without `CONFIG_SYSTEM_DATA_VERIFICATION`, which `CONFIG_MODULE_SIG` selects, it
+is `EOPNOTSUPP` for every script.
+
+On a kernel that is not locked down, a script loads with no signature, or with one the kernel does not
+accept.
+
+Three limits:
+
+* a signature covers a script's bytes, neither its name nor its version: a signed script runs under
+  whatever name it is installed as, and an older signed copy stays verified;
+* `load` verifies nothing, so a verified script answers for the Lua it loads with it, or decrypts with
+  `darken`;
+* what was loaded before a lockdown at run time, through `/sys/kernel/security/lockdown`, stays loaded.
+
 ## Program files
 
 Program files and their compiler are experimental: what this section and the next describe may

@@ -20,6 +20,8 @@ void lunatik_resolve(void);
 #define lunatik_resolve()
 #endif
 
+#define lunatik_islockeddown()	(security_locked_down(LOCKDOWN_MODULE_SIGNATURE) != 0)
+
 static inline lunatik_opt_t lunatik_inheritopt(const lunatik_class_t *class, lunatik_opt_t opt)
 {
 	lunatik_opt_t inherited = opt | class->opt;
