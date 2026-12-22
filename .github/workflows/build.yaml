@@ -185,4 +185,14 @@ jobs:
         make autogen MODULES_BUILD_PATH="$be"
         lua5.5 -e 'local c = dofile("autogen/lunatik/config.lua") assert(c.cpu_big_endian == true and c.efficient_unaligned_access == false, ("the big-endian MIPS tree read as cpu_big_endian = %s, efficient_unaligned_access = %s"):format(c.cpu_big_endian, c.efficient_unaligned_access))'
         lua5.5 -e 'local s = dofile("autogen/linux/socket.lua") assert(s.sol.SOCKET == 0xffff and s.so.REUSEADDR == 4, ("the big-endian MIPS tree read as sol.SOCKET = %s, so.REUSEADDR = %s"):format(s.sol.SOCKET, s.so.REUSEADDR))'
+    - name: Check setjmp on a Thumb-2 tree
+      # clang defaults to ARM mode, under which klibc's setjmp.S picks a half the Thumb-2 assembler refuses
+      if: matrix.kernel-version == '6.6' && matrix.defconfig == 'defconfig'
+      run: |
+        src="${{ env.KERNEL_DIR }}" thumb="$RUNNER_TEMP/thumb"
+        export ARCH=arm LLVM=1
+        # a Cortex-M board's kernel is always Thumb-2
+        make -C "$src" O="$thumb" mps2_defconfig
+        make -j$(nproc) -C "$src" O="$thumb" modules_prepare
+        make -C "$thumb" M="$GITHUB_WORKSPACE" klibc/usr/klibc/arch/arm/setjmp.o
 
