@@ -567,10 +567,14 @@ loader loaded.
   build exits 0, names the core not loaded and no module as another build, and
   `unload` exits 0 with nothing printed.
 - **modprobe**: `modprobe` makes `/dev/lunatik` from `lunatik`, `luarcu`,
-  `luadevice` and `lunatik_run` alone and starts no runner; `list` then starts
-  the runner, though `luathread`, which `lunatik.runner` requires, is not
-  loaded, and exits 0 with nothing printed, and `unload` with no runner started
-  exits 0 with nothing printed and leaves no Lunatik module loaded.
+  `luadevice` and `lunatik_run` alone and starts no runner; `list` then exits 0
+  with nothing printed, a read of the driver answering `true` and no script,
+  and loads no `luathread`, which `lunatik.runner` requires, and the same with
+  the runner loaded and not started; `run` starts the runner and its script,
+  though `luathread` is not loaded, and `unload` with no runner started exits 0
+  with nothing printed and leaves no Lunatik module loaded. With none loaded,
+  `list` exits 0 with nothing printed, a `stop` exits 1, not running, and
+  neither loads one.
 
 ### completion
 
@@ -605,9 +609,9 @@ status the CLI exits by.
   running; `list` exits 0 and names a running script, and a stop exits 0 and
   removes it; the REPL prints a value longer than one read whole; a reply
   without a status, which `/dev/null` bound over `/dev/lunatik` in a mount
-  namespace of its own stands for, fails `-e`, `-V`, `load` and `unload` with
-  exit 1, couldn't read, and nothing on stdout, and the unload removes no
-  module.
+  namespace of its own stands for, fails `-e`, `-V`, `load`, `unload`, `run`,
+  `stop` and `list` with exit 1, couldn't read, and nothing on stdout, and the
+  unload removes no module.
 
 ### cpu
 
@@ -1621,7 +1625,28 @@ suite's own; each tears down before it reads its verdict.
   stop of a name that only parents a live root exits 1, not running, and leaves
   that root alone; a stop spelled with the `.lua` the runner drops takes the
   deployment down; a stop of a name that climbs out of the pins path removes
-  nothing where it lands.
+  nothing where it lands. A script whose kernel script the case removes under
+  its run, its object left, is still the runtime its run started: a second run
+  is refused, already running, with the live root and program untouched, and
+  its stop takes the runtime, the root and the program down. So is one run with
+  no object whose kernel script then leaves and whose object arrives: a run of
+  the program is refused and pins nothing, and a stop takes the runtime down.
+- **closed**: a script whose only part is its object, `loader.bpf.lua`'s
+  installed as `bare`, runs and stops with `/dev/lunatik` closed to writes, a
+  node of the driver's own device with mode 0400 bound over it in a mount
+  namespace of the case's own, for a CLI without the capabilities that let root
+  past a mode: the run pins the maps and the link, the device carries the
+  program the link holds, and no runtime is registered; the stop exits 0 with
+  the link, the maps and the root gone; a second run redeploys, and a stop of
+  it once stopped exits 1, not running; a stop after its object was removed and
+  a kernel script installed under its run exits 0 as well. `loader`, the same
+  object with a kernel script beside it, writes to the driver: closed, its run
+  exits 1 with the device's refusal and leaves nothing; open, it registers the
+  runtime, and its stop takes it down; closed with it running, and with
+  `plain`, a kernel script with no object, a second run of each is refused,
+  already running, and a stop of `bare` and `loader` exits 1 with the device's
+  refusal and both untouched. With the driver closed to reads as well, a run and
+  a stop of `bare` exit 1 with the refusal and the live program untouched.
 - **unload**: an unload, which `reload` and `lunatik test` run through, takes
   down every compiled program a run attached, the one beside a kernel script
   and the one with none, which has no runtime for the shutdown to stop: neither
@@ -2228,7 +2253,8 @@ from a pid namespace other than the initial one, whose pids are not the ones
   since the script keeps no handle on it, and kprobes on `luarcu_lforeach`
   and `luarcu_foreach_handle` show a walk entered whose handle never ran, the
   window where a build that takes the reference before the pcall leaves it
-  held and pins `luadata`.
+  held and pins `luadata`. A chunk runs the script, since `lunatik run` walks
+  the runner's table first and the kprobes would count that walk.
 
 - **srcu_init**: a write's first free allocates nothing for SRCU. `luarcu` hands
   each entry a write replaces or removes to `call_srcu`, which an scx callback

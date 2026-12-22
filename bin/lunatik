@@ -55,16 +55,20 @@ local function open(path, mode)
 	return file
 end
 
+local function receive(session)
+	local reply = assert(session:read("a"))
+	local status, result = reply:match("^(%a+)\t(.*)$")
+	if status == nil then error("couldn't read " .. DEVICE .. ": loaded from another build", 0) end
+	return status == "true", result
+end
+
 local function dostring(chunk)
 	if chunk == "" then return true, "" end -- an empty write never reaches the driver
 	local session <close> = open(DEVICE, "r+")
 	session:setvbuf("no") -- the driver runs each write as a chunk
 	assert(session:write(chunk))
 	session:flush()
-	local reply = assert(session:read("a"))
-	local status, result = reply:match("^(%a+)\t(.*)$")
-	if status == nil then error("couldn't read " .. DEVICE .. ": loaded from another build", 0) end
-	return status == "true", result
+	return receive(session)
 end
 
 local function sh(command, module, loaded)
@@ -403,8 +407,12 @@ local function halt(script)
 	return request("return lunatik.runner.stop(%q)", script) == "true"
 end
 
+-- a read alone, which a driver closed to writes still answers; with no driver nothing runs
 local function running()
-	return request("return table.concat(lunatik.runner.list(), '\\n')")
+	if not probe() then return "" end
+	local session <close> = open(DEVICE, "r")
+	local _, scripts = receive(session)
+	return scripts
 end
 
 local function isrunning(script)
@@ -412,6 +420,10 @@ local function isrunning(script)
 		if name == script then return true end
 	end
 	return false
+end
+
+local function ensure_stopped(script)
+	if isrunning(script) then fail(script .. " is already running") end
 end
 
 -- the runner registers a script with ".lua" dropped, and every path here comes from that name
@@ -473,9 +485,8 @@ local function deploy(parsed, script, object)
 	local root, scripted = deployable(parsed, script)
 	local program, err = require("luaebpf.loader").open(object)
 	if program == nil then fail(err) end
-	ensure_loaded()
-	-- the runtime would refuse the run anyway, and the root below is the live run's
-	if isrunning(script) then fail(script .. " is already running") end
+	ensure_stopped(script) -- the root below would be the live run's
+	if scripted then ensure_loaded() end
 	clear(root)
 	step(root, nil, program:load(root))
 	if scripted then step(root, nil, start(script, parsed)) end
@@ -484,9 +495,11 @@ end
 
 -- the links detach first and the maps go last, the reverse of deploy
 local function teardown(script)
-	local root = rootof(trim(script))
+	local name = trim(script)
+	local root = rootof(name)
+	local listed = isrunning(name)
 	local failure = root and detach(root)
-	local halted = halt(script)
+	local halted = listed and halt(script)
 	local deployed = root and unpin(root)
 	if failure then
 		return failure
@@ -506,6 +519,7 @@ function runners.run(parsed, script, ...)
 		return deploy(parsed, name, object)
 	end
 	if parsed.dev then misuse(script .. " has no compiled program for --dev") end
+	ensure_stopped(name)
 	ensure_loaded()
 	local started, err = start(script, parsed)
 	if not started then fail(err) end
@@ -521,7 +535,10 @@ end
 function runners.stop(parsed, ...)
 	unmodified("stop", parsed)
 	if select("#", ...) == 0 then misuse("stop takes a script") end
-	ensure_loaded()
+	-- ensure_loaded writes as halt does, so a driver closed to writes refuses here, before any script is touched
+	for _, script in ipairs({...}) do
+		if isrunning(trim(script)) then ensure_loaded() end
+	end
 	local stopped = true
 	for _, script in ipairs({...}) do
 		local failure = teardown(script)
@@ -536,7 +553,6 @@ end
 function runners.list(parsed, script)
 	unmodified("list", parsed)
 	if script ~= nil then misuse("list takes no script") end
-	ensure_loaded()
 	local scripts = running()
 	if scripts ~= "" then print(scripts) end
 end

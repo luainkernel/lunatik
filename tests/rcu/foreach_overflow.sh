@@ -18,9 +18,11 @@
 # the script keeps no handle on it and the walk left none. Kprobes on luarcu_lforeach
 # and luarcu_foreach_handle count the walks entered and the handles run, and a walk
 # entered whose handle never ran is one whose pcall overflowed in that window: at
-# least one does, or the case did not reach the path under test. A build that takes
-# the reference before the pcall leaves one held for each such walk, and those
-# objects are never freed.
+# least one does, or the case did not reach the path under test. A chunk runs the
+# script, since `lunatik run` first asks which scripts run, a walk of the runner's
+# table that the kprobes would count, with a handle for each script running. A build
+# that takes the reference before the pcall leaves one held for each such walk, and
+# those objects are never freed.
 #
 # Usage: sudo bash tests/rcu/foreach_overflow.sh
 
@@ -53,11 +55,12 @@ mark_dmesg
 before=$(kprobe_hits "$FREED")
 walks=$(kprobe_hits "$WALKS")
 handles=$(kprobe_hits "$HANDLES")
-run_script "$SCRIPT"
+output=$(lunatik -e "lunatik.runner.run('$SCRIPT')" 2>&1)
 freed=$(( $(kprobe_hits "$FREED") - before ))
 overflowed=$(( $(kprobe_hits "$WALKS") - walks - ($(kprobe_hits "$HANDLES") - handles) ))
 lunatik stop "$SCRIPT" > /dev/null 2>&1
 
+[ -z "$output" ] || fail "the script failed: $output"
 objects=$(dmesg_since | grep -o "foreach_overflow: [0-9]* objects" | tail -1 | awk '{print $2}')
 [ -n "$objects" ] || fail "the script did not report how many objects it stored"
 
