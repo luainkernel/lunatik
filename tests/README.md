@@ -3002,7 +3002,9 @@ pid, what a valid call does, and where it refuses to run.
   AF_UNIX listener's backlog is 0, which the connect to a path fills, and a
   connect past it finds no room and answers `false`: at once with `O_NONBLOCK`
   given past the path, which pins that the flag reaches the kernel, and through
-  `unix:connect()` once a send timeout ends its wait.
+  `unix:connect()` once a send timeout ends its wait. A spawned connect that waits
+  for room under a timeout of seconds answers `true` once another thread accepts
+  the connection that filled the backlog.
 
 - **stop**: the stop of a spawned thread ends its wait in `receive`, `accept`,
   `send` and `connect`, which raises `EINTR` under a receive or a send timeout.

@@ -19,7 +19,10 @@
 # a connect from waiting for good, then finds no room: with O_NONBLOCK given past
 # the path it answers false at once, well before the timeout, which pins that the
 # flag reaches the kernel, and through unix:connect, which takes no flags, it
-# answers false once the timeout ends its wait.
+# answers false once the timeout ends its wait. The spawned connect_room pins the
+# wait that finds room: its connect waits on a backlog of 0 that another one filled,
+# under a send timeout of seconds, and answers true once the thread of
+# connect_accept accepts that other one.
 # inet:connect hands the nonblocking connect's nil and "EINPROGRESS" through, and
 # a connect to the port once nothing listens on it pins that a refusal still
 # raises its errno's name, ECONNREFUSED. A connect called again on a socket a
@@ -31,6 +34,7 @@
 # Usage: sudo bash tests/socket/connect.sh
 
 SCRIPT="tests/socket/connect"
+ROOM="tests/socket/connect_room"
 MODULE="luasocket"
 SOCKET="/tmp/lunatikconnect.sock"
 
@@ -38,6 +42,7 @@ source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
 cleanup() {
 	lunatik stop "$SCRIPT" 2>/dev/null
+	lunatik stop "$ROOM" 2>/dev/null
 	rm -f "$SOCKET"
 }
 trap cleanup EXIT
@@ -49,7 +54,7 @@ expect() { # expect <line> <description>
 }
 
 ktap_header
-ktap_plan 9
+ktap_plan 10
 
 cat /sys/module/$MODULE/refcnt > /dev/null 2>&1 || skip_script "$MODULE not loaded"
 
@@ -67,6 +72,15 @@ expect "a connect called again after a refusal raises" "socket connect: a connec
 expect "a path alone connects" "socket connect: an AF_UNIX path keeps the argument past it for the flags"
 expect "a flag past the path reaches the kernel" "socket connect: a flag given past an AF_UNIX path makes a connect with no room answer false at once"
 expect "a full backlog answers false once a send timeout ends the wait" "socket connect: unix:connect answers false once a send timeout ends its wait for room"
+
+mark_dmesg
+output=$(lunatik spawn "$ROOM" 2>&1)
+[ -z "$output" ] || fail "$output"
+waited="a connect that waits for room connects once an accept makes it"
+awaited dmesg_reaches "socket connect: $waited" 1
+cleanup
+expect "$waited" "socket connect: an AF_UNIX connect that waits for room answers true once an accept makes it"
+check_dmesg || { ktap_totals; exit 1; }
 
 ktap_totals
 
