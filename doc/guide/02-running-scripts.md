@@ -72,9 +72,9 @@ The CLI reaches the kernel through `/dev/lunatik`, whose protocol is internal to
 Lunatik through the `lunatik` command, not through the device. A driver whose reply carries no
 status, as the one a release before 5.0 loads, fails every command that reaches it with
 `lunatik: couldn't read /dev/lunatik: loaded from another build`; unload that release with its own
-CLI before installing another over it, or reboot. `run`, `stop` and `list` learn what runs by
-reading the driver, without writing to it, which the driver of a release from 5.0 to 5.2 does not
-answer: they fail with the same message until `lunatik reload` loads the installed one.
+CLI before installing another over it, or reboot. A driver of a later release that is older than the
+CLI, as those from 5.0 to 5.2 are, can fail them with the same message, all but `unload` and
+`reload`: `sudo lunatik reload` puts the installed build in its place.
 
 ## Execution contexts
 

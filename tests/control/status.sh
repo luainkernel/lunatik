@@ -19,12 +19,21 @@
 # - a read or a write that fails, as those of /dev/net/tun bound there do with
 #   no interface set, fails the same commands with exit 1 and the system's
 #   message alone, with no position of the CLI's, and the unload removes no
-#   module: a read the system refuses is not one that lists nothing either.
+#   module: a read the system refuses is not one that lists nothing either;
+# - load, -V, run, spawn, stop and unload hand the driver commands and no chunk,
+#   and list writes nothing: bound the same way, a driver of standins.lua that
+#   refuses every chunk and lists one script serves them all and refuses -e;
+# - against the other driver of standins.lua, which reads every write as a chunk
+#   and answers no read that wrote nothing, as a build loaded before an install
+#   can, the same verbs exit 1, couldn't read, and so does -e, whose startup is a
+#   command, but unload, which shuts its runner down and exits 0. An rmmod that
+#   removes nothing keeps the modules loaded under both.
 #
 # Usage: sudo bash tests/control/status.sh
 
 SCRIPT="tests/control/idle"
 MISSING="tests/control/missing"
+STANDINS="tests/control/standins"
 LONG=10000
 DEVICE="/dev/lunatik"
 REFUSAL="couldn't read $DEVICE: loaded from another build"
@@ -36,6 +45,7 @@ source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
 cleanup() {
 	lunatik stop "$SCRIPT" 2>/dev/null
+	lunatik stop "$STANDINS" 2>/dev/null
 	lunatik load 2>/dev/null
 	[ -z "$ANOTHER" ] || rm -rf "$ANOTHER"
 	[ "$TUN_LOADED" = 1 ] && modprobe -r tun 2>/dev/null
@@ -70,8 +80,17 @@ refused() {
 	done
 }
 
+# fails unless the CLI against $STANDIN exits with the status and the stderr given, and nothing on stdout
+answers() {
+	local expected="$1" message="$2"
+	shift 2
+	another "$@"
+	[ "$status" -eq "$expected" ] && [ -z "$out" ] && [ "$err" = "$message" ] ||
+		fail "lunatik $* against $STANDIN exited $status with '$out' on stdout and '$err' on stderr"
+}
+
 ktap_header
-ktap_plan 8
+ktap_plan 10
 
 mark_dmesg
 
@@ -114,6 +133,31 @@ else
 	ktap_skip "a read or a write that fails fails the same commands ($TUN: the kernel builds no CONFIG_TUN)"
 fi
 
+printf '#!/bin/sh\nexit 1\n' > "$ANOTHER/rmmod"
+chmod 755 "$ANOTHER/rmmod"
+run_script "$STANDINS"
+
+STANDIN="${DEVICE}_commands"
+answers 1 "lunatik: chunk refused" -e "return 1"
+for args in "load" "-V" "run $MISSING" "spawn $MISSING" "unload"; do
+	answers 0 "" $args
+done
+another list
+[ "$status" -eq 0 ] && [ "$out" = "$SCRIPT" ] && [ -z "$err" ] ||
+	fail "lunatik list against $STANDIN exited $status with '$out' on stdout and '$err' on stderr"
+# the stand-in answers every command true with no value, which a stop reads as a script nothing runs
+answers 1 "lunatik: $SCRIPT is not running" stop "$SCRIPT"
+ktap_pass "a driver that refuses every chunk serves load, -V, run, spawn, stop, list and unload"
+
+STANDIN="${DEVICE}_chunks"
+for args in "-e return" "load" "-V" "run $SCRIPT" "spawn $SCRIPT" "stop $SCRIPT" "list"; do
+	answers 1 "lunatik: $REFUSAL" $args
+done
+answers 0 "" unload
+dmesg_reaches "standins: shutdown" 1 || fail "an unload did not shut down the runner of a driver that takes chunks alone"
+ktap_pass "against a driver that takes chunks alone, unload shuts its runner down and -e and the other verbs couldn't read it"
+
+lunatik stop "$STANDINS" || fail "$STANDINS did not stop"
 check_dmesg && ktap_pass "no Lua errors, kernel warnings or oopses"
 
 ktap_totals

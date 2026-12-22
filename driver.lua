@@ -17,7 +17,7 @@ local function result(ok, ...)
 	return tostring(ok) .. '\t' .. table.concat(t, '\t')
 end
 
--- nothing runs until a chunk loads the runner and starts it, which makes the runtimes its list walks
+-- nothing runs until startup loads the runner and starts it, which makes the runtimes its list walks
 local function running()
 	local runner = package.loaded["lunatik.runner"]
 	return runner and lunatik._ENV.runtimes and table.concat(runner.list(), "\n") or ""
@@ -30,7 +30,50 @@ function driver:read(len, _, file)
 	return reply:sub(1, len)
 end
 
+local commands = {}
+
+function commands.startup()
+	_G.lunatik = lunatik -- the name the chunks reach it by
+	lunatik.runner = lunatik.runner or require("lunatik.runner")
+	lunatik.runner.startup()
+end
+
+function commands.shutdown()
+	if lunatik.runner then
+		lunatik.runner.shutdown()
+	end
+end
+
+function commands.run(script, context, percpu)
+	lunatik.runner.run(script, {context = context, percpu = percpu})
+end
+
+function commands.spawn(script)
+	lunatik.runner.spawn(script)
+end
+
+function commands.stop(script)
+	return lunatik.runner.stop(script)
+end
+
+function commands.version()
+	return _LUNATIK_VERSION
+end
+
+local function command(buf)
+	local words = {}
+	for word in buf:gmatch("\0([^\0]*)") do
+		table.insert(words, word)
+	end
+	local handler = commands[words[1]] or error("unknown command " .. words[1], 0)
+	return handler(table.unpack(words, 2))
+end
+
 function driver:write(buf, _, file)
+	if buf:sub(1, 1) == "\0" then -- Lua loads no chunk that opens with a NUL
+		file.result = result(pcall(command, buf))
+		return
+	end
 	local chunk, err = load(buf)
 	file.result = chunk and result(pcall(chunk)) or result(false, err)
 end
