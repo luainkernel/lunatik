@@ -66,6 +66,8 @@ jobs:
         CONFIG_NETFILTER_ADVANCED=y
         CONFIG_NF_CONNTRACK=y
         CONFIG_NF_CONNTRACK_MARK=y
+        # conntrack -L, which tests/skb/connmark reads the mark with, asks through ctnetlink
+        CONFIG_NF_CT_NETLINK=y
         CONFIG_NF_TABLES=y
         # tests/netfilter/register reads the ARP and bridge families' hook tables
         CONFIG_NF_TABLES_ARP=y
@@ -89,6 +91,10 @@ jobs:
         CONFIG_VXLAN=m
         CONFIG_MACSEC=m
         CONFIG_NETDEVSIM=m
+        CONFIG_VLAN_8021Q=m
+        CONFIG_XFRM_USER=m
+        CONFIG_INET_ESP=m
+        CONFIG_INET_ESP_OFFLOAD=m
         CONFIG_WIRELESS=y
         CONFIG_CFG80211=m
         CONFIG_MAC80211=m
