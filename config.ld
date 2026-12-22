@@ -60,6 +60,7 @@ file = {
 	'./lib/netlink/nl80211/wiphy.lua',
 	'./lib/netlink/rt.lua',
 	'./lib/netlink/rt/addr.lua',
+	'./lib/netlink/rt/class.lua',
 	'./lib/netlink/rt/link.lua',
 	'./lib/netlink/rt/qdisc.lua',
 	'./lib/netlink/rt/route.lua',
