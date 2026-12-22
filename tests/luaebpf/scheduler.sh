@@ -15,21 +15,14 @@
 #   - a run with --dev is refused naming the option, before anything is created,
 #     the way a program that needs a device is refused a missing one (notarget.sh)
 #
-# It also covers what the compiler refuses a scheduler program file, which needs
-# only the kernel's `sched_ext_ops` in the BTF, not a disabled scheduler to
-# register against, so no C scheduler of tests/scx reaches these: two schedulers
-# in one file, a name that is not a C identifier, a callback that takes an
-# argument, a map or scheduler name declared twice, a call into a kernel Lua
-# runtime from a callback that holds no context, and a file that mixes a
-# scheduler with a device program in either order; and that a callback which may
-# stop compiles rather than crashing the compiler, returning -1 where it stops.
+# What the compiler refuses in a scheduler's program file is luaebpf's tests/scheduler.sh.
 #
 # The loader refuses libbpf older than 1.2.0, which cannot provide the persistent
 # struct_ops link. On such a build, the refusal is tested and registration skips.
 # These skip on a kernel without sched_ext (its kset is /sys/kernel/sched_ext),
 # where the compiler's read of the kernel's `sched_ext_ops` has nothing to read
-# so no scheduler program file compiles, and the register case also skips while
-# another sched_ext scheduler is enabled.
+# so no scheduler program file compiles, and while another sched_ext scheduler is
+# enabled.
 #
 # Usage: sudo bash tests/luaebpf/scheduler.sh
 
@@ -44,84 +37,12 @@ SCHED=/sys/kernel/sched_ext
 LINK=luaebpfmin-link
 trap cleanup EXIT
 
-luaebpf_start 11
+luaebpf_start 3
 
 # the scheduler's state, which register and the stop reach on another task
 sched_is() { [ "$(cat "$SCHED/state" 2>/dev/null)" = "$1" ]; }
 
 [ -d "$SCHED" ] || skip_script "luaebpf: the kernel has no sched_ext"
-
-# the compile-time refusals: each writes a scheduler program file and asserts the message, the
-# non-zero exit and that no object is left, as refuse.sh does for the phase-1 subset. They need
-# only sched_ext_ops in the BTF, which the kset above vouches for, so they run before the register
-# gate, where a scheduler another test enabled would otherwise skip them.
-# screfused <name> <message> <source>
-screfused() {
-	printf '%s\n' "$3" > "$LUAEBPF_WORK/$1.bpf.lua"
-	luaebpf_refused "$1" "$2"
-}
-
-screfused onescheduler "a program file declares one scheduler" \
-'local scx = require("bpf.scx")
-scx.scheduler{name = "one", init = function() return 0 end}
-return scx.scheduler{name = "two", init = function() return 0 end}'
-
-screfused schedulername "a scheduler name is a C identifier, not 'bad-name'" \
-'local scx = require("bpf.scx")
-return scx.scheduler{name = "bad-name", init = function() return 0 end}'
-
-screfused callbackarg "a scheduler callback takes no argument yet" \
-'local scx = require("bpf.scx")
-return scx.scheduler{name = "witharg", init = function(task) return 0 end}'
-
-screfused declaredtwice "'collide' is declared twice" \
-'local scx = require("bpf.scx")
-local map = require("bpf.map")
-map.array("collide", {key = "I4", value = "I8", entries = 1})
-return scx.scheduler{name = "collide", init = function() return 0 end}'
-
-screfused callruntime "a call into the runtime passes the context, which the program's parameter does not hold" \
-'local scx = require("bpf.scx")
-local lunatik = require("lunatik")
-local limits = lunatik.runtime("limits")
-return scx.scheduler{name = "callruntime", init = function()
-	local v = limits:run(1)
-	if v then return -1 end
-	return 0
-end}'
-
-screfused schedulerthendevice "xdp.program's file declares a scheduler" \
-'local scx = require("bpf.scx")
-local xdp = require("bpf.xdp")
-local action = require("linux.xdp").action
-scx.scheduler{name = "sched", init = function() return 0 end}
-return xdp.program(function(_) return action.PASS end, {default = action.PASS})'
-
-screfused devicethenscheduler "scx.scheduler's file declares a device program" \
-'local scx = require("bpf.scx")
-local xdp = require("bpf.xdp")
-local action = require("linux.xdp").action
-xdp.program(function(_) return action.PASS end, {name = "dev", default = action.PASS})
-return scx.scheduler{name = "sched", init = function() return 0 end}'
-
-# a callback that may stop compiles rather than crashing the compiler: the review found a map read
-# and a division crashed it, because a scheduler callback had no error verdict to lower a stop to.
-printf '%s\n' 'local scx = require("bpf.scx")
-local map = require("bpf.map")
-local m = map.array("counts", {key = "I4", value = "I8", entries = 1})
-return scx.scheduler{name = "stopper", init = function()
-	local v = m[0]
-	if v then
-		return 10 // v
-	end
-	return 0
-end}' > "$LUAEBPF_WORK/stopper.bpf.lua"
-if output=$(luaebpf_written stopper 2>&1) && [ -e "$LUAEBPF_WORK/stopper.bpf.o" ]; then
-	ktap_pass "luaebpf: a scheduler callback that may stop compiles"
-else
-	comment "$output"
-	ktap_fail "luaebpf: a scheduler callback that may stop compiles"
-fi
 
 sched_is disabled || skip_script "luaebpf: another sched_ext scheduler is enabled"
 
@@ -145,7 +66,6 @@ if [ "$minimum" != 1.2.0 ]; then
 fi
 
 # the register path: no device, a link pinned, the scheduler enabled, and no runtime
-mark_dmesg
 output=$(lunatik run tests/luaebpf/scheduler 2>&1)
 status=$?
 awaited sched_is enabled
