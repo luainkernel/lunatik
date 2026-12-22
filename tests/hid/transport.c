@@ -4,7 +4,7 @@
 */
 
 /*
-* A HID transport, which hardirq.sh and tests/crypto/irqsoff.sh build and load: it adds one device and, as it
+* A HID transport, which hardirq.sh builds and loads: it adds one device and, as it
 * loads, hands it <reports> input reports as an HCD without HCD_BH, OHCI's, completes its URBs, and no test
 * host carries such a controller. They come from hardirq context, or, with threaded=1, as in the thread a
 * kernel booted with threadirqs runs that HCD's handler in, on a task with bottom halves and IRQs off.

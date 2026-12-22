@@ -27,9 +27,8 @@
 # entered with IRQs off, the same lunatik_checkirqs branch: a softirq runtime
 # runs there only from a hook the kernel calls with IRQs off, a hid raw_event
 # that the thread of a USB host controller's handler delivers under threadirqs,
-# which tests/crypto/irqsoff.sh drives for the crypto methods, and a hardirq
-# runtime, whose lunatik module is the stub, cannot resume a softirq
-# one.
+# as tests/hid/hardirq.sh delivers one, and a hardirq runtime, whose lunatik
+# module is the stub, cannot resume a softirq one.
 #
 # Usage: sudo bash tests/runtime/close_irqs.sh
 
