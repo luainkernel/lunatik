@@ -19,6 +19,8 @@ local COPY_MARK   <const> = 1294 -- COPY_MARK in forward.sh
 local REFUSAL     <const> = "MAC header past the data"
 local SOURCE      <const> = 11 -- the last byte of the Ethernet source address
 local FLIP        <const> = 0xff -- the bits a write after forward() changes
+local PRIORITY    <const> = 0x23510000 -- PRIORITY in forward.sh
+local PAYLOAD     <const> = 3511 -- PAYLOAD in forward.sh
 
 local format = string.format
 
@@ -90,9 +92,22 @@ local function resend(skb)
 	return nf.action.ACCEPT
 end
 
+-- nothing here linearizes the segment before forward(), whose copy shares the page frags of its payload
+local function resendpaged(skb)
+	if skb:priority() ~= PRIORITY or #skb < PAYLOAD then
+		return nf.action.ACCEPT
+	end
+	skb:priority(0) -- the copy comes back to this hook, which accepts it
+	skb:forward()
+	print("skb forward: paged sent")
+	return nf.action.DROP
+end
+
 filter.register(past, nf.proto.INET, nf.inet.LOCAL_OUT, PAST_MARK)
 
 for mark in pairs(cells) do
 	filter.register(resend, nf.proto.INET, nf.inet.PRE_ROUTING, mark)
 end
+
+filter.register(resendpaged, nf.proto.INET, nf.inet.PRE_ROUTING)
 

@@ -2896,7 +2896,14 @@ pid, what a valid call does, and where it refuses to run.
   were: a build whose `forward()` leaves the copy's head shared, which the resize
   then reallocates under the views, fails there. The tunnel runs over loopback; its cases skip without
   `ipip`, and unless the loaded `luaskb` is the installed one and carries the
-  refusal, since a module without it panics the host.
+  refusal, since a module without it panics the host. A TCP segment to the loopback
+  address, whose payload `tcp_sendmsg` keeps in page frags, is forwarded from
+  `PRE_ROUTING` with no call that would linearize it, and dropped, and the peer reads
+  from the copy, which shares those frags, the bytes that were sent: a build whose copy
+  loses them fails there. A `net_dev_start_xmit` event counts two transmissions of the
+  whole payload in frags for each segment forwarded, the original and its copy, so a
+  segment linearized before `forward()`, or a copy sent linear, fails too. That case
+  skips without `socat` or the event.
 
 - **data**: a ping to the loopback address reaches `LOCAL_OUT` with no MAC header
   yet, where `skb:data("mac")` is nil, and `PRE_ROUTING` on `lo`, where
