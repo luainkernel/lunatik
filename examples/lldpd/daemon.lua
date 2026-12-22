@@ -239,14 +239,10 @@ local function worker()
 	sock:setsockopt(socket.sol.SOCKET, socket.so.RCVTIMEO_NEW, timeval:pack(RCVTIMEO_SEC, 0))
 
 	while (not shouldstop()) do
-		local ok, frame = pcall(sock.receive, sock, RX_LEN)
-		if ok then
-			local nbr = parse_lldp(frame)
-			if nbr ~= nil and nbr.src ~= src_mac then
-				remember_neighbor(seen, published, nbr)
-			end
-		elseif frame ~= "EAGAIN" and frame ~= "ETIMEDOUT" then
-			error(frame)
+		local frame = sock:receive(RX_LEN) -- nil when the timeout ends the wait
+		local nbr = frame and parse_lldp(frame)
+		if nbr and nbr.src ~= src_mac then
+			remember_neighbor(seen, published, nbr)
 		end
 
 		local now = linux.time()
