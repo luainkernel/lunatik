@@ -47,26 +47,9 @@ jobs:
         pipx install virtme-ng
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
     - name: Setup kernel ${{ matrix.kernel-version }}
-      # the fetch is build.yaml's, verbatim, so this reads the same source the Build job builds
       run: |
-        SERIES="${{ matrix.kernel-version }}"
-        ESC=$(echo "$SERIES" | sed 's/\./\\./g')
-        curl -fsSL --retry 3 --retry-all-errors -o releases.json https://www.kernel.org/releases.json
-        grep -qE '"'"$ESC"'\.[0-9]+"' releases.json || { echo "no maintained release for kernel series $SERIES"; exit 1; }
-        CDN="https://cdn.kernel.org/pub/linux/kernel/v${SERIES%%.*}.x"
-        curl -fsSL --retry 3 --retry-all-errors -o sha256sums.asc "$CDN/sha256sums.asc"
-        VERSION=$(sed -nE "s/^[0-9a-f]{64}  linux-($ESC\.[0-9]+)\.tar\.xz$/\1/p" sha256sums.asc | sort -V | tail -1)
-        test -n "$VERSION" || { echo "no checksum for a point release of kernel series $SERIES"; exit 1; }
-        TARBALL="linux-${VERSION}.tar.xz"
-        SUM=$(awk -v f="$TARBALL" '$2 == f' sha256sums.asc)
-        echo "Fetching $TARBALL"
-        for try in 1 2 3; do
-          curl -sSL --retry 3 -o "$TARBALL" "$CDN/$TARBALL" && echo "$SUM" | sha256sum -c --quiet - && break
-          test "$try" -lt 3 || { echo "$TARBALL does not match its checksum"; exit 1; }
-          sleep 60
-        done
-        tar xf "$TARBALL"
-        echo "KERNEL_DIR=$(pwd)/linux-${VERSION}" >> "$GITHUB_ENV"
+        KERNEL_DIR=$(bash tools/kernel-source.sh "${{ matrix.kernel-version }}")
+        echo "KERNEL_DIR=$KERNEL_DIR" >> "$GITHUB_ENV"
     - name: Configure and build the kernel
       working-directory: ${{ env.KERNEL_DIR }}
       run: |

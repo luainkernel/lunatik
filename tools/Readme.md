@@ -46,3 +46,8 @@ Fails on an option requested of a kernel's configuration that its `.config` does
 drops without a word where a dependency is unmet. The Build and the CI test workflows run it, from the
 kernel's tree, over the options each sets.
 
+## kernel-source.sh
+
+Fetches the newest point release of a kernel series from kernel.org, checks its sha256 and unpacks it
+below the current directory. The Build and the CI test workflows build the tree whose path it prints.
+
