@@ -48,12 +48,6 @@ if ! command -v socat > /dev/null 2>&1; then
 	exit 0
 fi
 
-# socat 1.8.1 sends a zero-length UDP datagram when its input ends, which shut-none suppresses
-shut=""
-if socat -hh 2>&1 | grep -qw shut-none; then
-	shut=",shut-none"
-fi
-
 mark_dmesg
 run_script --context=softirq "$SCRIPT"
 
@@ -65,8 +59,9 @@ TRIES=20 awaited listens -u "$PORT"
 i=0
 for address in $FLOWS; do
 	i=$((i + 1))
+	# shut-none: socat 1.8.1 and later end a connected flow with an empty datagram of its own
 	{ echo x; sleep 0.2; echo x; } |
-		timeout 5 socat -u - "$address:127.0.0.1:$PORT,priority=$((PRIORITY + i))$shut" 2>/dev/null
+		timeout 5 socat -u - "$address:127.0.0.1:$PORT,priority=$((PRIORITY + i)),shut-none" 2>/dev/null
 done
 TRIES=100 awaited dmesg_reaches "skb hash: " $((NFLOWS * DATAGRAMS))
 
