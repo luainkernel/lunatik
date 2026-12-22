@@ -160,10 +160,6 @@ jobs:
     - name: Boot under virtme-ng and run the suite
       working-directory: ${{ env.KERNEL_DIR }}
       run: |
-        # what runs inside the guest: install Lunatik and its BTF against the booted
-        # kernel (uname -r is this build's release, which btf_install requires), then
-        # the whole suite. set -e gates the job: a non-zero `lunatik test` (a real
-        # failure) aborts the guest script, which vng propagates to this step.
         cat > "$RUNNER_TEMP/in-guest.sh" <<EOF
         set -euxo pipefail
         # install puts lunatik and lunatic in /usr/local/sbin; tests_install's bpf
@@ -173,7 +169,7 @@ jobs:
         uname -r
         [ -d /sys/kernel/sched_ext ] && echo "sched_ext present" || echo "no sched_ext"
         cd "$GITHUB_WORKSPACE"
-        make install tests_install btf_install MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}" KERNEL_RELEASE="\$(uname -r)"
+        make install
         lunatik test
         EOF
         t0=$SECONDS
