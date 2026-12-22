@@ -30,6 +30,7 @@ VLAN=42
 PORT="$IFACE.$VLAN"
 RENAMED="lunatikrenamed0" # IFNAMSIZ - 1 bytes
 TARGET="10.199.7.1"
+MAC="02:00:00:c7:07:01" # given at creation: a host process, as udev, may replace a random address
 SOURCE="10.199.7.2"
 UDP_PORT=5571
 TAG="lunatik ifname " # TAG in ifname.lua
@@ -89,7 +90,8 @@ command -v socat > /dev/null 2>&1 || skip_all "socat unavailable"
 lacks CONFIG_NETFILTER_FAMILY_BRIDGE && skip_all "needs CONFIG_NETFILTER_FAMILY_BRIDGE"
 
 ip netns add "$NETNS"
-ip link add "$IFACE" type veth peer name "$PEER" netns "$NETNS" 2> /dev/null || skip_all "cannot create a veth pair"
+ip link add "$IFACE" address "$MAC" type veth peer name "$PEER" netns "$NETNS" 2> /dev/null ||
+	skip_all "cannot create a veth pair"
 ip link add "$BRIDGE" type bridge 2> /dev/null || skip_all "cannot create a bridge"
 ip -n "$NETNS" link add link "$PEER" name "$PEER.$VLAN" type vlan id "$VLAN" 2> /dev/null ||
 	skip_all "cannot create a VLAN sub-interface"
@@ -99,8 +101,7 @@ ip link set "$IFACE" up
 ip -n "$NETNS" link set "$PEER" up
 ip -n "$NETNS" link set "$PEER.$VLAN" up
 # pin the neighbor entry so ARP never holds a datagram back
-ip -n "$NETNS" neigh replace "$TARGET" lladdr "$(cat "/sys/class/net/$IFACE/address")" dev "$PEER.$VLAN" \
-	nud permanent
+ip -n "$NETNS" neigh replace "$TARGET" lladdr "$MAC" dev "$PEER.$VLAN" nud permanent
 
 mark_dmesg
 run_script --context=softirq "$SCRIPT"

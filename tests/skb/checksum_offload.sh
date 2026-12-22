@@ -56,13 +56,16 @@ FL_PEER="lunatikckf1"
 BRIDGE="lunatikckbr"
 VXLAN="lunatikckvx"
 SRC_HOST="10.199.12.1"
+SRC_PEER_MAC="02:00:00:c7:0c:01"
 SRC_ADDR="10.199.12.2"
 DST_HOST="10.199.13.1"
+DST_PEER_MAC="02:00:00:c7:0d:01"
 DST_ADDR="10.199.13.2"
 DST_FLADDR="10.199.13.3"
 DST_HOST6="fd00:1262::1"
 DST_ADDR6="fd00:1262::2"
 FL_HOST="10.199.14.1"
+FL_PEER_MAC="02:00:00:c7:0e:01"
 FL_ADDR="10.199.14.2"
 VX_HOST="10.199.15.1"
 VX_ADDR="10.199.15.2"
@@ -115,16 +118,18 @@ command -v ethtool > /dev/null 2>&1 || skip_all "ethtool unavailable"
 
 mac() { ip netns exec "$1" cat "/sys/class/net/$2/address"; }
 
-# pair <netns> <dev> <peer>: a veth pair, <dev> in <netns> and <peer> here, both up
+# pair <netns> <dev> <peer> <address>: a veth pair, <dev> in <netns> and <peer> here, both up; <peer> has
+# <address> from its creation, since a host process, as udev, may replace a random one
 pair() {
-	ip link add "$3" type veth peer name "$2" netns "$1" 2> /dev/null || return 1
+	ip link add "$3" address "$4" type veth peer name "$2" netns "$1" 2> /dev/null || return 1
 	ip link set "$3" up
 	ip -n "$1" link set "$2" up
 }
 
 ip netns add "$SRC"
 ip netns add "$DST"
-pair "$SRC" "$SRC_IF" "$SRC_PEER" && pair "$DST" "$DST_IF" "$DST_PEER" && pair "$SRC" "$FL_IF" "$FL_PEER" ||
+pair "$SRC" "$SRC_IF" "$SRC_PEER" "$SRC_PEER_MAC" && pair "$DST" "$DST_IF" "$DST_PEER" "$DST_PEER_MAC" &&
+	pair "$SRC" "$FL_IF" "$FL_PEER" "$FL_PEER_MAC" ||
 	skip_all "cannot create a veth pair"
 ethtool -K "$DST_PEER" tx off > /dev/null 2>&1 || skip_all "cannot turn tx checksum offload off on veth"
 
@@ -142,8 +147,7 @@ if [ "$ipv6" = 1 ]; then
 	ip addr add "$DST_HOST6/64" dev "$DST_PEER" nodad
 	ip -n "$DST" addr add "$DST_ADDR6/64" dev "$DST_IF" nodad
 	ip neigh replace "$DST_ADDR6" lladdr "$(mac "$DST" "$DST_IF")" dev "$DST_PEER" nud permanent
-	ip -n "$DST" neigh replace "$DST_HOST6" lladdr "$(cat "/sys/class/net/$DST_PEER/address")" dev "$DST_IF" \
-		nud permanent
+	ip -n "$DST" neigh replace "$DST_HOST6" lladdr "$DST_PEER_MAC" dev "$DST_IF" nud permanent
 fi
 for dev in "$SRC_PEER" "$DST_PEER" "$FL_PEER"; do
 	sysctl -qw "net.ipv4.conf.$dev.forwarding=1"
@@ -151,11 +155,11 @@ done
 
 # pin the neighbor entries so ARP never holds a packet back
 ip neigh replace "$SRC_ADDR" lladdr "$(mac "$SRC" "$SRC_IF")" dev "$SRC_PEER" nud permanent
-ip -n "$SRC" neigh replace "$SRC_HOST" lladdr "$(cat "/sys/class/net/$SRC_PEER/address")" dev "$SRC_IF" nud permanent
+ip -n "$SRC" neigh replace "$SRC_HOST" lladdr "$SRC_PEER_MAC" dev "$SRC_IF" nud permanent
 for addr in "$DST_ADDR" "$DST_FLADDR"; do
 	ip neigh replace "$addr" lladdr "$(mac "$DST" "$DST_IF")" dev "$DST_PEER" nud permanent
 done
-ip -n "$DST" neigh replace "$DST_HOST" lladdr "$(cat "/sys/class/net/$DST_PEER/address")" dev "$DST_IF" nud permanent
+ip -n "$DST" neigh replace "$DST_HOST" lladdr "$DST_PEER_MAC" dev "$DST_IF" nud permanent
 
 declare -A skip
 
@@ -173,8 +177,7 @@ else
 	ip -n "$SRC" route add "$DST_FLADDR/32" via "$FL_HOST" dev "$BRIDGE"
 	ip addr add "$FL_HOST/30" dev "$FL_PEER"
 	ip neigh replace "$FL_ADDR" lladdr "$(mac "$SRC" "$BRIDGE")" dev "$FL_PEER" nud permanent
-	ip -n "$SRC" neigh replace "$FL_HOST" lladdr "$(cat "/sys/class/net/$FL_PEER/address")" dev "$BRIDGE" \
-		nud permanent
+	ip -n "$SRC" neigh replace "$FL_HOST" lladdr "$FL_PEER_MAC" dev "$BRIDGE" nud permanent
 	# keep IPv6's link-up traffic off the poll that aggregates the datagram
 	for dev in "$FL_IF" "$BRIDGE"; do
 		ip netns exec "$SRC" sysctl -qw "net.ipv6.conf.$dev.disable_ipv6=1" 2> /dev/null

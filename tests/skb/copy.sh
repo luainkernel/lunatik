@@ -28,6 +28,7 @@ IFACE="lunatikcopy0"
 PEER="lunatikcopy1"
 NETNS="lunatik_copy"
 TARGET="10.199.2.1"
+MAC="02:00:00:c7:02:01" # given at creation: a host process, as udev, may replace a random address
 SOURCE="10.199.2.2"
 PORT=5565
 SEGMENT=1000   # SEGMENT in copy.lua
@@ -84,7 +85,8 @@ command -v socat > /dev/null 2>&1 || skip_all "socat unavailable"
 command -v ethtool > /dev/null 2>&1 || skip_all "ethtool unavailable"
 
 ip netns add "$NETNS"
-ip link add "$IFACE" type veth peer name "$PEER" netns "$NETNS" 2> /dev/null || skip_all "cannot create a veth pair"
+ip link add "$IFACE" address "$MAC" type veth peer name "$PEER" netns "$NETNS" 2> /dev/null ||
+	skip_all "cannot create a veth pair"
 ip addr add "$TARGET/30" dev "$IFACE"
 ip -n "$NETNS" addr add "$SOURCE/30" dev "$PEER"
 # keep IPv6's link-up traffic off the poll that aggregates the datagram
@@ -96,7 +98,6 @@ ip netns exec "$NETNS" ethtool -K "$PEER" tx-udp-segmentation off 2> /dev/null |
 	skip_all "cannot turn UDP segmentation offload off on veth"
 
 # pin the neighbor entries so ARP never holds a datagram back
-MAC=$(cat "/sys/class/net/$IFACE/address")
 PEER_MAC=$(ip netns exec "$NETNS" cat "/sys/class/net/$PEER/address")
 ip neigh replace "$SOURCE" lladdr "$PEER_MAC" dev "$IFACE" nud permanent
 ip -n "$NETNS" neigh replace "$TARGET" lladdr "$MAC" dev "$PEER" nud permanent
