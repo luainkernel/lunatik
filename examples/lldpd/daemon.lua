@@ -25,6 +25,7 @@ local RCVTIMEO_SEC <const> = 1
 local CHASSIS_MAC <const> = 4
 local PORT_MAC <const> = 3
 local KEY_MAX <const> = 255 -- the longest key an rcu.table takes
+local NEIGHBORS_MAX <const> = 32 -- lldpd's own default
 
 local types = {
 	end_pdu = 0,
@@ -194,6 +195,14 @@ local function drop_neighbor(seen, published, key, nbr)
 	print(string.format("[lldpd] neighbor dropped port=%s name=%s", nbr.port, nbr.name))
 end
 
+local function isfull(seen)
+	local count = 0
+	for _ in pairs(seen) do
+		count = count + 1
+	end
+	return count >= NEIGHBORS_MAX
+end
+
 local function remember_neighbor(seen, published, nbr, now)
 	local key = nbr.chassis .. "@" .. nbr.port
 	if #key > KEY_MAX then
@@ -209,6 +218,9 @@ local function remember_neighbor(seen, published, nbr, now)
 	end
 
 	if not known then
+		if isfull(seen) then
+			return
+		end
 		print(string.format("[lldpd] neighbor appears port=%s name=%s", nbr.port, nbr.name))
 	elseif known.name ~= nbr.name or known.ttl ~= nbr.ttl then
 		print(string.format("[lldpd] neighbor changes port=%s name=%s", nbr.port, nbr.name))
