@@ -8,7 +8,7 @@
 # this one the object luaebpf wrote. The program file declares the minimal
 # scheduler bpf.scx writes, a name and an init callback that returns 0.
 #   - the scheduler compiles, and a run with no device registers it: the link
-#     register pins sits under the script's root, sched_ext reports the scheduler
+#     that holds it sits under the script's root, sched_ext reports the scheduler
 #     enabled, and, with no kernel script beside it, no runtime is registered;
 #     the stop unregisters it, sched_ext reports it disabled again, and the root
 #     is gone
@@ -33,7 +33,7 @@ source "$DIR/common.sh"
 
 LUAEBPF_RUNS="scheduler second"
 SCHED=/sys/kernel/sched_ext
-# the struct_ops map takes the scheduler's name, and the link register pins is named for it
+# the struct_ops map takes the scheduler's name, and so does the link that holds it
 LINK=luaebpfmin-link
 NOLINK="sched_ext needs libbpf 1.2.0" # lualoader_open, luaebpf/loader.c
 trap cleanup EXIT
