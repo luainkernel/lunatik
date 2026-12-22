@@ -35,6 +35,7 @@ IFACE="lunatikcdev0" # IFACE in copy_device.lua
 PEER="lunatikcdev1"
 NETNS="lunatik_cdev"
 TARGET="10.199.3.1"
+MAC="02:00:00:c7:03:01" # given at creation: a host process, as udev, may replace a random address
 SOURCE="10.199.3.2"
 LOCAL="127.0.0.1"
 STEP_MARK=1310 # STEP_MARK in copy_device.lua
@@ -82,13 +83,14 @@ ktap_header
 ktap_plan 4
 
 ip netns add "$NETNS"
-ip link add "$IFACE" type veth peer name "$PEER" netns "$NETNS" 2> /dev/null || skip_all "cannot create a veth pair"
+ip link add "$IFACE" address "$MAC" type veth peer name "$PEER" netns "$NETNS" 2> /dev/null ||
+	skip_all "cannot create a veth pair"
 ip addr add "$TARGET/30" dev "$IFACE"
 ip -n "$NETNS" addr add "$SOURCE/30" dev "$PEER"
 ip link set "$IFACE" up
 ip -n "$NETNS" link set "$PEER" up
 # pin the neighbor entry so ARP never holds the echo request back
-ip -n "$NETNS" neigh replace "$TARGET" lladdr "$(cat "/sys/class/net/$IFACE/address")" dev "$PEER" nud permanent
+ip -n "$NETNS" neigh replace "$TARGET" lladdr "$MAC" dev "$PEER" nud permanent
 
 mark_dmesg
 run_script --context=softirq "$SCRIPT"
