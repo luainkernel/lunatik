@@ -330,7 +330,7 @@ static int luaskb_resize(lua_State *L)
 #define luaskb_iswhole4(skb, iph, off)							\
 	((iph)->ihl >= 5 && ntohs((iph)->tot_len) >= ip_hdrlen(skb) &&			\
 	 skb_network_offset(skb) + ntohs((iph)->tot_len) <= (skb)->len &&		\
-	 luaskb_csumend(off, (iph)->protocol) <= (skb)->len)
+	 (ip_is_fragment(iph) || luaskb_csumend(off, (iph)->protocol) <= (skb)->len))
 #define luaskb_iswhole6(skb, ip6h, off)							\
 	((off) + ntohs((ip6h)->payload_len) <= (skb)->len &&				\
 	 luaskb_csumend(off, (ip6h)->nexthdr) <= (skb)->len)
@@ -388,11 +388,14 @@ static inline void luaskb_setcsum6(struct sk_buff *skb, struct ipv6hdr *ip6h, in
 * - elsewhere it writes the complete checksum, and the stack no longer checks the packet against a
 *   sum the device took on receipt.
 *
+* An IPv4 fragment, the first one included, gets its header checksum alone, however short it is: the
+* TCP or UDP checksum covers the whole datagram.
+*
 * A packet that is neither IPv4 nor IPv6, an IPv6 packet with extension headers, a packet whose IP
 * header gives a length past its end, or on IPv4 shorter than the header or an IHL below 5, and one
-* too short to hold its TCP or UDP checksum field are left unchanged; `resize` does not rewrite that
-* length. The skb is linearized and unshared first, as `data` does; in a tc callback it is neither,
-* and a non-linear one, or one whose head a clone shares, raises.
+* that is not a fragment and is too short to hold its TCP or UDP checksum field are left unchanged;
+* `resize` does not rewrite that length. The skb is linearized and unshared first, as `data` does; in
+* a tc callback it is neither, and a non-linear one, or one whose head a clone shares, raises.
 * @function checksum
 * @raise if the skb is not linear, in a tc callback or after a failed linearization, or if it is not
 * writable, in a tc callback or after a failed unshare
@@ -410,7 +413,8 @@ static int luaskb_checksum(lua_State *L)
 		if (!luaskb_iswhole4(skb, iph, off))
 			return 0;
 		ip_send_check(iph);
-		luaskb_setcsum4(skb, iph, off);
+		if (!ip_is_fragment(iph))
+			luaskb_setcsum4(skb, iph, off);
 	}
 	else if (skb->protocol == htons(ETH_P_IPV6)) {
 		struct ipv6hdr *ip6h = ipv6_hdr(skb);

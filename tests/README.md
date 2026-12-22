@@ -2755,7 +2755,12 @@ pid, what a valid call does, and where it refuses to run.
   which an IPv6 receiver accepts where it drops a 0. A UDP datagram over `::1`
   from an `IPPROTO_RAW` socket, which reaches `LOCAL_OUT` with its transport
   header at the IPv6 header, is summed as the first one is, from past its IPv6
-  header. A build that sums a length past the packet hits `skb_checksum`'s
+  header. A UDP datagram over `127.0.0.1` whose header the hook rewrites as a
+  fragment's, a first one, a later one that reads as TCP's and a last one of 26
+  bytes, gets its IPv4 header checksum and keeps every byte past that header,
+  and so does a TCP segment rewritten as a first fragment, which leaves
+  `CHECKSUM_PARTIAL`, its check field zeroed.
+  A build that sums a length past the packet hits `skb_checksum`'s
   `BUG_ON` and panics the host, and its check has no symbol or message, so the
   packets past their end are sent only once the loaded `luaskb` left the short
   `tot_len` unchanged, a stimulus such a build sums and survives. Skips
