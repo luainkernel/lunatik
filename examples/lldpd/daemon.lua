@@ -6,6 +6,7 @@
 -- Daemon to send LLDP frames on given interface, receive them, and remember neighbors.
 local raw    = require("socket.raw")
 local linux  = require("linux")
+local clock  = require("linux.clock")
 local thread = require("thread")
 local eth    = require("linux.eth").proto
 local socket = require("linux.socket")
@@ -253,7 +254,7 @@ local function serve(sock, published)
 	while (not shouldstop()) do
 		local frame = sock:receive(RX_LEN) -- nil when the timeout ends the wait
 		local nbr = frame and parse_lldp(frame)
-		local now = linux.time()
+		local now = linux.time(clock.BOOTTIME)
 		if nbr and nbr.src ~= src_mac then
 			remember_neighbor(seen, published, nbr, now)
 		end
