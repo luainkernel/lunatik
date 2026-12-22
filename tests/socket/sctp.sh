@@ -20,13 +20,16 @@
 SCRIPT="tests/socket/sctp"
 MODULE="luasocket"
 CASE="socket sctp: a send whose implicit bind finds no free port raises EAGAIN"
+LOADED=0
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
-source "$(dirname "$(readlink -f "$0")")/protocol.sh"
+
+isloaded() { [ -e /sys/module/sctp/initstate ]; } # a built-in module has no initstate
 
 cleanup() {
 	lunatik stop "$SCRIPT" 2> /dev/null
-	protocol_down
+	# the kernel frees a closed SCTP socket, which holds the module, after an RCU grace period
+	[ "$LOADED" -eq 0 ] || awaited rmmod sctp 2> /dev/null
 }
 trap cleanup EXIT
 cleanup
@@ -35,7 +38,9 @@ ktap_header
 ktap_plan 1
 
 cat /sys/module/$MODULE/refcnt > /dev/null 2>&1 || skip_script "$MODULE not loaded"
-protocol_up sctp CONFIG_IP_SCTP SCTP
+lacks CONFIG_IP_SCTP && skip_script "sctp: needs CONFIG_IP_SCTP"
+isloaded || { modprobe sctp 2> /dev/null && isloaded && LOADED=1; }
+grep -q "^SCTP " /proc/net/protocols || skip_script "sctp: this kernel registers no SCTP protocol"
 
 if run_test "$SCRIPT"; then
 	ktap_pass "$CASE"
