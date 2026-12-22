@@ -5,6 +5,7 @@
 
 local lunatik = require("lunatik")
 local device  = require("device")
+local errno   = require("linux.errno")
 
 local driver = {name = "lunatik"}
 
@@ -73,6 +74,10 @@ function driver:write(buf, _, file)
 	if buf:sub(1, 1) == "\0" then -- Lua loads no chunk that opens with a NUL
 		file.result = result(pcall(command, buf))
 		return
+	end
+	if lunatik.lockeddown() then
+		print("lunatik: /dev/lunatik: chunk refused under lockdown")
+		return -errno.EPERM
 	end
 	local chunk, err = load(buf)
 	file.result = chunk and result(pcall(chunk)) or result(false, err)
