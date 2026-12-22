@@ -35,6 +35,7 @@ local expected = {
 	scx_local      = {0, LOCAL, SLICE_INF},
 	scx_global     = {0, GLOBAL, SLICE},
 	scx_local_on   = {0, LOCAL_ON | last, SLICE_INF},
+	scx_null       = KEPT,
 	scx_detach     = {0, GLOBAL, SLICE},
 	scx_after      = KEPT,
 }
