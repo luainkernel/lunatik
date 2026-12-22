@@ -39,5 +39,22 @@ static inline struct file *lunatik_openfile(const char *path, int flags, umode_t
 
 #define lunatik_kernpath(pathname, flags, path)	lunatik_initfs(kern_path((pathname), (flags), (path)))
 
+/* the FILE of include/stdio.h, whose macros hand &errno to the calls below */
+typedef struct {
+	struct file *filp;
+	loff_t pos;
+	int bufpos;
+	int buflen;
+	int err;	/* errno of a failed read, which ferror() reports */
+	int eof;
+	int unget;	/* -1 = empty, 0-255 = pushed-back char */
+	char buf[512];
+} lunatik_file_t;
+
+lunatik_file_t *lunatik_fopen(const char *path, const char *mode, int *err);
+int lunatik_fclose(lunatik_file_t *f, int *err);
+size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, lunatik_file_t *f, int *err);
+int lunatik_fseek(lunatik_file_t *f, loff_t off, int whence, int *err);
+
 #endif
 

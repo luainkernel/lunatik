@@ -7,11 +7,9 @@
 #include <linux/fs.h>
 #include <linux/security.h>
 #include <linux/verification.h>
-#include <linux/version.h>
 #include <linux/sched/task_stack.h>
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-#include <linux/errname.h>
-#endif
+
+#include <string.h>
 
 #include <lua.h>
 #include <lauxlib.h>
@@ -150,15 +148,7 @@ long long lunatik_maxccalls(lua_State *L, unsigned int count)
 
 void lunatik_pusherrname(lua_State *L, int err)
 {
-    err = abs(err);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
-    const char *name = errname(err);
-    lua_pushstring(L, name ? name : "unknown");
-#else
-    char buf[LUAL_BUFFERSIZE];
-    snprintf(buf, sizeof(buf), "%pe", ERR_PTR(-err)); /* %pe keeps the sign, e.g. "-ENOENT" */
-    lua_pushstring(L, buf[1] == 'E' ? buf + 1 : "unknown");
-#endif
+	lua_pushstring(L, strerror(abs(err)));
 }
 EXPORT_SYMBOL(lunatik_pusherrname);
 
