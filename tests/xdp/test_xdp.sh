@@ -21,6 +21,11 @@
 # reaches the kernel; the five that are not an action log "invalid action", which
 # no other case logs, and each case reads back the line its callback printed.
 #
+# The null case's program looks up a map that holds nothing and passes on the NULL it got, untested,
+# with the size of the map's value: the program loads, and the callback finds an empty argument. A
+# build whose kfunc keeps the size hands Lua eight bytes at address 0, so the callback reads the
+# argument's length and none of its bytes.
+#
 # The closing case pings a script whose callback answers, then stops it in the background: a
 # finalizer prints a line and holds the stop, with the runtime closed and still registered, and
 # the ping sent then has lunatik_run return -ENXIO to the kfunc. The program drops a ping only on
@@ -51,6 +56,7 @@ MAC="02:00:00:00:c7:01"
 PREFIX="xdp verdict: "
 INVALID="$MODULE: invalid action"
 RAISED="${PREFIX}raised"
+NULLED="xdp null: a NULL argument reaches the callback empty, whatever its size"
 CLOSING="xdp closing: a call while the script stops returns exactly -1"
 RELOADED="xdp reload: the callback runs after lunatik_run reloads under an attached program"
 
@@ -73,7 +79,7 @@ DIR="$(dirname "$(readlink -f "$0")")"
 source "$DIR/../lib.sh"
 
 ktap_header
-ktap_plan 19
+ktap_plan 20
 
 skip_all()
 {
@@ -86,6 +92,7 @@ skip_all()
 	ktap_skip "xdp zero-key: a zero-sized key is rejected without a crash"
 	ktap_skip "xdp process: a process-context runtime under the key is not dispatched"
 	ktap_skip "xdp percpu: the callback runs on the instance of the receiving CPU"
+	ktap_skip "$NULLED"
 	ktap_skip "$CLOSING"
 	ktap_skip "xdp compiled pass: a compiled program lets the ping through"
 	ktap_skip "xdp compiled drop: a compiled program blocks the ping"
@@ -106,7 +113,7 @@ cleanup()
 {
 	bpftool net detach xdp dev "$IFACE" 2>/dev/null
 	rm -f "${PIN}_pass" "${PIN}_drop" "${PIN}_reattach" "${PIN}_detach" "${PIN}_zerokey" "${PIN}_process" "${PIN}_percpu"
-	rm -f "${PIN}_verdict" "${PIN}_reload" "${PIN}_closing"
+	rm -f "${PIN}_verdict" "${PIN}_reload" "${PIN}_null" "${PIN}_closing"
 	lunatik stop tests/xdp/pass > /dev/null 2>&1
 	lunatik stop tests/xdp/drop > /dev/null 2>&1
 	lunatik stop tests/xdp/reattach > /dev/null 2>&1
@@ -115,6 +122,7 @@ cleanup()
 	lunatik stop tests/xdp/process > /dev/null 2>&1
 	lunatik stop tests/xdp/percpu > /dev/null 2>&1
 	lunatik stop tests/xdp/verdict > /dev/null 2>&1
+	lunatik stop tests/xdp/null > /dev/null 2>&1
 	lunatik stop tests/xdp/closing > /dev/null 2>&1
 	lunatik stop tests/xdp/compiled_pass > /dev/null 2>&1
 	lunatik stop tests/xdp/compiled_drop > /dev/null 2>&1
@@ -433,6 +441,7 @@ ktap_pass "xdp attach: refuses a sleepable runtime"
 zerokey_case
 process_case
 percpu_case
+run_case xdp_null.bpf.o "${PIN}_null" null.lua yes "xdp null" "$NULLED" --context=softirq
 verdict_case
 closing_case
 compiled_case compiled_pass yes "xdp compiled pass: a compiled program lets the ping through"

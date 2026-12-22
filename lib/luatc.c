@@ -137,14 +137,14 @@ static int luatc_handler(lua_State *L, luatc_ctx_t *ctx)
 	return ret;
 }
 
-__bpf_kfunc int bpf_luatc_run(char *key, size_t key__sz, struct __sk_buff *skb, void *arg, size_t arg__sz)
+__bpf_kfunc int bpf_luatc_run(char *key, size_t key__sz, struct __sk_buff *skb, void *arg__nullable, size_t arg__sz)
 {
 	int action = -1;
 
 	luatc_ctx_t ctx = {
 		.skb     = skb,
-		.arg     = arg,
-		.arg__sz = arg__sz,
+		.arg     = arg__nullable,
+		.arg__sz = arg__nullable != NULL ? arg__sz : 0, /* the verifier checks no size beside a NULL */
 	};
 
 	LUAKFUNC_RUN(key, key__sz, luatc_handler, action, &ctx);
@@ -193,7 +193,8 @@ static int luatc_detach(lua_State *L)
 *   This key is used to look up the runtime in Lunatik's internal table of active runtimes.
 * - `key_sz`: Length of the key string (including the null terminator).
 * - `sk_buff`: The TC metadata context (`struct __sk_buff *`).
-* - `arg`: A pointer to arbitrary data passed from eBPF to Lua.
+* - `arg`: A pointer to arbitrary data passed from eBPF to Lua. NULL, whatever `arg_sz`, gives the
+*   callback an empty argument.
 * - `arg_sz`: The size of the `arg` data.
 *
 * In the callback, a packet is never linearized: the verifier keeps the program's packet pointers
