@@ -4,6 +4,8 @@
 is a kernel script that implements a HID driver for the QEMU USB Tablet (0627:0001), whose reports carry an absolute 16-bit position.
 It supports gestures: swiping right locks the mouse, and swiping left unlocks it.
 
+QEMU's USB keyboard and mouse carry the same ids: only a device with `Tablet` in its name gets the gestures, and the others, which the kernel log names, keep their reports as they are.
+
 ## Usage
 
 1. You need to change the display protocol into `VNC` and give the QEMU guest a USB tablet; the following libvirt domain XML can help you disable the PS/2 mouse and add the USB tablet:

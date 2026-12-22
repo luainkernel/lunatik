@@ -17,7 +17,11 @@ local function debug(fmt, ...)
 end
 
 function driver:probe(hdev)
-	hdev.state = {x = 0, count = 0, lock = false}
+	if hdev.name:find("Tablet") then
+		hdev.state = {x = 0, count = 0, lock = false}
+	else -- a decline would leave it with no driver: hid-generic refuses a device this id_table matches
+		debug("gesture: passing on the reports of %s", hdev.name)
+	end
 end
 
 local function forward(x0, x1)
@@ -38,6 +42,9 @@ end
 
 function driver:raw_event(hdev, _, raw)
 	local state = hdev.state
+	if not state then
+		return
+	end
 	local button = raw:getbyte(0)
 
 	local left_down = (button & 1) == 1
