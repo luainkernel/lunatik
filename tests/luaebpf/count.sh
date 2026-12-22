@@ -127,7 +127,7 @@ lunatik stop tests/luaebpf/nowhere > /dev/null 2>&1
 [ "$functions" = "luaebpf_error_2 luaebpf_error_3 " ] ||
 	fail "luaebpf: a program file that stops nowhere names '$functions'"
 [ "$ran" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run of nowhere exited $ran"; }
-[ "$pinned" = "luaebpf_error_2-$LUAEBPF_DEV-link lunatik-runtime " ] || fail "luaebpf: the root of nowhere holds '$pinned'"
+[ "$pinned" = "luaebpf_error_2-$LUAEBPF_DEV-link " ] || fail "luaebpf: the root of nowhere holds '$pinned'"
 [ "$status" -eq 0 ] && [ -z "$out$err" ] ||
 	{ comment "$out$err"; fail "luaebpf: --errors of a program that stops nowhere exited $status"; }
 ktap_pass "luaebpf: a program file that stops nowhere keeps the name luaebpf_errors, pins its link, and reports nothing"
@@ -140,7 +140,7 @@ output=$(lunatik run --dev="$LUAEBPF_DEV" tests/luaebpf/stopper 2>&1)
 status=$?
 pinned=$(ls "$ROOT" 2>/dev/null | tr '\n' ' ')
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run of stopper exited $status"; }
-[ "$pinned" = "luaebpf_errors luaebpf_errors-lines lunatik-runtime stopper-$LUAEBPF_DEV-link " ] || fail "luaebpf: the root of stopper holds '$pinned'"
+[ "$pinned" = "luaebpf_errors luaebpf_errors-lines stopper-$LUAEBPF_DEV-link " ] || fail "luaebpf: the root of stopper holds '$pinned'"
 ktap_pass "luaebpf: lunatik run pins the counts and the lines of the places beside the link"
 
 # what --errors prints after <runs> runs of the program the device carries, on the frame of 14 bytes

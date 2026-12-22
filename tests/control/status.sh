@@ -13,8 +13,13 @@
 # - list exits 0 and names it, and a stop exits 0 and it is gone from list;
 # - the REPL prints a value longer than one read of the CLI whole;
 # - a reply without a status, which /dev/null bound over /dev/lunatik in a mount
-#   namespace of its own stands for, fails -e, -V, load and unload with exit 1,
-#   couldn't read, and nothing on stdout, and the unload removes no module.
+#   namespace of its own stands for, fails -e, -V, load, unload, run, stop and
+#   list with exit 1, couldn't read, and nothing on stdout, and the unload
+#   removes no module: a read that answers nothing is not one that lists nothing;
+# - a read or a write that fails, as those of /dev/net/tun bound there do with
+#   no interface set, fails the same commands with exit 1 and the system's
+#   message alone, with no position of the CLI's, and the unload removes no
+#   module: a read the system refuses is not one that lists nothing either.
 #
 # Usage: sudo bash tests/control/status.sh
 
@@ -23,6 +28,9 @@ MISSING="tests/control/missing"
 LONG=10000
 DEVICE="/dev/lunatik"
 REFUSAL="couldn't read $DEVICE: loaded from another build"
+TUN="/dev/net/tun"
+EBADFD="File descriptor in bad state"
+TUN_LOADED=0
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
@@ -30,6 +38,7 @@ cleanup() {
 	lunatik stop "$SCRIPT" 2>/dev/null
 	lunatik load 2>/dev/null
 	[ -z "$ANOTHER" ] || rm -rf "$ANOTHER"
+	[ "$TUN_LOADED" = 1 ] && modprobe -r tun 2>/dev/null
 }
 trap cleanup EXIT
 cleanup
@@ -37,17 +46,32 @@ cleanup
 ANOTHER=$(mktemp -d)
 cat > "$ANOTHER/lunatik" <<END
 #!/bin/sh
-exec unshare --mount sh -c 'mount --bind /dev/null $DEVICE && exec "\$0" "\$@"' "$(command -v lunatik)" "\$@"
+exec unshare --mount sh -c 'mount --bind \$STANDIN $DEVICE && exec "\$0" "\$@"' "$(command -v lunatik)" "\$@"
 END
 chmod 755 "$ANOTHER/lunatik"
 
-# the CLI against a driver that replies without a status
+# the CLI against $STANDIN bound over the driver: /dev/null, which replies without a status, unless set
 another() {
-	PATH="$ANOTHER:$PATH" cli "$@"
+	STANDIN="${STANDIN:-/dev/null}" PATH="$ANOTHER:$PATH" cli "$@"
+}
+
+# refused <what> <message>: fails unless each command that reaches the driver exits 1 with the message alone on
+# stderr, and the unload among them removes no module
+refused() {
+	local what="$1" message="$2" loaded args m
+	loaded=$(ls /sys/module/lunatik/holders)
+	for args in "-e return" "-V" "load" "unload" "run $SCRIPT" "stop $SCRIPT" "list"; do
+		another $args
+		[ "$status" -eq 1 ] && [ -z "$out" ] && [ "$err" = "lunatik: $message" ] ||
+			fail "lunatik $args against $what exited $status with '$out' on stdout and '$err' on stderr"
+	done
+	for m in $loaded; do
+		[ -d "/sys/module/$m" ] || fail "an unload against $what removed $m"
+	done
 }
 
 ktap_header
-ktap_plan 7
+ktap_plan 8
 
 mark_dmesg
 
@@ -79,16 +103,16 @@ value=$(printf 'string.rep("\\120", %d)\n' "$LONG" | lunatik | tr -cd x)
 [ "${#value}" -eq "$LONG" ] || fail "a value of $LONG bytes reached the REPL as ${#value}"
 ktap_pass "the REPL prints a value longer than one read whole"
 
-loaded=$(ls /sys/module/lunatik/holders)
-for args in "-e return" "-V" "load" "unload"; do
-	another $args
-	[ "$status" -eq 1 ] && [ -z "$out" ] && [ "$err" = "lunatik: $REFUSAL" ] ||
-		fail "lunatik $args against a reply without a status exited $status with '$out' on stdout and '$err' on stderr"
-done
-for m in $loaded; do
-	[ -d "/sys/module/$m" ] || fail "an unload against a reply without a status removed $m"
-done
-ktap_pass "a reply without a status fails -e, -V, load and unload, couldn't read, and the unload removes no module"
+refused "a reply without a status" "$REFUSAL"
+ktap_pass "a reply without a status fails -e, -V, load, unload, run, stop and list, and the unload removes no module"
+
+if [ -c "$TUN" ]; then
+	lsmod | grep -q '^tun ' || TUN_LOADED=1
+	STANDIN=$TUN refused "a read or a write that fails" "$EBADFD"
+	ktap_pass "a read or a write that fails fails the same commands with the system's message alone"
+else
+	ktap_skip "a read or a write that fails fails the same commands ($TUN: the kernel builds no CONFIG_TUN)"
+fi
 
 check_dmesg && ktap_pass "no Lua errors, kernel warnings or oopses"
 

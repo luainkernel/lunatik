@@ -12,9 +12,6 @@ local PINS_PATH <const>    = "/sys/fs/bpf/lunatik/"
 local TESTS_PATH <const>   = "/usr/local/share/lunatik/tests"
 local SCRIPTS_PATH <const> = "/lib/modules/lua/"
 local OBJECTS_PATH <const> = "/usr/local/lib/bpf/luaebpf/"
-local RECORD <const>       = "lunatik-runtime"
-local RUNTIME <const>      = "lunatik.runner"
-local ALONE <const>        = "luaebpf.loader"
 local USAGE <const> = [=[
 usage: lunatik [-h | -V]
        lunatik [-i] [-e <chunk>]
@@ -56,25 +53,30 @@ local function probe()
 	return exists(DEVICE)
 end
 
--- assert adds the position in this script to a message that is the user's
-local function expect(value, err)
-	return value or error(err, 0)
+-- the system's message is the user's, with no position in this script
+local function must(value, err)
+	if value == nil then error(err, 0) end
+	return value
 end
 
 local function open(path, mode)
-	return expect(io.open(path, mode))
+	return must(io.open(path, mode))
+end
+
+local function receive(session)
+	local reply = must(session:read("a"))
+	local status, result = reply:match("^(%a+)\t(.*)$")
+	if status == nil then error("couldn't read " .. DEVICE .. ": loaded from another build", 0) end
+	return status == "true", result
 end
 
 local function dostring(chunk)
 	if chunk == "" then return true, "" end -- an empty write never reaches the driver
 	local session <close> = open(DEVICE, "r+")
 	session:setvbuf("no") -- the driver runs each write as a chunk
-	assert(session:write(chunk))
+	must(session:write(chunk))
 	session:flush()
-	local reply = assert(session:read("a"))
-	local status, result = reply:match("^(%a+)\t(.*)$")
-	if status == nil then error("couldn't read " .. DEVICE .. ": loaded from another build", 0) end
-	return status == "true", result
+	return receive(session)
 end
 
 local function sh(command, module, loaded)
@@ -442,8 +444,12 @@ local function halt(script)
 	return request("return lunatik.runner.stop(%q)", script) == "true"
 end
 
+-- a read alone, which a driver closed to writes still answers; with no driver nothing runs
 local function running()
-	return request("return table.concat(lunatik.runner.list(), '\\n')")
+	if not probe() then return "" end
+	local session <close> = open(DEVICE, "r")
+	local _, scripts = receive(session)
+	return scripts
 end
 
 local function isrunning(script)
@@ -453,55 +459,25 @@ local function isrunning(script)
 	return false
 end
 
+local function ensure_stopped(script)
+	if isrunning(script) then fail(script .. " is already running") end
+end
+
 -- the runner registers a script with ".lua" dropped, and every path here comes from that name
 local function trim(script)
 	return (script:gsub("%.lua$", ""))
 end
 
--- the program `lunatik bpf` compiled for a script, which a run deploys where it exists
-local function objectof(name)
-	return OBJECTS_PATH .. name .. ".bpf.o"
-end
-
--- whether a script has a kernel script, which alone runs in a runtime
-local function hasscript(name)
-	return exists(SCRIPTS_PATH .. name .. ".lua")
-end
-
--- bpffs refuses a dot, so no name climbs out of the pins path, an empty component respells another run's root, and
--- a component named as the record would be the record of the root above it
+-- bpffs refuses a dot, so no name climbs out of the pins path, and an empty component respells another run's root
 local function rootof(script)
-	local components = "/" .. script .. "/"
-	local unrooted = components:find("//", 1, true) or components:find("/" .. RECORD .. "/", 1, true)
-	return script:match("^[^.]+$") and not unrooted and PINS_PATH .. script
-end
-
--- a link, since bpffs creates no regular file, to what the run started, a runtime or the program alone
-local function record(root, scripted)
-	local target = scripted and RUNTIME or ALONE
-	if os.execute("ln -s " .. target .. " " .. quote(root .. "/" .. RECORD)) then return true end
-	return false, "couldn't record the run in " .. root
-end
-
-local function recorded(root)
-	return readall(io.popen("readlink " .. quote(root .. "/" .. RECORD) .. " 2>/dev/null")):match("[^\n]+")
-end
-
--- whether the run of a script started a runtime: the files installed may change under the run, its root does not
-local function hasruntime(name, root)
-	-- no record: a lunatik that writes none pinned the root, runtime or not, so only ALONE keeps the driver out
-	if root and #pins(root) > 0 then return recorded(root) ~= ALONE end
-	return hasscript(name) or not exists(objectof(name))
+	return script:match("^[^.]+$") and not ("/" .. script .. "/"):find("//", 1, true) and PINS_PATH .. script
 end
 
 local function unpin(root)
 	local found = pins(root)
-	local last = root .. "/" .. RECORD
-	-- the record leaves last, as deploy writes it first: a stop that dies here leaves no pins without it
 	for _, pin in ipairs(found) do
-		if pin ~= last then os.remove(pin) end
+		os.remove(pin)
 	end
-	os.remove(last)
 	-- a nested script's root has parents of its own, and one that holds another script's root is not empty
 	while #root > #PINS_PATH and os.remove(root) do
 		root = root:match("^(.*)/")
@@ -523,14 +499,13 @@ end
 
 -- a compiled program's run takes a device, and a context or percpu only where a kernel script takes them
 local function deployable(parsed, script)
-	local scripted = hasscript(script)
+	local scripted = exists(SCRIPTS_PATH .. script .. ".lua")
 	if #parsed.devices == 0 then
 		misuse(script .. " needs --dev")
 	elseif not scripted and (parsed.context or parsed.percpu) then
 		misuse(script .. " has no kernel script to take a context or percpu")
 	end
-	local root = rootof(script) or
-		fail("couldn't pin " .. script .. ": a root takes no dot, no empty component and no " .. RECORD)
+	local root = rootof(script) or fail("couldn't pin " .. script .. ": a root takes no dot and no empty component")
 	return root, scripted
 end
 
@@ -574,8 +549,8 @@ end
 local function linked(found)
 	local programs = {}
 	for _, pin in ipairs(found) do
-		local link = expect(loader().linkinfo(pin))
-		link.id = expect(loader().linkid(pin))
+		local link = must(loader().linkinfo(pin))
+		link.id = must(loader().linkid(pin))
 		link.name = pin:match("/([^/-]+)[^/]*$")
 		table.insert(programs, link)
 	end
@@ -590,7 +565,7 @@ local function neighbor(place, device)
 		hook = hook or link.hook -- the loader takes one link to go beside, which is on one hook's chain
 	end
 	local found
-	for _, program in ipairs(hook and expect(loader().chain(device, hook)) or {}) do
+	for _, program in ipairs(hook and must(loader().chain(device, hook)) or {}) do
 		if ids[program.link] and not (found and place.where == "before") then found = program.link end
 	end
 	return found or error(string.format("couldn't attach %s: %s has no program at %s's tcx ingress or egress",
@@ -600,7 +575,7 @@ end
 -- raises, since its callers undo what they attached before they fail
 local function put(programs, root, devices, place)
 	for _, device in ipairs(devices) do
-		expect(programs:attach(root, device, place.where, place.root and neighbor(place, device)))
+		must(programs:attach(root, device, place.where, place.root and neighbor(place, device)))
 	end
 end
 
@@ -618,15 +593,9 @@ local function deploy(parsed, script, object)
 	local place = placeof(parsed, script)
 	local program, err = loader().open(object)
 	if program == nil then fail(err) end
-	-- a program with no kernel script has no runtime, so its run asks the driver only for one its root may hold
-	if scripted or hasruntime(script, root) then
-		ensure_loaded()
-		-- the runtime would refuse the run anyway, and the root below is the live run's
-		if isrunning(script) then fail(script .. " is already running") end
-	end
+	ensure_stopped(script) -- the root below would be the live run's
+	if scripted then ensure_loaded() end
 	clear(root)
-	-- before load pins the maps: a run that dies there leaves them, and with no record hasruntime asks the driver
-	step(root, nil, record(root, scripted))
 	step(root, nil, program:load(root))
 	if scripted then step(root, nil, start(script, parsed)) end
 	step(root, scripted and script, pcall(put, program, root, parsed.devices, place))
@@ -636,11 +605,9 @@ end
 local function teardown(script)
 	local name = trim(script)
 	local root = rootof(name)
-	-- a run starts no runtime for an object with no kernel script, so its stop asks nothing of the driver
-	local runtime = hasruntime(name, root)
-	if runtime then ensure_loaded() end
+	local listed = isrunning(name)
 	local failure = root and detach(links(root))
-	local halted = runtime and halt(script)
+	local halted = listed and halt(script)
 	local deployed = root and unpin(root)
 	if failure then
 		return failure
@@ -655,12 +622,13 @@ function runners.run(parsed, script, ...)
 	if script == nil then misuse("run takes a script") end
 	if select("#", ...) > 0 then misuse("run takes nothing after the script") end
 	local name = trim(script)
-	local object = objectof(name)
+	local object = OBJECTS_PATH .. name .. ".bpf.o"
 	if exists(object) then
 		return deploy(parsed, name, object)
 	end
 	local unmet = #parsed.devices > 0 and "--dev" or parsed.place and parsed.place.option
 	if unmet then misuse(script .. " has no compiled program for " .. unmet) end
+	ensure_stopped(name)
 	ensure_loaded()
 	local started, err = start(script, parsed)
 	if not started then fail(err) end
@@ -673,8 +641,8 @@ local function adopt(programs, root, device, where, relative)
 		local hook = link.hook or link.type
 		local pin = string.format("%s/%s-%s-link", root, link.name, spell(device))
 		local last = previous[hook]
-		expect(loader().link(link.program, hook, device, pin, last and "after" or where, last or relative))
-		previous[hook] = link.hook and expect(loader().linkid(pin))
+		must(loader().link(link.program, hook, device, pin, last and "after" or where, last or relative))
+		previous[hook] = link.hook and must(loader().linkid(pin))
 	end
 	return true
 end
@@ -759,6 +727,10 @@ end
 function runners.stop(parsed, ...)
 	unmodified("stop", parsed)
 	if select("#", ...) == 0 then misuse("stop takes a script") end
+	-- ensure_loaded writes as halt does, so a driver closed to writes refuses here, before any script is touched
+	for _, script in ipairs({...}) do
+		if isrunning(trim(script)) then ensure_loaded() end
+	end
 	local stopped = true
 	for _, script in ipairs({...}) do
 		local failure = teardown(script)
@@ -773,7 +745,6 @@ end
 function runners.list(parsed, script)
 	unmodified("list", parsed)
 	if script ~= nil then misuse("list takes no script") end
-	ensure_loaded()
 	local scripts = running()
 	if scripts ~= "" then print(scripts) end
 end

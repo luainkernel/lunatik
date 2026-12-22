@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Each open of /dev/lunatik is a session: a chunk written on it is answered on
-# it, with the status before the values, and the answer is read whole.
+# it, with the status before the values, and the answer is read whole. An open
+# that wrote nothing reads the scripts that run.
 #
 # The cases write chunks to the device through descriptors of their own, as the
 # CLI does, and force the order a race would take rather than wait for one:
@@ -12,12 +13,16 @@
 # - two sessions whose requests interleave, each written before either is read,
 #   each read their own reply;
 # - a reply longer than one read of cat arrives whole;
-# - a session that wrote nothing reads nothing;
+# - a session that wrote nothing, on an open for reading alone, reads true and
+#   the running scripts, one a line as a chunk that returns the runner's list
+#   replies them, however short its reads, and then nothing, which is all that
+#   one that wrote reads past its reply;
 # - a chunk that returns replies true and its values, tab-separated; one that
 #   raises, and one that does not load, reply false and the message.
 #
 # Usage: sudo bash tests/control/session.sh
 
+SCRIPT="tests/control/idle"
 DEVICE="/dev/lunatik"
 LONG=200000
 TAB=$'\t'
@@ -26,6 +31,7 @@ source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
 cleanup() {
 	exec 3<&- 4<&- 5<&-
+	lunatik stop "$SCRIPT" 2>/dev/null
 }
 trap cleanup EXIT
 cleanup
@@ -36,7 +42,8 @@ ktap_header
 ktap_plan 5
 
 mark_dmesg
-exec 3<> "$DEVICE" 4<> "$DEVICE" 5<> "$DEVICE"
+run_script "$SCRIPT"
+exec 3<> "$DEVICE" 4<> "$DEVICE" 5< "$DEVICE"
 
 printf 'return "one"' >&3
 printf 'return "two"' >&4
@@ -51,8 +58,16 @@ reply=$(cat <&3)
 [ "${#reply}" -eq $((LONG + 5)) ] || fail "a reply of $((LONG + 5)) bytes arrived as ${#reply}"
 ktap_pass "a reply longer than one read arrives whole"
 
-[ -z "$(cat <&5)" ] || fail "a session that wrote nothing read something"
-ktap_pass "a session that wrote nothing reads nothing"
+printf 'return table.concat(lunatik.runner.list(), "\\n")' >&3
+listed=$(cat <&3)
+rest=$(dd bs=4096 count=1 status=none <&3)
+read=$(dd bs=3 status=none <&5)
+drained=$(dd bs=4096 count=1 status=none <&5)
+[[ "$listed" == "true${TAB}"* ]] && grep -qxF "$SCRIPT" <<< "${listed#*"$TAB"}" ||
+	fail "a chunk returning the runner's list replied '$listed'"
+[ "$read" = "$listed" ] || fail "a session that wrote nothing read '$read', not '$listed'"
+[ -z "$rest" ] && [ -z "$drained" ] || fail "the read after a whole reply read '$rest' and '$drained'"
+ktap_pass "a session that wrote nothing reads true and the running scripts, and then nothing"
 
 printf 'return 1, "a"' >&3
 values=$(cat <&3)

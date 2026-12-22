@@ -9,7 +9,7 @@
 #   - a run on two devices pins a link for each beside one set of maps, both devices carry one
 #     program, and a value written once into the map changes what it decides on both
 #   - a detach of one device takes the program off it and removes its pin, while the other device
-#     keeps the program, which decides by a value written after it, and the record stays in the root
+#     keeps the program, which decides by a value written after it
 #   - an attach puts the program the run loaded, over its maps, on a second device again, though the
 #     object is gone from the disk, and a value written before it decides there, then one written after
 #   - a run on a device with no dot takes one whose name holds a dot by an attach, which pins its
@@ -38,7 +38,7 @@ NOTCX="tcx needs libbpf 1.3.0" # lualoader_open, luaebpf/loader.c
 DOTTED=luaebpf.2
 DOTTEDPEER=luaebpf3
 HELD="keeper-$LUAEBPF_DEV-link"
-RECORDED="luaebpf_errors luaebpf_errors-lines lunatik-runtime"
+ERRORS="luaebpf_errors luaebpf_errors-lines"
 # the pair's addresses, and a neighbor of each no host answers for, so a ping of it broadcasts an ARP request
 declare -A ADDRESS=([$LUAEBPF_DEV]=198.51.100.1/30 [$LUAEBPF_PEER]=198.51.100.5/30)
 declare -A NEIGHBOR=([$LUAEBPF_DEV]=198.51.100.2 [$LUAEBPF_PEER]=198.51.100.6)
@@ -115,7 +115,7 @@ passing=$(shut 0; decides "$LUAEBPF_DEV" "$LUAEBPF_PEER" $PASSED; decides "$LUAE
 dropping=$(shut 1; decides "$LUAEBPF_DEV" "$LUAEBPF_PEER" $DROPPED; decides "$LUAEBPF_PEER" "$LUAEBPF_DEV" $DROPPED)
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run on two devices exited $status"; }
-[ "$pinned" = "decided gate $HELD keeper-$LUAEBPF_PEER-link $RECORDED " ] ||
+[ "$pinned" = "decided gate $HELD keeper-$LUAEBPF_PEER-link $ERRORS " ] ||
 	fail "luaebpf: the root of a run on two devices holds '$pinned'"
 [ -n "$first" ] && [ "$first" = "$second" ] ||
 	fail "luaebpf: $LUAEBPF_DEV carries program '$first' and $LUAEBPF_PEER '$second'"
@@ -130,7 +130,7 @@ left=$(luaebpf_attached "$LUAEBPF_PEER")
 passing=$(shut 0; decides "$LUAEBPF_DEV" "$LUAEBPF_PEER" $PASSED)
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the detach of a device exited $status"; }
-[ "$pinned" = "decided gate $HELD $RECORDED " ] || fail "luaebpf: the detach of a device left the root holding '$pinned'"
+[ "$pinned" = "decided gate $HELD $ERRORS " ] || fail "luaebpf: the detach of a device left the root holding '$pinned'"
 [ -z "$left" ] && [ "$kept" = "$first" ] ||
 	fail "luaebpf: the detach left program '$left' on $LUAEBPF_PEER and '$kept' on $LUAEBPF_DEV"
 [ -z "$passing" ] || { comment "$passing"; fail "luaebpf: the device left to the run does not decide by the map"; }
@@ -146,7 +146,7 @@ passing=$(decides "$LUAEBPF_PEER" "$LUAEBPF_DEV" $PASSED)
 dropping=$(shut 1; decides "$LUAEBPF_PEER" "$LUAEBPF_DEV" $DROPPED)
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the attach of a device exited $status"; }
-[ "$pinned" = "decided gate $HELD keeper-$LUAEBPF_PEER-link $RECORDED " ] ||
+[ "$pinned" = "decided gate $HELD keeper-$LUAEBPF_PEER-link $ERRORS " ] ||
 	fail "luaebpf: the attach of a device left the root holding '$pinned'"
 [ "$added" = "$first" ] || fail "luaebpf: the attach put program '$added' on $LUAEBPF_PEER, not the run's '$first'"
 [ -z "$passing$dropping" ] ||
@@ -167,7 +167,7 @@ kept=$(luaebpf_attached)
 [ "$added" = "$first" ] && [ "$spelled" = "$first" ] ||
 	fail "luaebpf: $DOTTED carries program '$added' and its pin holds '$spelled', not the run's '$first'"
 [ "$gone" -eq 0 ] && [ -z "$detached" ] || { comment "$detached"; fail "luaebpf: the detach of $DOTTED exited $gone"; }
-[ "$pinned" = "decided gate $HELD keeper-$LUAEBPF_PEER-link $RECORDED " ] && [ -z "$left" ] && [ "$kept" = "$first" ] ||
+[ "$pinned" = "decided gate $HELD keeper-$LUAEBPF_PEER-link $ERRORS " ] && [ -z "$left" ] && [ "$kept" = "$first" ] ||
 	fail "luaebpf: the detach of $DOTTED left '$pinned', program '$left' on it and '$kept' on $LUAEBPF_DEV"
 ktap_pass "luaebpf: a device whose name holds a dot is attached and detached by its name"
 
