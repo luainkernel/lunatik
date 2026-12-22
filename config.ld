@@ -61,6 +61,7 @@ file = {
 	'./lib/netlink/rt.lua',
 	'./lib/netlink/rt/addr.lua',
 	'./lib/netlink/rt/link.lua',
+	'./lib/netlink/rt/qdisc.lua',
 	'./lib/netlink/rt/route.lua',
 	'./lib/netlink/rt/rule.lua',
 	'./lib/netlink/session.lua',

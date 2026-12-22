@@ -5,7 +5,7 @@
 
 ---
 -- Base class for the rtnetlink object classes (`route`, `link`, `addr`,
--- `rule`): a `netlink.session` over the `NETLINK_ROUTE` protocol carrying the
+-- `rule`, `qdisc`, `class`): a `netlink.session` over the `NETLINK_ROUTE` protocol carrying the
 -- shared dump loop and the routing-table id split. Each object class provides
 -- its request `header`, its record `decode` and its `GET`/`NEW` (and `DEL`)
 -- message types.
@@ -41,11 +41,12 @@ end
 
 ---
 -- Dumps and decodes every record of the object type.
--- @tparam[opt] table opts list options: `family`, the address family the class's `header` asks for.
+-- @tparam[opt] table opts list options, which the class's `header` asks for: `family`, the address
+--   family, and `ifindex`, the device.
 -- @treturn table list of decoded record tables.
 function object:list(opts)
 	local records = {}
-	for _, msg in ipairs(self:dump(self.GET, self:header(opts and opts.family))) do
+	for _, msg in ipairs(self:dump(self.GET, self:header(opts and opts.family, opts and opts.ifindex))) do
 		if msg.type == self.NEW then
 			insert(records, self:decode(msg.body))
 		end

@@ -16,7 +16,7 @@ Optional tools, without which the suites that need them skip:
 
 - `bpftool`, from `linux-tools-$(uname -r)`: bpf, scx, tc, xdp
 - `clang`: scx, tc, xdp
-- `tc`: tc
+- `tc`: netlink, tc
 - `gcc`, which builds the userspace peers: device, examples, netlink, socket
 - `genl`: netlink
 - `iw` and the `mac80211_hwsim` module: netlink
@@ -1681,6 +1681,16 @@ higher-level `netlink.*` modules built on top of it.
   `del()` removes it; a second add/del round uses a table id that fits the u8
   header field, exercising the header-side id path (no `FRA_TABLE`); it skips
   where the kernel keeps no IPv4 FIB rules.
+- **qdisc**: over dummy devices in a network namespace of the test's own,
+  `rt.qdisc():add()` puts an `htb` at the root with a table of options and a
+  `pfifo` with a string, `change()` changes the `pfifo`'s and `del()` removes
+  both, each read back with `list()`; a second add, another kind at the same
+  parent, a kind the kernel has not, an ifindex no device has, a missing
+  handle, a table for a `pfifo`, a change of an `htb` and a delete that names
+  another handle raise. An `fq_pie`'s options, which the kernel flags as a
+  nested attribute, are listed (skips without `sch_fq_pie`), and `tc` reads the
+  `htb` the script leaves (skips without `tc`). Skips without `sch_htb` or
+  `nsenter`.
 - **list_family**: `list{family = ...}` on `rt.addr`, `rt.route` and `rt.rule`
   lists, given `AF_INET` or `AF_INET6`, at least one record and only records
   of that family, where a dump without a family carries both (skips where `lo`
