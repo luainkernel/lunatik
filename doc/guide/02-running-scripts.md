@@ -154,8 +154,8 @@ it too.
 ## A locked-down kernel
 
 A kernel [locked down](https://man7.org/linux/man-pages/man7/kernel_lockdown.7.html), at `integrity` or
-at `confidentiality`, loads no module it did not verify, and Lunatik no script the kernel did not
-verify. A script is verified when `<script>.lua.p7s`, beside `<script>.lua`, holds
+at `confidentiality`, loads no module it did not verify, and Lunatik runs no Lua from userspace that
+the kernel did not verify. A script is verified when `<script>.lua.p7s`, beside `<script>.lua`, holds
 a detached PKCS#7 signature of its bytes, source or chunk, by a key of the kernel's built-in or
 secondary keyring, where the kernel looks for the key of a module.
 
@@ -168,14 +168,18 @@ SIGN=/lib/modules/$(uname -r)/build/scripts/sign-file
 sudo find /lib/modules/lua -name '*.lua' -exec $SIGN -d sha512 signing_key.pem signing_key.x509 {} \;
 ```
 
-A script the kernel did not verify, run by name or loaded by `require`, `loadfile` or `dofile`, fails to
-load with `cannot verify <path>: <errno name>`, and a line in the kernel log says the same: `ENODATA`
-with no signature, `ENOKEY` with one by a key the kernel does not hold, `EKEYREJECTED` with one of other
-bytes. On a kernel built without `CONFIG_SYSTEM_DATA_VERIFICATION`, which `CONFIG_MODULE_SIG` selects, it
-is `EOPNOTSUPP` for every script.
+What the kernel did not verify is refused, and a line in the kernel log names it:
 
-On a kernel that is not locked down, a script loads with no signature, or with one the kernel does not
-accept.
+* a script, run by name or loaded by `require`, `loadfile` or `dofile`, fails to load with `cannot
+  verify <path>: <errno name>`: `ENODATA` with no signature, `ENOKEY` with one by a key the kernel does
+  not hold, `EKEYREJECTED` with one of other bytes. On a kernel built without
+  `CONFIG_SYSTEM_DATA_VERIFICATION`, which `CONFIG_MODULE_SIG` selects, it is `EOPNOTSUPP` for every
+  script;
+* a line of the REPL and the chunk of `-e`, which come from no file, fail with `lunatik: Operation not
+  permitted`. The other commands work as on any kernel.
+
+`lunatik.lockeddown()` tells a script whether the kernel is locked down. On a kernel that is not, a
+script loads with no signature, or with one the kernel does not accept.
 
 Three limits:
 

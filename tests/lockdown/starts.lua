@@ -14,6 +14,7 @@ require("tests.lockdown.ran")
 
 local CHILD <const> = "tests/lockdown/child"
 
+print("lockdown: locked down: " .. tostring(lunatik.lockeddown()))
 device.new({name = "lunatik_lockdown"})
 
 return function()

@@ -4,11 +4,13 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # What the kernel answers of a script's signature, <script>.lua.p7s, and what a
-# script it did not verify does: on a locked-down kernel it is
+# script or a chunk it did not verify does: on a locked-down kernel it is
 # refused, runs nothing, reports the refusal to its caller and leaves a line in
 # the log; on another it runs. The level is read from
 # /sys/kernel/security/lockdown and never written, since only a reboot lowers it.
 #
+# - a chunk written to /dev/lunatik, by -e and by the REPL, whose write fails
+#   with EPERM where refused;
 # - a script with no signature, with a file that is no signature, with one by a
 #   key the kernel does not hold and with a trusted one of other bytes: ENODATA,
 #   EBADMSG, ENOKEY and EKEYREJECTED;
@@ -37,6 +39,8 @@ STARTS="$SUITE/starts"
 LOADS="$SUITE/loads"
 WRITTEN="unsigned malformed stranger other module chunk replaced fifo"
 RAN="lockdown: ran"
+CHUNK="print('$RAN')"
+REFUSAL="lunatik: /dev/lunatik: chunk refused under lockdown"
 DEVICE="/dev/lunatik_lockdown"
 PROBES="lunatik_lockdown"
 MARKER="~Module signature appended~"
@@ -68,7 +72,7 @@ LEVEL=$(grep -o '\[[a-z]*\]' /sys/kernel/security/lockdown 2>/dev/null)
 islocked() { [ -n "$LEVEL" ] && [ "$LEVEL" != "[none]" ]; }
 
 ktap_header
-ktap_plan 12
+ktap_plan 13
 if islocked && [ ! -e "$ROOT/ran.lua.p7s" ]; then
 	skip_script "lockdown: the installed scripts carry no signature"
 fi
@@ -95,17 +99,18 @@ request() {
 answered() {
 	local ret asked
 	ret=$(grep -oP 'ret=\K-?[0-9]+(?= comm="lunatik")' "$TRACE" | xargs)
-	# what=1 is LOCKDOWN_MODULE_SIGNATURE, the question the loader asks
+	# what=1 is LOCKDOWN_MODULE_SIGNATURE, the question the loader and the driver ask
 	asked=$(grep -cF 'what=1 comm="lunatik"' "$TRACE")
 	[ "$ret" = "$1" ] || echo "verify_pkcs7_signature returned '$ret', not '$1'"
 	[ "$asked" -eq "$2" ] || echo "the lockdown was asked $asked times, not $2"
 }
 
-# refused <message>: prints how the last request differs from one refused with the message, in the log too
+# refused <message> <line>: prints how the last request differs from one refused with the message and the
+# line in the log
 refused() {
 	[ "$status" -eq 1 ] && [ "$err" = "lunatik: $1" ] || echo "not refused (status $status): $err"
 	[ "$runs" -eq 0 ] || echo "a refused request ran"
-	dmesg_reaches "lunatik: $1" 1 || echo "no line in the log: lunatik: $1"
+	dmesg_reaches "$2" 1 || echo "no line in the log: $2"
 }
 
 served() {
@@ -126,7 +131,7 @@ verdict() {
 unverified() {
 	local message="cannot verify $ROOT/$1.lua: $2"
 	request run "$SUITE/$1"
-	if islocked; then refused "$message"; else served; fi
+	if islocked; then refused "$message" "lunatik: $message"; else served; fi
 	lunatik stop "$SUITE/$1" > /dev/null 2>&1
 }
 
@@ -168,7 +173,22 @@ sign() {
 			-inkey "$TMP/key" -in "$1" -out "$1.p7s" 2>/dev/null
 }
 
+# written <lunatik argument>...: has the CLI write one chunk, the one -e names or the line the REPL reads, and
+# prints what went wrong
+written() {
+	request "$@"
+	if islocked; then
+		refused "Operation not permitted" "$REFUSAL"
+	else
+		served
+		! isprobed || answered "" 1
+	fi
+}
+
 mark_dmesg
+
+verdict "a chunk written to /dev/lunatik runs only where the kernel is not locked down" \
+	"$(written -e "$CHUNK"; written <<< "$CHUNK")"
 
 for name in unsigned malformed stranger other; do cp "$ROOT/ran.lua" "$ROOT/$name.lua"; done
 echo "no signature" > "$ROOT/malformed.lua.p7s"
@@ -235,9 +255,11 @@ verdict "the bytes a load verified are the bytes it runs, read once" "$(served)"
 
 before=$(ran)
 err=$(lunatik spawn "$STARTS" 2>&1)
+level=$(islocked && echo true || echo false)
 why=$([ -z "$err" ] || echo "$err"
-	[ $(($(ran) - before)) -eq 1 ] || echo "the module did not run")
-verdict "a script and the module it requires run" "$why"
+	[ $(($(ran) - before)) -eq 1 ] || echo "the module did not run"
+	dmesg_reaches "lockdown: locked down: $level" 1 || echo "lunatik.lockeddown() did not answer $level")
+verdict "a script and the module it requires run, and lunatik.lockeddown() answers the kernel's level" "$why"
 
 why=$(awaited dmesg_reaches "lockdown: child ran" 1 || echo "the thread did not run"
 	[ -c "$DEVICE" ] || echo "no $DEVICE")

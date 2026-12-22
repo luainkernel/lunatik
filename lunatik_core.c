@@ -5,8 +5,9 @@
 
 /***
 * Manages Lunatik runtimes — isolated Lua states running in the kernel.
-* In a softirq or hardirq runtime the module holds only `cpu` and `_ENV`: `runtime` and `percpu`
-* exist in a process runtime alone, and the `io` library is not opened there and `require` refuses it.
+* In a softirq or hardirq runtime the module holds only `cpu` and `_ENV`: `runtime`, `percpu` and
+* `lockeddown` exist in a process runtime alone, and the `io` library is not opened there and
+* `require` refuses it.
 * @module lunatik
 * @pragma nostrip
 */
@@ -14,6 +15,7 @@
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 #include <linux/module.h>
 #include <linux/mm.h>
+#include <linux/security.h>
 
 #include <lua.h>
 #include <lauxlib.h>
@@ -235,10 +237,26 @@ static int lunatik_cpu(lua_State *L)
 	return 1;
 }
 
+/***
+* Tells whether the kernel is locked down, at either level, and so loads no script it did not verify:
+* one with no signature it accepts beside it, `<path>.p7s`, fails to load with
+* `cannot verify <path>: <errno name>`. A script that takes Lua from userspace asks before it loads
+* any, since `load` verifies nothing.
+* @function lockeddown
+* @treturn boolean `true` on a locked-down kernel
+* @within lunatik
+*/
+static int lunatik_lockeddown(lua_State *L)
+{
+	lua_pushboolean(L, lunatik_islockeddown());
+	return 1;
+}
+
 static const luaL_Reg lunatik_lib[] = {
 	{"runtime", lunatik_lruntime},
 	{"percpu", lunatik_percpu},
 	{"cpu", lunatik_cpu},
+	{"lockeddown", lunatik_lockeddown},
 	{NULL, NULL}
 };
 

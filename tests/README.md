@@ -1164,7 +1164,9 @@ Tests for Lunatik's installed modules among the host's.
 - **run**: what the kernel answers of a script's signature, `<script>.lua.p7s`,
   and what Lua it did not verify does. The level is read from
   `/sys/kernel/security/lockdown` and never written, since only a reboot lowers
-  it. On a locked-down kernel a script with no signature, with a file that is none, with one
+  it. On a locked-down kernel a chunk written to `/dev/lunatik`, by `-e` and by
+  the REPL, fails its write
+  with `EPERM`, a script with no signature, with a file that is none, with one
   by a key the kernel does not hold and with a trusted one of other bytes fails
   to load with `ENODATA`, `EBADMSG`, `ENOKEY` and `EKEYREJECTED`, so do the
   `require`, `loadfile` and `dofile` of an unsigned script, an unsigned chunk
