@@ -19,7 +19,11 @@ local USAGE <const> = [=[
 usage: lunatik [-h | -V]
        lunatik [-i] [-e <chunk>]
        lunatik load | unload | reload | status
-       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>] <script>
+       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>]...
+                   [--first | --before=<script> | --after=<script>] <script>
+       lunatik attach --dev=<ifname> [--dev=<ifname>]...
+                      [--first | --before=<script> | --after=<script>] <script>
+       lunatik detach --dev=<ifname> [--dev=<ifname>]... <script>
        lunatik spawn <script>
        lunatik stop <script>...
        lunatik list
@@ -52,10 +56,13 @@ local function probe()
 	return exists(DEVICE)
 end
 
+-- assert adds the position in this script to a message that is the user's
+local function expect(value, err)
+	return value or error(err, 0)
+end
+
 local function open(path, mode)
-	local file, err = io.open(path, mode)
-	if file == nil then error(err, 0) end -- the message is the user's, with no position in this script
-	return file
+	return expect(io.open(path, mode))
 end
 
 local function dostring(chunk)
@@ -131,14 +138,24 @@ local function pins(root)
 	return found
 end
 
--- removing a link's pin alone leaves its detach to a work item, after the command has returned
-local function detach(root)
+-- the module links libbpf, which only a script with a compiled program needs
+local function loader()
+	return require("luaebpf.loader")
+end
+
+local function links(root)
+	local found = {}
 	for _, pin in ipairs(pins(root)) do
-		if pin:match("%-link$") then
-			local loader = require("luaebpf.loader")
-			local detached, err = loader.detach(pin)
-			if not detached then return err end
-		end
+		if pin:match("%-link$") then table.insert(found, pin) end
+	end
+	return found
+end
+
+-- removing a link's pin alone leaves its detach to a work item, after the command has returned
+local function detach(found)
+	for _, pin in ipairs(found) do
+		local detached, err = loader().detach(pin)
+		if not detached then return err end
 	end
 end
 
@@ -146,7 +163,7 @@ end
 local function unload_programs()
 	local failure
 	for root in readall(io.popen("find " .. quote(PINS_PATH) .. " -type d 2>/dev/null")):gmatch("[^\n]+") do
-		failure = detach(root) or failure
+		failure = detach(links(root)) or failure
 	end
 	os.execute("rm -rf " .. quote(PINS_PATH) .. " 2>/dev/null")
 	if failure then error(failure, 0) end
@@ -355,6 +372,21 @@ local function set_context(parsed, word)
 	parsed.context = word
 end
 
+-- the links of a device pin under its name, so a second naming would take the pins of the first
+local function add_device(parsed, device)
+	for _, named in ipairs(parsed.devices) do
+		if named == device then misuse("--dev names " .. device .. " twice") end
+	end
+	table.insert(parsed.devices, device)
+end
+
+local function placing(name, where, hasother)
+	return option(name, nil, hasother, function(parsed, other)
+		if parsed.place then misuse(parsed.verb .. " takes one place: --first, --before or --after") end
+		parsed.place = {option = "--" .. name, where = where, other = other}
+	end)
+end
+
 local general = accepting(
 	option("help", "h", false, print_usage),
 	option("version", "V", false, print_version),
@@ -363,11 +395,15 @@ local general = accepting(
 local modifying = accepting("--",
 	option("context", "c", true, set_context),
 	option("percpu", "p"))
--- run takes what modifying does, and the device its compiled program attaches to
-local deploying = setmetatable(accepting(option("dev", nil, true)), {__index = modifying})
+-- detach takes what modifying does, and the devices of a compiled program; run and attach, a place on each too
+local detaching = setmetatable(accepting(option("dev", nil, true, add_device)), {__index = modifying})
+local deploying = setmetatable(accepting(
+	placing("first", "before", false), -- before no program is before them all
+	placing("before", "before", true),
+	placing("after", "after", true)), {__index = detaching})
 local compiling = accepting("--", option("output", "o", true), option("btf", nil, true), option("scripts", nil, true),
 	option("errors"))
-local takes = {run = deploying, bpf = compiling}
+local takes = {run = deploying, attach = deploying, detach = detaching, bpf = compiling}
 
 local function parse(i, accepted, parsed)
 	while arg[i] ~= nil and arg[i]:sub(1, 1) == "-" do
@@ -474,7 +510,7 @@ local function unpin(root)
 end
 
 local function undo(root, script, message)
-	detach(root)
+	detach(links(root))
 	if script then halt(script) end
 	unpin(root)
 	fail(message)
@@ -488,7 +524,7 @@ end
 -- a compiled program's run takes a device, and a context or percpu only where a kernel script takes them
 local function deployable(parsed, script)
 	local scripted = hasscript(script)
-	if parsed.dev == nil then
+	if #parsed.devices == 0 then
 		misuse(script .. " needs --dev")
 	elseif not scripted and (parsed.context or parsed.percpu) then
 		misuse(script .. " has no kernel script to take a context or percpu")
@@ -498,9 +534,79 @@ local function deployable(parsed, script)
 	return root, scripted
 end
 
+local function rootpinned(script)
+	local root = rootof(trim(script))
+	if not root or #pins(root) == 0 then fail(script .. " has no compiled program running") end
+	return root
+end
+
+local function placeof(parsed, script)
+	local place = parsed.place or {}
+	place.script = script
+	if place.other then
+		if trim(place.other) == script then
+			misuse(parsed.verb .. " cannot place " .. script .. " before or after itself")
+		end
+		place.root = rootpinned(place.other)
+	end
+	return place
+end
+
+-- bpffs refuses a dot, and no device's name holds a %
+local function spell(device)
+	return (device:gsub("%.", "%%"))
+end
+
+-- a program's name holds no hyphen, so the first one of a pin ends it and the device follows
+local function linksby(root)
+	local held = {}
+	for _, pin in ipairs(links(root)) do
+		local device = pin:match("/[^/-]+%-([^/]+)%-link$")
+		if device then
+			held[device] = held[device] or {}
+			table.insert(held[device], pin)
+		end
+	end
+	return held
+end
+
+-- the pins list by name, and the links' ids rise in the order the file declares the programs
+local function linked(found)
+	local programs = {}
+	for _, pin in ipairs(found) do
+		local link = expect(loader().linkinfo(pin))
+		link.id = expect(loader().linkid(pin))
+		link.name = pin:match("/([^/-]+)[^/]*$")
+		table.insert(programs, link)
+	end
+	table.sort(programs, function(one, other) return one.id < other.id end)
+	return programs
+end
+
+local function neighbor(place, device)
+	local ids, hook = {}, nil
+	for _, link in ipairs(linked(linksby(place.root)[spell(device)] or {})) do
+		ids[link.id] = true
+		hook = hook or link.hook -- the loader takes one link to go beside, which is on one hook's chain
+	end
+	local found
+	for _, program in ipairs(hook and expect(loader().chain(device, hook)) or {}) do
+		if ids[program.link] and not (found and place.where == "before") then found = program.link end
+	end
+	return found or error(string.format("couldn't attach %s: %s has no program at %s's tcx ingress or egress",
+		place.script, place.other, device), 0)
+end
+
+-- raises, since its callers undo what they attached before they fail
+local function put(programs, root, devices, place)
+	for _, device in ipairs(devices) do
+		expect(programs:attach(root, device, place.where, place.root and neighbor(place, device)))
+	end
+end
+
 -- a load adopts the maps a previous run left pinned, and its links still hold the device
 local function clear(root)
-	local stale = detach(root)
+	local stale = detach(links(root))
 	unpin(root)
 	if stale then fail(stale) end
 	os.execute("mkdir -p " .. quote(root))
@@ -509,7 +615,8 @@ end
 -- the maps are pinned before the runtime starts, since its script opens them, and the programs attach after it
 local function deploy(parsed, script, object)
 	local root, scripted = deployable(parsed, script)
-	local program, err = require("luaebpf.loader").open(object)
+	local place = placeof(parsed, script)
+	local program, err = loader().open(object)
 	if program == nil then fail(err) end
 	-- a program with no kernel script has no runtime, so its run asks the driver only for one its root may hold
 	if scripted or hasruntime(script, root) then
@@ -522,7 +629,7 @@ local function deploy(parsed, script, object)
 	step(root, nil, record(root, scripted))
 	step(root, nil, program:load(root))
 	if scripted then step(root, nil, start(script, parsed)) end
-	step(root, scripted and script, program:attach(root, parsed.dev))
+	step(root, scripted and script, pcall(put, program, root, parsed.devices, place))
 end
 
 -- the links detach first and the maps go last, the reverse of deploy
@@ -532,7 +639,7 @@ local function teardown(script)
 	-- a run starts no runtime for an object with no kernel script, so its stop asks nothing of the driver
 	local runtime = hasruntime(name, root)
 	if runtime then ensure_loaded() end
-	local failure = root and detach(root)
+	local failure = root and detach(links(root))
 	local halted = runtime and halt(script)
 	local deployed = root and unpin(root)
 	if failure then
@@ -552,10 +659,94 @@ function runners.run(parsed, script, ...)
 	if exists(object) then
 		return deploy(parsed, name, object)
 	end
-	if parsed.dev then misuse(script .. " has no compiled program for --dev") end
+	local unmet = #parsed.devices > 0 and "--dev" or parsed.place and parsed.place.option
+	if unmet then misuse(script .. " has no compiled program for " .. unmet) end
 	ensure_loaded()
 	local started, err = start(script, parsed)
 	if not started then fail(err) end
+end
+
+-- each goes after the one before it: programs each put first would run in the reverse of their file's order
+local function adopt(programs, root, device, where, relative)
+	local previous = {}
+	for _, link in ipairs(programs) do
+		local hook = link.hook or link.type
+		local pin = string.format("%s/%s-%s-link", root, link.name, spell(device))
+		local last = previous[hook]
+		expect(loader().link(link.program, hook, device, pin, last and "after" or where, last or relative))
+		previous[hook] = link.hook and expect(loader().linkid(pin))
+	end
+	return true
+end
+
+-- an attach cut short leaves its device with fewer links than the run loaded programs
+local function loaded(held)
+	local fullest = {}
+	for _, found in pairs(held) do
+		if #found > #fullest then fullest = found end
+	end
+	local programs = linked(fullest)
+	programs.attach = adopt
+	return programs
+end
+
+local function release(found)
+	local failure = detach(found)
+	for _, pin in ipairs(found) do
+		os.remove(pin)
+	end
+	return failure
+end
+
+local function changing(parsed, script, ...)
+	if script == nil then misuse(parsed.verb .. " takes a script") end
+	unmodified(parsed.verb, parsed)
+	if select("#", ...) > 0 then misuse(parsed.verb .. " takes nothing after the script") end
+	if #parsed.devices == 0 then misuse(parsed.verb .. " needs --dev") end
+end
+
+local function standing(script)
+	local root = rootof(trim(script))
+	local held = root and linksby(root) or {}
+	if next(held) == nil then fail(script .. " is not running on any device") end
+	return root, held
+end
+
+function runners.attach(parsed, script, ...)
+	changing(parsed, script, ...)
+	local place = placeof(parsed, trim(script))
+	local root, held = standing(script)
+	for _, device in ipairs(parsed.devices) do
+		if held[spell(device)] then fail(script .. " is already running on " .. device) end
+	end
+	local programs = loaded(held)
+	local attached, err = pcall(put, programs, root, parsed.devices, place)
+	if not attached then
+		local made = linksby(root)
+		for _, device in ipairs(parsed.devices) do
+			release(made[spell(device)] or {})
+		end
+		fail(err)
+	end
+end
+
+function runners.detach(parsed, script, ...)
+	changing(parsed, script, ...)
+	local _, held = standing(script)
+	local leaving = {}
+	for _, device in ipairs(parsed.devices) do
+		local spelled = spell(device)
+		table.insert(leaving, held[spelled] or fail(script .. " is not running on " .. device))
+		held[spelled] = nil
+	end
+	if next(held) == nil then
+		fail("detach would leave " .. script .. " on no device; lunatik stop takes it down")
+	end
+	local failure
+	for _, found in ipairs(leaving) do
+		failure = release(found) or failure
+	end
+	if failure then fail(failure) end
 end
 
 function runners.spawn(parsed, script, ...)
@@ -598,9 +789,7 @@ local function errors(luaebpf, parsed, script, ...)
 	if compiles(parsed) then misuse("bpf --errors takes no -o, --btf or --scripts") end
 	if script == nil then misuse("bpf --errors takes a script") end
 	if select("#", ...) > 0 then misuse("bpf --errors takes nothing after the script") end
-	local root = rootof(trim(script))
-	if not root or #pins(root) == 0 then fail(script .. " has no compiled program running") end
-	local places, err = luaebpf.errors(root)
+	local places, err = luaebpf.errors(rootpinned(script))
 	if places == nil then fail(err) end
 	for _, place in ipairs(places) do
 		if place.count > 0 then
@@ -625,7 +814,7 @@ function runners.bpf(parsed, program, ...)
 end
 
 local function main()
-	local parsed = {}
+	local parsed = {devices = {}}
 	local i = parse(1, general, parsed)
 	local verb = arg[i]
 	if verb ~= nil and (parsed.eval ~= nil or parsed.interactive) then
@@ -652,6 +841,7 @@ local function main()
 	if handler == nil then
 		misuse("unknown command " .. verb)
 	end
+	parsed.verb = verb
 	i = parse(i + 1, takes[verb] or modifying, parsed)
 	handler(parsed, table.unpack(arg, i))
 end

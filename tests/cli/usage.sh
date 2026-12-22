@@ -15,9 +15,13 @@
 #   without its program file or with a word after it, -c given to bpf, -o
 #   without an object, -o given to run, --btf without a file, --btf given to
 #   run, --scripts without a directory, --scripts given to run, --dev without a
-#   device, --dev given to stop, and --dev given to run for a script with no
-#   compiled program each exit 2 with a line naming it and the usage on stderr,
-#   and nothing on stdout;
+#   device, --dev given to stop, --dev given to run for a script with no
+#   compiled program, a device named twice, attach or detach without a script,
+#   with a word after it, without --dev or with a context or percpu, --before or
+#   --after without a script, a value given to --first, a place given to detach
+#   or stop, or to run for a script with no compiled program, two places given to
+#   run or attach, and a script an attach places beside itself each exit 2 with a
+#   line naming it and the usage on stderr, and nothing on stdout;
 # - -V and --version print the loaded version, "Lunatik <major>.<minor>", exit 0,
 #   and with the modules unloaded -V exits 1, not loaded; the modules are loaded
 #   again after it;
@@ -94,6 +98,28 @@ misused "unknown option --scripts" run --scripts=x tests/cli/idle
 misused "--dev takes a value" run --dev
 misused "unknown option --dev" stop --dev=x tests/cli/idle
 misused "tests/cli/idle has no compiled program for --dev" run --dev=x tests/cli/idle
+misused "--dev names x twice" run --dev=x --dev=y --dev=x tests/cli/idle
+for verb in attach detach; do
+	misused "$verb takes a script" "$verb" --dev=x
+	misused "$verb takes nothing after the script" "$verb" --dev=x tests/cli/idle tests/cli/other
+	misused "$verb needs --dev" "$verb" tests/cli/idle
+	misused "$verb takes no context and no percpu" "$verb" -c softirq --dev=x tests/cli/idle
+	misused "$verb takes no context and no percpu" "$verb" -p --dev=x tests/cli/idle
+	misused "--dev names x twice" "$verb" --dev=x --dev=x tests/cli/idle
+done
+misused "--first takes no value" run --first=x tests/cli/idle
+misused "--before takes a value" run --before
+misused "--after takes a value" run --after
+for place in --first --before=tests/cli/other --after=tests/cli/other; do
+	misused "tests/cli/idle has no compiled program for ${place%%=*}" run "$place" tests/cli/idle
+	misused "unknown option ${place%%=*}" detach "$place" --dev=x tests/cli/idle
+	misused "unknown option ${place%%=*}" stop "$place" tests/cli/idle
+	for verb in run attach; do
+		misused "$verb takes one place: --first, --before or --after" "$verb" --first "$place" tests/cli/idle
+	done
+done
+misused "run takes one place: --first, --before or --after" run --before=a --after=b tests/cli/idle
+misused "attach cannot place tests/cli/idle before or after itself" attach --dev=x --after=tests/cli/idle tests/cli/idle
 ktap_pass "what the CLI cannot read exits 2 with a line naming it and the usage on stderr"
 
 version=$(lunatik -e "return _LUNATIK_VERSION")

@@ -36,14 +36,14 @@ pinned=$(ls "$LUAEBPF_ROOT/loader" 2>/dev/null | tr '\n' ' ')
 recorded=$(readlink "$LUAEBPF_ROOT/loader/lunatik-runtime")
 listed=$(lunatik list)
 opened=$(dmesg_since | grep -c "luaebpf loader test pass")
-linked=$(bpftool -j link show pinned "$LUAEBPF_ROOT/loader/loader-link" 2>/dev/null | grep -oP '"prog_id":\K[0-9]+')
+linked=$(bpftool -j link show pinned "$LUAEBPF_ROOT/loader/loader-$LUAEBPF_DEV-link" 2>/dev/null | grep -oP '"prog_id":\K[0-9]+')
 attached=$(luaebpf_attached)
 complaint=$(lunatik bpf --errors tests/luaebpf/loader 2>&1 > /dev/null)
 counted=$?
 lunatik stop tests/luaebpf/loader > /dev/null 2>&1
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run exited $status"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] || fail "luaebpf: the script's root holds '$pinned'"
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] || fail "luaebpf: the script's root holds '$pinned'"
 [ "$recorded" = lunatik.runner ] || fail "luaebpf: the root of a script with a kernel script records '$recorded'"
 grep -qxF tests/luaebpf/loader <<< "$listed" || fail "luaebpf: lunatik list says '$listed'"
 [ "$opened" -eq 1 ] || fail "luaebpf: the kernel script did not open the map by its pin path"
@@ -66,7 +66,7 @@ left=$(ls -d "$LUAEBPF_ROOT/alone" 2>/dev/null)
 detached=$(luaebpf_attached)
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run of alone exited $status"; }
-[ "$pinned" = "alone-link lunatik-runtime " ] ||
+[ "$pinned" = "alone-$LUAEBPF_DEV-link lunatik-runtime " ] ||
 	fail "luaebpf: the root of a program with no kernel script holds '$pinned'"
 [ "$recorded" = luaebpf.loader ] || fail "luaebpf: the root of a program with no kernel script records '$recorded'"
 [ -n "$attached" ] || fail "luaebpf: $LUAEBPF_DEV carries no program"

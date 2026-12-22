@@ -6,7 +6,11 @@
 usage: lunatik [-h | -V]
        lunatik [-i] [-e <chunk>]
        lunatik load | unload | reload | status
-       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>] <script>
+       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>]...
+                   [--first | --before=<script> | --after=<script>] <script>
+       lunatik attach --dev=<ifname> [--dev=<ifname>]...
+                      [--first | --before=<script> | --after=<script>] <script>
+       lunatik detach --dev=<ifname> [--dev=<ifname>]... <script>
        lunatik spawn <script>
        lunatik stop <script>...
        lunatik list
@@ -23,8 +27,11 @@ usage: lunatik [-h | -V]
 * `-i`, `--interactive`: enter the REPL after `-e`
 * `-c <context>`, `--context=<context>`: the context `run` creates the runtime in
 * `-p`, `--percpu`: `run` creates one runtime per CPU id
-* `--dev=<ifname>`: the device `run` attaches the script's compiled program to (see
-  [Compiled programs](#compiled-programs))
+* `--dev=<ifname>`: a device `run` or `attach` attaches the script's compiled program to, or `detach`
+  takes it off, given once for each device (see [Compiled programs](#compiled-programs))
+* `--first`, `--before=<script>`, `--after=<script>`: the place `run` or `attach` gives the script's TC
+  programs on each device, one of the three at most, last without one (see
+  [The place of a program](#the-place-of-a-program))
 * `-o <object>`, `--output=<object>`: the object `bpf` writes
 * `--btf=<file>`: the kernel BTF `bpf` reads the types of, `/sys/kernel/btf/vmlinux` by default
   (see [Program files](#program-files))
@@ -51,7 +58,12 @@ usage: lunatik [-h | -V]
   nothing pinned under its root (see
   [When a program cannot be compiled or computed](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed))
 * `list`: show which runtime environments are currently running, one script a line, in order of name
-* `run [-c softirq | hardirq] [-p] [--dev=<ifname>] <script>`: create a new runtime environment to run the script `/lib/modules/lua/<script>.lua`; pass `--context=softirq` for hooks that fire in softirq context (netfilter, XDP), or `--context=hardirq` for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass `--percpu` to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with `lunatik.cpu()`; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see [Per-CPU scripts](03-percpu.md). Where `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, `run` also loads and attaches that program: see [Compiled programs](#compiled-programs)
+* `run [-c softirq | hardirq] [-p] [--dev=<ifname>]... [--first | --before=<script> | --after=<script>] <script>`: create a new runtime environment to run the script `/lib/modules/lua/<script>.lua`; pass `--context=softirq` for hooks that fire in softirq context (netfilter, XDP), or `--context=hardirq` for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass `--percpu` to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with `lunatik.cpu()`; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see [Per-CPU scripts](03-percpu.md). Where `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, `run` also loads and attaches that program: see [Compiled programs](#compiled-programs)
+* `attach --dev=<ifname> [--dev=<ifname>]... [--first | --before=<script> | --after=<script>] <script>`:
+  attach the compiled program of a running script to more devices (see
+  [The devices of a run](#the-devices-of-a-run))
+* `detach --dev=<ifname> [--dev=<ifname>]... <script>`: take the compiled program of a running script off
+  the devices named, leaving the others (see [The devices of a run](#the-devices-of-a-run))
 * `spawn <script>`: create a new runtime environment for the script `/lib/modules/lua/<script>.lua`,
   always in process context, and run the function it returns in a kernel thread; it takes no
   context and no percpu, and the function follows the rules of *Kernel threads* below
@@ -218,7 +230,7 @@ CLI's Lua would, so a Lua or C module the host installs never stands in for a ke
 ## Compiled programs
 
 When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled from
-`<script>.bpf.lua`, `lunatik run --dev=<ifname> <script>`:
+`<script>.bpf.lua`, `lunatik run --dev=<ifname> [--dev=<ifname>]... <script>`:
 
 1. takes down what a previous run of the script left under `/sys/fs/bpf/lunatik/<script>/`, then
    records in that root as `lunatik-runtime`, a symbolic link, since bpffs creates no regular file,
@@ -229,11 +241,11 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
    `luaebpf_errors-lines`, the lines of their places;
 3. starts the runtime for `<script>.lua`, when there is one, whose script opens those maps by that
    path;
-4. attaches every program the object declares to `<ifname>`, an XDP program to the device and a TC
-   one to its tcx ingress or egress, and pins each link at
-   `/sys/fs/bpf/lunatik/<script>/<program>-link`, which keeps the program attached once the command
-   has exited. bpffs refuses a dot in a name, so the suffix takes a hyphen, which no map name
-   carries.
+4. attaches every program the object declares to each device named, an XDP program to the device and
+   a TC one to its tcx ingress or egress, and pins each link at
+   `/sys/fs/bpf/lunatik/<script>/<program>-<device>-link`, which keeps the program attached once
+   the command has exited. bpffs refuses a dot in a name, so the pin spells each dot of the
+   device's name `%`, and the suffix takes a hyphen, which no map name carries.
 
 ```
   sudo lunatik run --dev=eth0 filter
@@ -254,7 +266,7 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
              |
              | 5. attach each program to eth0, an XDP program to the
              |    device, a TC one to its tcx ingress or egress, and pin
-             |    its link at /sys/fs/bpf/lunatik/filter/<program>-link
+             |    its link at /sys/fs/bpf/lunatik/filter/<program>-eth0-link
              v
   the command exits; the pinned link keeps the program on eth0
 
@@ -306,6 +318,61 @@ sudo lunatik bpf -o /usr/local/lib/bpf/luaebpf/filter.bpf.o filter.bpf.lua
 sudo lunatik run --dev=eth0 filter
 sudo lunatik stop filter
 ```
+
+### The devices of a run
+
+`--dev` is given once for each device, and naming one twice exits 2 with the usage. The run loads the
+object once, so every device runs the same programs over one set of maps, and a value written into a
+map is seen on all of them. A failure on any device undoes the whole run.
+
+`lunatik attach` and `lunatik detach` change the devices of a running script and leave its runtime, its
+maps and its other devices alone; neither takes a `--context` or a `--percpu`:
+
+```Shell
+sudo lunatik run --dev=eth0 --dev=eth1 filter
+sudo lunatik attach --dev=eth2 filter
+sudo lunatik detach --dev=eth0 filter
+```
+
+`attach` attaches the programs the run loaded, not the object as it is now on disk. A device the run
+holds already is refused with `<script> is already running on <ifname>`, and a failure takes back the
+links that command made and leaves the others. `detach` finds a device by the name its link was pinned
+under, so it also takes off one that has left the host, which the run holds until then. A device the
+run does not hold is refused with `<script> is not running on <ifname>`, and so is a detach of every
+device it holds, which is what `lunatik stop` is for, both before anything is detached. A script whose
+compiled program runs nowhere is refused by both with `<script> is not running on any device`. Each of
+these refusals exits 1.
+
+### The place of a program
+
+A device's tcx ingress and egress each run their programs in a chain, one after the other, up to the
+first that returns a verdict other than `UNSPEC`. `run` and `attach` put a script's TC programs last on
+each device they name, or where one of these options says:
+
+* `--first`: before every program on the chain;
+* `--before=<script>`: before the first program another running script attached there;
+* `--after=<script>`: after the last one it attached there.
+
+```Shell
+sudo lunatik run --dev=eth0 --first marker
+sudo lunatik run --dev=eth0 filter
+sudo lunatik run --dev=eth0 --before=filter counter   # marker, counter, filter
+```
+
+The programs of one script keep the order its file declares them in. The kernel keeps the chain and
+Lunatik no record of the places: a program attached first stays first while others attach with no place,
+or after it, and while any detaches, until a later command asks for the first place or for one before
+it. A script stopped and run again takes the place its new run names.
+
+More than one of the three options, one for a script with no compiled program and a script placed beside
+itself each exit 2 with the usage. The script a place names has to have its own compiled program running,
+or the command exits 1 with `<script> has no compiled program running` before anything is touched. The
+other failures come at the attach, so the command exits 1 and takes back what it attached:
+
+* `couldn't attach <script>: <other script> has no program at <ifname>'s tcx ingress or egress`;
+* `couldn't attach <program>: an XDP program takes no place`;
+* `couldn't attach <program>: No such file or directory`, from the kernel, where the program is at the
+  other hook, ingress or egress, than those of the script the place names.
 
 `sudo make install` compiles every program file of `examples/` and `tests/`, but the `luaebpf`
 suite's, whose cases compile their own, where the kernel publishes the BTF the compiler reads, and

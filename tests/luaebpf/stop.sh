@@ -53,7 +53,7 @@ output=$(luaebpf_stage loader) || { comment "$output"; fail "luaebpf: loader.bpf
 
 output=$(lunatik run --dev="$LUAEBPF_DEV" tests/luaebpf/loader 2>&1)
 [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run the stop is measured against failed"; }
-bpftool link pin pinned "$LUAEBPF_ROOT/loader/loader-link" "$LUAEBPF_PINS/held" ||
+bpftool link pin pinned "$LUAEBPF_ROOT/loader/loader-$LUAEBPF_DEV-link" "$LUAEBPF_PINS/held" ||
 	fail "luaebpf: the case could not pin the link a second time"
 output=$(lunatik stop tests/luaebpf/loader 2>&1)
 status=$?
@@ -75,7 +75,7 @@ attached=$(luaebpf_attached)
 lunatik stop tests/luaebpf/loader > /dev/null 2>&1
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run after a stop exited $status"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] && [ -n "$attached" ] ||
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] && [ -n "$attached" ] ||
 	fail "luaebpf: the run after a stop left '$pinned' and program '$attached'"
 ktap_pass "luaebpf: a run after a stop pins and attaches again"
 
@@ -103,7 +103,7 @@ lunatik stop tests/luaebpf/loader > /dev/null 2>&1
 
 [ "$status" -eq 1 ] && grep -qF "is already running" <<< "$again" ||
 	{ comment "$again"; fail "luaebpf: a second run of a running script exited $status"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] || fail "luaebpf: the refused run left the live root holding '$pinned'"
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] || fail "luaebpf: the refused run left the live root holding '$pinned'"
 [ -n "$first" ] && [ "$attached" = "$first" ] ||
 	fail "luaebpf: the refused run left program '$attached' where the live run attached '$first'"
 ktap_pass "luaebpf: a run of a script already running is refused with the live one untouched"
@@ -124,7 +124,7 @@ lunatik stop tests/luaebpf/loader tests//luaebpf/loader > /dev/null 2>&1
 	{ comment "$again"; fail "luaebpf: a run of a live script's name spelled with a doubled slash exited $ran"; }
 [ "$halted" -eq 1 ] ||
 	{ comment "$respelled"; fail "luaebpf: a stop of a live script's name spelled with a leading slash exited $halted"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] && [ -n "$first" ] && [ "$attached" = "$first" ] ||
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] && [ -n "$first" ] && [ "$attached" = "$first" ] ||
 	fail "luaebpf: the respelled names left '$pinned' and program '$attached' where the live run attached '$first'"
 [ "$listed" -eq 1 ] || fail "luaebpf: the respelled names left $listed runtimes of the script"
 ktap_pass "luaebpf: a run and a stop of a live script's name spelled another way leave it alone"
@@ -140,7 +140,7 @@ pinned=$(ls "$LUAEBPF_ROOT/alone" 2>/dev/null | tr '\n' ' ')
 lunatik stop tests/luaebpf/alone > /dev/null 2>&1
 
 [ "$status" -eq 0 ] && [ -z "$again" ] || { comment "$again"; fail "luaebpf: the redeploy exited $status"; }
-[ "$pinned" = "alone-link lunatik-runtime " ] || fail "luaebpf: the redeployed root holds '$pinned'"
+[ "$pinned" = "alone-$LUAEBPF_DEV-link lunatik-runtime " ] || fail "luaebpf: the redeployed root holds '$pinned'"
 [ -n "$second" ] && [ "$second" != "$first" ] ||
 	fail "luaebpf: $LUAEBPF_DEV carries program '$second', where the first run left '$first'"
 ktap_pass "luaebpf: a run over a root no runtime holds takes the old program off the device"
@@ -155,7 +155,7 @@ lunatik stop tests/luaebpf/loader > /dev/null 2>&1
 
 [ "$status" -eq 1 ] && grep -qF "tests/luaebpf is not running" <<< "$parent" ||
 	{ comment "$parent"; fail "luaebpf: the stop of a parent path exited $status"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] && [ -n "$attached" ] ||
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] && [ -n "$attached" ] ||
 	fail "luaebpf: the stop of a parent path left '$pinned' and program '$attached'"
 ktap_pass "luaebpf: a stop of a name that only parents a live root leaves it alone"
 
@@ -186,7 +186,7 @@ attached=$(luaebpf_attached)
 
 [ "$status" -eq 1 ] && grep -qF "tests/luaebpf/removed is already running" <<< "$again" ||
 	{ comment "$again"; fail "luaebpf: a second run of a script whose kernel script was removed exited $status"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] && [ -n "$first" ] &&
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] && [ -n "$first" ] &&
 	[ "$attached" = "$first" ] ||
 	fail "luaebpf: the refused run left '$pinned' and program '$attached' where the live run attached '$first'"
 ktap_pass "luaebpf: a run of a script whose kernel script was removed under its running one is refused"
@@ -221,7 +221,7 @@ lunatik stop tests/luaebpf/loader > /dev/null 2>&1
 [ "$ran" -eq 1 ] && grep -qF "no lunatik-runtime" <<< "$named" ||
 	{ comment "$named"; fail "luaebpf: a run of a name whose component is the record's exited $ran"; }
 [ "$halted" -eq 1 ] || { comment "$stopped"; fail "luaebpf: a stop of a name whose component is the record's exited $halted"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] ||
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] ||
 	fail "luaebpf: a name whose component is the record's left the live root holding '$pinned'"
 ktap_pass "luaebpf: a run and a stop of a name whose component is the record's leave the live root's record"
 

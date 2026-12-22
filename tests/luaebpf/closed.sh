@@ -65,12 +65,12 @@ grep -qF "$REFUSAL" <<< "$output" || { comment "$output"; fail "luaebpf: the clo
 output=$(closed run --dev="$LUAEBPF_DEV" tests/luaebpf/bare 2>&1)
 status=$?
 pinned=$(ls "$LUAEBPF_ROOT/bare" 2>/dev/null | tr '\n' ' ')
-linked=$(bpftool -j link show pinned "$LUAEBPF_ROOT/bare/loader-link" 2>/dev/null | grep -oP '"prog_id":\K[0-9]+')
+linked=$(bpftool -j link show pinned "$LUAEBPF_ROOT/bare/loader-$LUAEBPF_DEV-link" 2>/dev/null | grep -oP '"prog_id":\K[0-9]+')
 attached=$(luaebpf_attached)
 listed=$(lunatik list)
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the closed run of bare exited $status"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] ||
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines lunatik-runtime " ] ||
 	fail "luaebpf: the root of bare holds '$pinned'"
 [ -n "$linked" ] && [ "$linked" = "$attached" ] ||
 	fail "luaebpf: $LUAEBPF_DEV carries program '$attached', the pinned link holds '$linked'"
@@ -149,7 +149,7 @@ residue=$(luaebpf_residue loader)
 
 [ "$status" -eq 1 ] && grep -qF "$REFUSAL" <<< "$refused" ||
 	{ comment "$refused"; fail "luaebpf: the closed stop of a root with no record exited $status"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines " ] && [ -n "$first" ] &&
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines " ] && [ -n "$first" ] &&
 	[ "$attached" = "$first" ] && grep -qxF tests/luaebpf/loader <<< "$listed" ||
 	fail "luaebpf: the refused stop left '$pinned' and program '$attached' where the run attached '$first'"
 [ "$halted" -eq 0 ] && [ -z "$stopped" ] && [ -z "$residue" ] ||
@@ -186,7 +186,7 @@ residue=$(luaebpf_residue bare)
 	{ comment "$refused"; fail "luaebpf: the closed run over a root with no record exited $status"; }
 [ "$held" -eq 1 ] && grep -qF "$REFUSAL" <<< "$kept" ||
 	{ comment "$kept"; fail "luaebpf: the closed stop of bare's root with no record exited $held"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines " ] && [ -n "$first" ] &&
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines " ] && [ -n "$first" ] &&
 	[ "$attached" = "$first" ] ||
 	fail "luaebpf: the refused run and stop left '$pinned' and program '$attached' where the run attached '$first'"
 [ "$ran" -eq 0 ] && [ -z "$again" ] && [ "$recorded" = luaebpf.loader ] && [ -n "$second" ] &&
