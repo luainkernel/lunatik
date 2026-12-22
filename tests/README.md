@@ -585,6 +585,10 @@ loader loaded.
   with nothing printed and leaves no Lunatik module loaded. With none loaded,
   `list` exits 0 with nothing printed, a `stop` exits 1, not running, and
   neither loads one.
+- **unload**: while another process has `/dev/lunatik` open, which holds
+  `luadevice`, `unload` exits 1 with nothing on stdout and the two modules it
+  left, `luadevice` and `lunatik`, named on stderr; `reload` exits 0 with
+  nothing printed, and `test` of a suite that passes exits 0.
 
 ### completion
 
@@ -1681,14 +1685,14 @@ suite's own; each tears down before it reads its verdict.
   message; one by a user other than root exits 1 with only the device's
   refusal on stderr.
 - **release**: an unload waits for the kernel to release the module a program
-  just taken down called. The program, which calls `bpf_luaxdp_run`, is held by
-  a second pin until a second after the unload has removed every module it can,
-  and the unload still leaves no module loaded, exits 0 and prints nothing; so
-  does one after a `stop`, whose own takedown finds no program. While the pin
-  holds the program for good, the unload waits its 25 seconds, exits 0 with
-  nothing printed and leaves `luaxdp` loaded. One while another process has
-  `/dev/lunatik` open, which holds `luadevice`, exits 0 without that wait.
-  Skipped where the kernel publishes no BTF for `luaxdp`.
+  just taken down called. One that takes down a program that calls
+  `bpf_luaxdp_run` writes `rcutree.do_rcu_barrier` twice, which a kprobe on the
+  parameter's setter counts, leaves no module loaded, exits 0 and prints
+  nothing; so does one after a `stop`, whose own takedown finds no program. Both
+  skip where the kernel has no such parameter, v6.6. While a second pin
+  holds the program for good, the unload leaves `luaxdp` and exits 1 with every
+  module it left named on stderr. All skip where the kernel publishes no BTF for
+  `luaxdp`.
 - **undo**: a run that fails at any step exits 1 with that step's message and
   leaves no pin root, no runtime and nothing on the device: a program the
   verifier rejects after libbpf pinned the maps, a kernel script that raises, a
