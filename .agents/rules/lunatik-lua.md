@@ -11,9 +11,9 @@ beside it.
 
 * The Lua state of a Lunatik runtime has no `math.type`; use `type(x) == "number"`.
 
-Inside a dostring of `bin/lunatik`, require once at startup and call by name afterwards, never
-`require("foo").method()`:
+A command of `driver.lua` calls by name a module that `commands.startup` required once and set as a
+field of the global `lunatik`, never `require("foo").method()`:
 
-    lunatik.foo = require("lunatik.foo")
+    lunatik.foo = lunatik.foo or require("lunatik.foo")
     lunatik.foo.method(...)
 
