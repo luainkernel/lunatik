@@ -22,6 +22,9 @@
 # the module WAITMOD names. The body bounds its wait, so it ends on its own when no
 # stop comes.
 #
+# signal: a SIGTERM to the CLI interrupts the completion:wait of the script it runs,
+# which raises ERESTARTSYS. The script bounds its wait too.
+#
 # Usage: sudo bash tests/completion/run.sh
 
 DIR="$(dirname "$(readlink -f "$0")")"
@@ -32,13 +35,15 @@ TESTS="wait mailbox"
 STOP="tests/completion/stop"
 STOPS="completion mailbox"
 WAITMOD="/lib/modules/lua/tests/completion/stop_wait.lua"
-TOTAL=$(echo $TESTS $STOPS | wc -w)
+SIGNAL="tests/completion/signal"
+TOTAL=$(($(echo $TESTS $STOPS | wc -w) + 1))
 
 cleanup() {
 	for t in $TESTS; do
 		lunatik stop "tests/completion/$t" 2>/dev/null
 	done
 	lunatik stop "$STOP" 2>/dev/null
+	lunatik stop "$SIGNAL" 2>/dev/null
 	rm -f "$WAITMOD"
 }
 trap cleanup EXIT
@@ -60,6 +65,20 @@ for wait in $STOPS; do
 		"$STOP" "$WAITMOD" "completion stop: " "$wait" ERESTARTSYS
 	check_dmesg || { ktap_totals; exit 1; }
 done
+
+name="completion/signal: a signal to the CLI interrupts the wait, which raises ERESTARTSYS"
+mark_dmesg
+lunatik run "$SIGNAL" > /dev/null 2>&1 &
+runner=$!
+awaited dmesg_reaches "completion signal: waits" 1 && sleep 1 && kill -TERM $runner
+wait $runner 2>/dev/null
+if dmesg_since | grep -q "completion signal: ERESTARTSYS"; then
+	ktap_pass "$name"
+else
+	comment "$(dmesg_since | grep "completion signal:")"
+	ktap_fail "$name"
+fi
+check_dmesg || { ktap_totals; exit 1; }
 
 ktap_totals
 

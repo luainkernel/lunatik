@@ -585,6 +585,8 @@ loader loaded.
 - **stop**: the stop of a spawned thread interrupts its `completion:wait` and
   its `mailbox:receive`, each in a spawn of its own, which raise `ERESTARTSYS`;
   the body bounds its wait, so it ends on its own when no stop comes.
+- **signal**: a `SIGTERM` to the CLI interrupts the `completion:wait` of the
+  script it runs, which raises `ERESTARTSYS`; the script bounds its wait too.
 
 ### control
 
