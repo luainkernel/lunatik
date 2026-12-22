@@ -11,7 +11,7 @@ DIR="$(dirname "$(readlink -f "$0")")"
 FAILED=0
 
 SEP=""
-for t in "$DIR"/verdict.sh "$DIR"/register.sh "$DIR"/mark.sh "$DIR"/stop.sh "$DIR"/release.sh "$DIR"/synchronize.sh; do
+for t in "$DIR"/verdict.sh "$DIR"/register.sh "$DIR"/order.sh "$DIR"/refused.sh "$DIR"/mark.sh "$DIR"/stop.sh "$DIR"/release.sh "$DIR"/synchronize.sh; do
 	echo "${SEP}# --- $(basename "$t") ---"
 	SEP=$'\n'
 	bash "$t" || FAILED=$((FAILED+1))

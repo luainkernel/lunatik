@@ -49,6 +49,7 @@ typedef struct luanetfilter_hook_s {
 	u32 mark;
 	u32 mask;
 	bool marked;
+	bool registered;
 } luanetfilter_hook_t;
 
 typedef struct luanetfilter_s {
@@ -165,26 +166,35 @@ static void luanetfilter_free(luanetfilter_hook_t *hook)
 	lunatik_free(hook);
 }
 
-static luanetfilter_hook_t *luanetfilter_register(lua_State *L, lunatik_object_t *runtime, const luanetfilter_hook_t *spec)
+static luanetfilter_hook_t *luanetfilter_newhook(lua_State *L, lunatik_object_t *runtime, const luanetfilter_hook_t *spec)
 {
 	luanetfilter_hook_t *hook = lunatik_checkalloc(L, sizeof(luanetfilter_hook_t));
-	int ret;
 
 	*hook = *spec;
 	hook->nfops.priv = hook;
 	hook->runtime = runtime;
+	return hook;
+}
 
-	if ((ret = nf_register_net_hook(&init_net, &hook->nfops)) != 0) {
-		luanetfilter_free(hook); /* an INET hook refused on IPv6 ran on IPv4 meanwhile */
+static void luanetfilter_register(lua_State *L, lunatik_object_t *object, luanetfilter_hook_t *hook)
+{
+	luanetfilter_t *nf = (luanetfilter_t *)object->private;
+	int ret = hook->registered ? 0 : nf_register_net_hook(&init_net, &hook->nfops);
+
+	if (ret != 0) {
+		lunatik_unregister(L, hook);
+		lunatik_detach(nf->runtime, nf, skb); /* a percpu handle's release does not */
+		lunatik_stopobject(L, object);
 		lunatik_throw(L, ret);
 	}
-	return hook;
+	hook->registered = true;
 }
 
 static void luanetfilter_unregister(luanetfilter_hook_t *hook)
 {
-	nf_unregister_net_hook(&init_net, &hook->nfops);
-	luanetfilter_free(hook);
+	if (hook->registered)
+		nf_unregister_net_hook(&init_net, &hook->nfops);
+	luanetfilter_free(hook); /* waits even for a refused hook: an INET one runs on IPv4 until IPv6 refuses it */
 }
 
 LUNATIK_PERCPUDATA(luanetfilter_hooks, "netfilter.hooks", luanetfilter_hook_t, luanetfilter_unregister);
@@ -244,7 +254,7 @@ static luanetfilter_hook_t *luanetfilter_share(lua_State *L, lunatik_object_t *p
 	luanetfilter_hook_t *hook = luanetfilter_find(hooks, spec);
 
 	if (hook == NULL) {
-		hook = luanetfilter_register(L, percpu, spec);
+		hook = luanetfilter_newhook(L, percpu, spec);
 		hlist_add_head(&hook->node, hooks);
 	}
 	else if (luanetfilter_isregistered(L, hook))
@@ -254,7 +264,7 @@ static luanetfilter_hook_t *luanetfilter_share(lua_State *L, lunatik_object_t *p
 
 static luanetfilter_hook_t *luanetfilter_own(lua_State *L, luanetfilter_t *nf, const luanetfilter_hook_t *spec)
 {
-	nf->hook = luanetfilter_register(L, nf->runtime, spec);
+	nf->hook = luanetfilter_newhook(L, nf->runtime, spec);
 	lunatik_getobject(nf->runtime); /* a percpu object is held by its data; a plain runtime is held here */
 	return nf->hook;
 }
@@ -374,6 +384,7 @@ static int luanetfilter_lregister(lua_State *L)
 	lunatik_attach(L, nf, skb, luaskb_attach, false);
 	lunatik_registerobject(L, 1, object);
 	lunatik_register(L, -1, hook); /* the callback finds this runtime's registration by the hook they share */
+	luanetfilter_register(L, object, hook); /* last: a raise past it would leave the hook with no callback */
 	return 1;
 }
 
