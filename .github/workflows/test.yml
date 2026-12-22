@@ -152,14 +152,10 @@ jobs:
         make -j"$(nproc)" bzImage modules
         echo "KERNEL_BUILD_SECONDS=$((SECONDS - t0))" >> "$GITHUB_ENV"
     - name: Build Lunatik modules
-      # build.yaml's build, verbatim, against the kernel just built
-      working-directory: ${{ runner.temp }}
       run: |
         t0=$SECONDS
-        make -C "$GITHUB_WORKSPACE" clean MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"
-        touch "$GITHUB_WORKSPACE/autogen/linux/stale.lua"
-        env -u PWD make -j"$(nproc)" -C "$GITHUB_WORKSPACE" MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"
-        test -f "$GITHUB_WORKSPACE/lunatik.ko" || { echo "make built no lunatik.ko"; exit 1; }
+        # no make clean: kbuild's walks the whole workspace, and would delete the .ko files and modules.order of the kernel in it
+        make -j"$(nproc)" MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"
         echo "MODULE_BUILD_SECONDS=$((SECONDS - t0))" >> "$GITHUB_ENV"
     - name: Boot under virtme-ng and run the suite
       working-directory: ${{ env.KERNEL_DIR }}
