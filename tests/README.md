@@ -1599,12 +1599,14 @@ suite's own; each tears down before it reads its verdict.
 - **load**: the run pins the map the program file declares under
   `/sys/fs/bpf/lunatik/<script>/`, beside `luaebpf_errors`, the map its errors
   count in, and `luaebpf_errors-lines`, the lines of their places, registers
-  the runtime, and pins the link
-  whose program the device then carries. The kernel script opens the map by
-  its pin path, which it can only do if the map was pinned before the runtime
-  started, so its line is the order. A script with an object and no `.lua`
-  runs the program alone, with no runtime, and its stop exits 0 and takes the
-  program and the root down.
+  the runtime, records it in the root as `lunatik-runtime`, a link to
+  `lunatik.runner`, and pins the link whose program the device then carries.
+  The kernel script opens the map by its pin path, which it can only do if the
+  map was pinned before the runtime started, so its line is the order.
+  `lunatik bpf --errors` reads the root that holds the record and exits 0. A
+  script with an object and no `.lua` runs the program alone, with no runtime,
+  its root recording a link to `luaebpf.loader`, and its stop exits 0 and
+  takes the program and the root down.
 - **stop**: a stop leaves no root, no directory above it that held only the
   root, no runtime, and nothing on the device even while another pin holds the
   link, which only a detach takes off; a run after it attaches again. A run
@@ -1619,7 +1621,33 @@ suite's own; each tears down before it reads its verdict.
   stop of a name that only parents a live root exits 1, not running, and leaves
   that root alone; a stop spelled with the `.lua` the runner drops takes the
   deployment down; a stop of a name that climbs out of the pins path removes
-  nothing where it lands.
+  nothing where it lands. A script whose kernel script the case removes under
+  its run, its object left, is still the runtime its run recorded: a second run
+  is refused, already running, with the live root and program untouched, and
+  its stop takes the runtime, the root and the program down. A name whose
+  component is the record's, `lunatik-runtime`, has no root: its run is
+  refused and its stop reaches none, so the live root keeps its record.
+- **closed**: a script whose only part is its object, `loader.bpf.lua`'s
+  installed as `bare`, runs and stops with `/dev/lunatik` closed to writes, a
+  read-only file bound over it in a mount namespace of the case's own: the run
+  pins the maps and the link, the device carries the program the link holds,
+  and no runtime is registered; the stop exits 0 with the link, the maps and
+  the root gone; a second run redeploys, and a stop of it once stopped exits 1,
+  not running. `loader`, the same object with a kernel script beside it, asks
+  the driver: closed, its run exits 1 with the device's refusal and leaves
+  nothing; open, it registers the runtime, and its stop takes it down. With the
+  driver closed, the stop of `bare` whose object the case removed under its run
+  exits 0 and takes the link, the maps and the root down, writing nothing. A
+  root whose record the case removes, as a `lunatik` that writes none leaves
+  it, is the driver's to answer: closed, the stop of `loader`'s exits 1 with
+  the device's refusal before it detaches anything, and a second run and a
+  stop of `bare`'s exit 1 the same way, each leaving the live root and program
+  as they were; open, the stop takes the runtime of `loader` down with its
+  root, the run of `bare` redeploys and records the program alone, and the
+  stop of `bare`'s, with no runtime to stop, exits 0 and takes the root down.
+  With the driver closed, the stop of `bare` beside which the case installs a
+  kernel script under its run exits 0 and takes the root down all the same:
+  the root records the program alone, and the stop reads no installed file.
 - **unload**: an unload, which `reload` and `lunatik test` run through, takes
   down every compiled program a run attached, the one beside a kernel script
   and the one with none, which has no runtime for the shutdown to stop: neither
