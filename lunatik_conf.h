@@ -82,6 +82,8 @@ int lunatik_loadfile(lua_State *L, const char *filename, const char *mode);
 long long lunatik_maxccalls(lua_State *L, unsigned int count);
 #define LUAI_MAXCCALLS	lunatik_maxccalls(L, getCcalls(L))
 
+int *lunatik_errno(lua_State *L);
+
 unsigned int luaS_hash(const char *str, size_t l, unsigned int seed); /* required by luarcu */
 #define	lunatik_hash(str, l, seed)	luaS_hash((str), (l), (seed))
 
@@ -91,6 +93,13 @@ unsigned int luaS_hash(const char *str, size_t l, unsigned int seed); /* require
 #ifdef current /* defined by asm/current.h */
 #undef current /* conflicts with Lua namespace */
 #endif
+#endif
+
+/* below the kernel headers, which name a parameter errno */
+#if defined(lauxlib_c) || defined(liolib_c)
+#define errno	(*lunatik_errno(L))
+#elif defined(loadlib_c)
+#define errno	((int){0}) /* readable() has no L, and reads no errno */
 #endif
 
 #endif /* __KERNEL__ */
