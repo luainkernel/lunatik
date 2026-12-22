@@ -629,6 +629,11 @@ status the CLI exits by.
 
 ### examples
 
+- **cpuexporter**: runs `examples/cpuexporter/daemon` over stand-ins for the
+  `cpu`, `thread` and `socket.unix` modules, so what each sample reads is the
+  test's and neither the host's CPUs nor the example's socket is touched. Each
+  sample it serves is a name, its labels and a value, with no timestamp after
+  it.
 - **echod**: drives the spawned `examples/echod/daemon` past 256 connections
   from the shell, in rounds of 32 clients that connect at once, so the daemon
   accepts the connections of a round back to back while the workers it started

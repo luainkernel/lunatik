@@ -79,7 +79,6 @@ end
 
 local function cpu_metrics()
 	local metrics = ""
-	local ts_ms = linux.time() // 1000000  -- convert nanoseconds to milliseconds
 	local usage_data = cpu_usage()  -- Call once and store the result
 
 	-- Collect all unique metric names from the first available CPU
@@ -95,8 +94,8 @@ local function cpu_metrics()
 	for metric, _ in pairs(cpu_metric_names) do
 		metrics = metrics .. string.format('# TYPE cpu_usage_%s gauge\n', metric)
 		for cpu_id, percents in pairs(usage_data) do
-			metrics = metrics .. string.format('cpu_usage_%s{cpu="cpu%d"} %s %d\n',
-				metric, cpu_id, percents[metric], ts_ms)
+			metrics = metrics .. string.format('cpu_usage_%s{cpu="cpu%d"} %s\n',
+				metric, cpu_id, percents[metric])
 		end
 	end
 
