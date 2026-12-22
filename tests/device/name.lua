@@ -7,13 +7,14 @@
 local device = require("device")
 local format = string.format
 
-local empties = {"", "\0x"}
+local refused = {[""] = "empty", ["\0x"] = "empty", ["lunatik_name_refused\0x"] = "contains zeros"}
 
 collectgarbage("stop") -- a region a refused device took stays in /proc/devices until the runtime stops
 
-for _, name in ipairs(empties) do
+for name, reason in pairs(refused) do
 	local ok, err = pcall(device.new, {name = name})
-	assert(not ok and err:match("bad field 'name' %(empty%)"), format("device.new took the name %q: %s", name, err))
+	local expected = format("bad field 'name' %%(%s%%)", reason)
+	assert(not ok and err:match(expected), format("device.new took the name %q: %s", name, err))
 end
 
 device.new({name = "lunatik%%device"})

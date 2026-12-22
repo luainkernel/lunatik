@@ -403,6 +403,7 @@ static int luadevice_stop(lua_State *L)
 * @raise Error if the device cannot be allocated or registered in the kernel,
 *   if the `name` field is missing or not a string, or if called from a percpu runtime;
 *   `bad field 'name' (empty)` if `name` is the empty string or starts with a NUL byte;
+*   `bad field 'name' (contains zeros)` if `name` holds a NUL byte anywhere else;
 *   `bad field 'mode' (number expected, got <type>)` if `mode` is present and not a number;
 *   `bad field '<field>' (function expected, got <type>)` if `open`, `read`, `write` or
 *   `release` is present and not a function;
@@ -451,6 +452,19 @@ static const lunatik_class_t luadevice_class = {
 
 static const char *const luadevice_callbacks[] = {"open", "read", "write", "release", NULL};
 
+static inline const char *luadevice_checkname(lua_State *L, int ix)
+{
+	const char *name;
+
+	lunatik_checkfield(L, ix, "name", LUA_TSTRING);
+	name = lua_tostring(L, -1);
+	if (name[0] == '\0') /* kobject_add_internal WARNs on an empty name */
+		luaL_error(L, "bad field 'name' (empty)");
+	if (strlen(name) != lua_rawlen(L, -1)) /* the kernel would name the device by what precedes the NUL */
+		luaL_error(L, "bad field 'name' (contains zeros)");
+	return name;
+}
+
 static int luadevice_new(lua_State *L)
 {
 	lunatik_object_t *object;
@@ -462,10 +476,7 @@ static int luadevice_new(lua_State *L)
 	luaL_checktype(L, 1, LUA_TTABLE); /* driver */
 	lunatik_checkcallbacks(L, 1, luadevice_callbacks);
 
-	lunatik_checkfield(L, 1, "name", LUA_TSTRING);
-	name = lua_tostring(L, -1);
-	if (name[0] == '\0') /* kobject_add_internal WARNs on an empty name */
-		luaL_error(L, "bad field 'name' (empty)");
+	name = luadevice_checkname(L, 1);
 
 	object = lunatik_newobject(L, &luadevice_class, 0, LUNATIK_OPT_NONE);
 	luadev = (luadevice_t *)lunatik_checkzalloc(L, sizeof(luadevice_t));

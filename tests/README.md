@@ -525,7 +525,10 @@ each script allocates before its cases, and where its configuration lacks
   one. A name that is empty as a C string, `""`, and `"\0x"`, whose Lua length
   is 2, is refused with `bad field 'name' (empty)` before the device registers
   anything: `/proc/devices` lists no major with an empty name, and the kernel
-  logs no WARNING, which `kobject_add_internal` prints for such a name.
+  logs no WARNING, which `kobject_add_internal` prints for such a name. A name
+  that holds a NUL further in, `"lunatik_name_refused\0x"`, is refused with
+  `bad field 'name' (contains zeros)`, and neither `/proc/devices` nor `/dev`
+  lists the part before the NUL.
 
 ### dmesg
 
