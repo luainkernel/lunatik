@@ -176,6 +176,16 @@ jobs:
         # btf_install copies the running release's BTF, the release it takes with KERNEL_RELEASE unset
         make btf_install BTF_INSTALL_PATH="$dest/btf" && cmp /sys/kernel/btf/vmlinux "$dest/btf/vmlinux" || { echo "make btf_install did not copy the running release's BTF"; exit 1; }
         echo "Lunatik built successfully for kernel ${{ matrix.kernel-version }}"
+    - name: Build with clang
+      # a module takes the compiler of its kernel, so an option only GCC knows stops the build on a clang one
+      if: matrix.kernel-version == '6.18'
+      run: |
+        src="${{ env.KERNEL_DIR }}"
+        export LLVM=1
+        make clean MODULES_BUILD_PATH="$src"
+        make -j$(nproc) -C "$src" modules_prepare
+        # -Werror reaches the compiler alone; modpost only warns, since the Module.symvers there is the GCC kernel's
+        make -j$(nproc) MODULES_BUILD_PATH="$src" KBUILD_MODPOST_WARN=1 KCPPFLAGS=-Werror
     - name: Check autogen on a big-endian tree
       # the branch of cpu_big_endian and of efficient_unaligned_access that the x86 kernel above never takes,
       # and the socket constants of an arch with its own asm/socket.h, which x86 takes from asm-generic
