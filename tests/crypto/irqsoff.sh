@@ -30,7 +30,6 @@ MODULE=irqsoff
 CRYPTO=luacrypto
 EPROTO=-71 # what irqsoff.lua's raw_event answers once each method refused
 REFUSAL="not allowed with IRQs disabled"
-BUILD="/lib/modules/$(uname -r)/build"
 DIR="$(dirname "$(readlink -f "$0")")"
 TMP=""
 
@@ -54,10 +53,7 @@ carries $CRYPTO "$REFUSAL" ||
 	skip_script "crypto/irqsoff: the loaded $CRYPTO does not carry the refusal: ctr-aes-ce would key in NEON with IRQs off"
 
 TMP=$(mktemp -d)
-cp "$DIR/$MODULE.c" "$TMP/"
-echo "obj-m := $MODULE.o" > "$TMP/Kbuild"
-make -C "$BUILD" M="$TMP" modules > "$TMP/build.log" 2>&1 ||
-	{ comment "$(tail -5 "$TMP/build.log")"; fail "crypto/irqsoff: $MODULE.c did not build"; }
+build_module "$DIR/$MODULE.c" "$TMP" || fail "crypto/irqsoff: $MODULE.c did not build"
 
 if ! output=$(run_test --context=softirq "$SCRIPT"); then
 	unserved=$(grep -o -m 1 'the kernel serves no [^[:space:]]*' <<< "$output") &&
