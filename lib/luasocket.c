@@ -711,10 +711,10 @@ static void luasocket_newfile(lua_State *L, struct socket **psocket)
 }
 
 #if defined(IPPROTO_SMC)
-#define luasocket_issmc(family, proto)	\
-	((family) == AF_SMC || (LUASOCKET_ISINET(family) && (proto) == IPPROTO_SMC))
+#define luasocket_issmc(family, type, proto)	\
+	((family) == AF_SMC || (LUASOCKET_ISINET(family) && (type) == SOCK_STREAM && (proto) == IPPROTO_SMC))
 #else /* v6.10 and earlier */
-#define luasocket_issmc(family, proto)	((family) == AF_SMC)
+#define luasocket_issmc(family, type, proto)	((family) == AF_SMC)
 #endif
 
 /***
@@ -733,7 +733,8 @@ static void luasocket_newfile(lua_State *L, struct socket **psocket)
 * @tparam integer type socket type (e.g., `linux.socket.sock.STREAM`). `linux.socket.sock.PACKET` is
 *   refused; `SOCK_RAW` and `SOCK_DGRAM` replace it on `AF_PACKET`.
 * @tparam integer protocol protocol (e.g., `linux.socket.ipproto.TCP`). SMC is refused, by its family,
-*   `linux.socket.af.SMC`, as by its protocol, `linux.socket.ipproto.SMC`.
+*   `linux.socket.af.SMC`, as by its protocol, `linux.socket.ipproto.SMC` on a stream socket of
+*   `AF_INET` or `AF_INET6`.
 *   For `AF_PACKET` sockets, `protocol` is an ethertype in host byte order, as `bind` takes it
 *   (e.g., `linux.eth.proto.ALL` for every frame).
 * @tparam[opt] integer pid a task whose network namespace the socket is created in, instead of the
@@ -772,7 +773,7 @@ static int luasocket_lnew(lua_State *L)
 	luaL_argcheck(L, type != SOCK_PACKET, 2, "unsupported socket type");
 	int proto = family == AF_PACKET ? (__force u16)luasocket_checkethertype(L, 3) : luasocket_checkint(L, 3);
 	/* smc_accept_dequeue writes to the file of the socket it accepts into, and kernel_accept's has none */
-	luaL_argcheck(L, !luasocket_issmc(family, proto), family == AF_SMC ? 1 : 3, "SMC needs a socket with a file");
+	luaL_argcheck(L, !luasocket_issmc(family, type, proto), family == AF_SMC ? 1 : 3, "SMC needs a socket with a file");
 	pid_t pid = lua_isnoneornil(L, 4) ? LUASOCKET_PID_NONE : (pid_t)lunatik_checkinteger(L, 4, 1, PID_MAX_LIMIT);
 	lunatik_object_t *object = luasocket_new(L);
 	struct socket **psocket = luasocket_psocket(object);

@@ -31,5 +31,7 @@ end
 
 lib.test("socket.new leaves a protocol 256 that names no SMC socket to the kernel", function()
 	spared(sk.af.PACKET, sk.sock.RAW, byteorder.hton16(PROTO_SMC))
+	spared(sk.af.INET, sk.sock.RAW, PROTO_SMC)
+	spared(sk.af.INET6, sk.sock.RAW, PROTO_SMC)
 end)
 
