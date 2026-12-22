@@ -93,3 +93,4 @@ else
 fi
 
 ktap_totals
+

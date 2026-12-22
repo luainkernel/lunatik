@@ -3436,3 +3436,4 @@ bound before, and a first attach, which finds nothing, logs nothing.
   run again gets the ping only if the kfunc looks it up in the new
   `_ENV.runtimes`, and not in the table it found first, which the runner emptied.
   The case runs last, since the reload replaces every module nothing holds.
+
