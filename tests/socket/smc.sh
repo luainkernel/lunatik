@@ -10,11 +10,15 @@
 # and accepts on no SMC socket, so a build without the refusal fails the case and
 # does not reach that write.
 #
+# A protocol 256 that names no SMC socket is the kernel's to answer: the AF_PACKET
+# ethertype that socket.new hands the kernel as 256 is not refused, where a build
+# that reads the protocol without its family refuses it.
+#
 # Usage: sudo bash tests/socket/smc.sh
 
 SCRIPT="tests/socket/smc"
 MODULE="luasocket"
-CASE="socket smc: socket.new refuses an SMC socket"
+CASE="socket smc: socket.new refuses an SMC socket, and no other of protocol 256"
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 

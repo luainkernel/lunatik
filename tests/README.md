@@ -2770,6 +2770,8 @@ pid, what a valid call does, and where it refuses to run.
 - **smc**: `socket.new()` refuses an SMC socket with `SMC needs a socket with a
   file`, by its family, `AF_SMC`, and from v6.11 by its protocol, `IPPROTO_SMC`
   on `AF_INET` and `AF_INET6`. The case listens and accepts on no SMC socket.
+  A protocol 256 that names no SMC socket is not refused: the `AF_PACKET`
+  ethertype that `socket.new()` hands the kernel as 256.
 
 - **packet**: the AF_PACKET address a `socket:send()` with a destination builds.
   A `SOCK_DGRAM` send on loopback names the protocol and the interface, and the
