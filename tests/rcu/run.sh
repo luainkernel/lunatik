@@ -37,13 +37,19 @@
 # tables and refuses one more, a table that holds none is not counted, and one held
 # under several keys is counted once.
 #
+# synchronize: rcu.synchronize() returns nothing in a process runtime, from the script's
+# body and from the callback of rcu.foreach(), and raises the runtime context mismatch in a
+# softirq and in a hardirq runtime. The refused call is made from a script body, where a
+# build without the refusal waits and fails the case, and never from a callback, where it
+# would hang the host. That the wait waits is tests/netfilter/synchronize.sh's.
+#
 # Usage: sudo bash tests/rcu/run.sh
 
 DIR="$(dirname "$(readlink -f "$0")")"
 
 source "$DIR/../lib.sh"
 
-TESTS="foreach_values foreach_foreign bounds index_whole foreach_next cycle"
+TESTS="foreach_values foreach_foreign bounds index_whole foreach_next cycle synchronize"
 TOTAL=$(echo $TESTS | wc -w)
 
 cleanup() {

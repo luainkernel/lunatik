@@ -304,6 +304,9 @@ static const lunatik_class_t luanetfilter_class = {
 * Registers a Netfilter hook.
 * In a percpu script the runtimes share one hook: the first registration installs it, the
 * others attach their callbacks, and a packet reaches the runtime of the CPU it arrived on.
+* A packet already on its way through the hooks may miss one registered meanwhile, and one yet to
+* reach a hook that is stopped or released is accepted there with no callback: `rcu.synchronize`,
+* from a process runtime, waits for those packets, and its usage replaces one hook by another.
 * @function register
 * @tparam table opts Hook options: `hook` (function), `pf`, `hooknum`, `priority` (integers),
 *   and optionally `mark` (integer), a prefilter that keeps a packet out of Lua: given a

@@ -4,7 +4,7 @@
 */
 
 /***
-* RCU-synchronized hash table.
+* RCU-synchronized hash table, and the wait for an RCU grace period.
 * Provides a concurrent hash table using Read-Copy-Update (RCU) synchronization.
 * Reads are lockless; writes are serialized. Keys are strings, and a number key is its
 * decimal string, so `t[1]` and `t["1"]` are one entry; values can be
@@ -432,9 +432,51 @@ static int luarcu_lforeach(lua_State *L)
 	return 0;
 }
 
+/***
+* Waits until every RCU read-side critical section that began before the call has ended.
+* A packet's walk of the hooks `netfilter.register` adds to is one such section, from its first
+* hook to its last: once the wait returns, each walk in progress meets every hook registered
+* before the wait and reads what was written before it. A packet between two walks, in a backlog,
+* in a reassembly queue or handed to user space by a `QUEUE` verdict, is in no section, so a
+* number a callback writes in a packet's mark is free again after the wait only where the walk
+* that writes it is the one that reads it.
+*
+* It corresponds to the kernel's `synchronize_rcu()` and sleeps for a grace period, which neither
+* a signal nor the stop of the thread that waits cuts short. The callback of `rcu.foreach` may
+* wait: its walk is an SRCU section, which this does not wait for.
+* @function synchronize
+* @treturn nil
+* @raise `runtime context mismatch: rcu.synchronize needs process` from a softirq or hardirq
+*   runtime, its script body included
+* @usage
+*   -- replaces a filter and lets no packet by unfiltered: a hook ahead of the filters marks each
+*   -- packet with lunatik._ENV.filter, and each filter registers its hook on a mark of its own
+*   local lunatik = require("lunatik")
+*   local rcu     = require("rcu")
+*
+*   local NEW <const> = 2 -- the mark newfilter.lua registers its hook on
+*
+*   local function replace(old)
+*     local new = lunatik.runtime("newfilter", "softirq")
+*     rcu.synchronize() -- no walk is left that misses the new hook
+*     lunatik._ENV.filter = NEW
+*     rcu.synchronize() -- no packet is left on its way to the old one
+*     old:stop()
+*     return new
+*   end
+* @within rcu
+*/
+static int luarcu_synchronize(lua_State *L)
+{
+	lunatik_checkcontext(L, "rcu.synchronize", LUNATIK_OPT_NONE);
+	synchronize_rcu();
+	return 0;
+}
+
 static const struct luaL_Reg luarcu_lib[] = {
 	{"table", luarcu_table},
 	{"foreach", luarcu_lforeach},
+	{"synchronize", luarcu_synchronize},
 	{NULL, NULL}
 };
 
