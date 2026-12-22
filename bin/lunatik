@@ -130,7 +130,8 @@ end
 -- a directory under a root is another script's root, as tests/xdp/pass's is under tests
 local function pins(root)
 	local found = {}
-	for name in readall(io.popen("ls -p " .. quote(root) .. " 2>/dev/null")):gmatch("[^\n]+") do
+	-- a name can spell another root's pin, which ls here and remove in unpin refuse with a slash after it
+	for name in readall(io.popen("ls -p " .. quote(root .. "/") .. " 2>/dev/null")):gmatch("[^\n]+") do
 		if name:sub(-1) ~= "/" then table.insert(found, root .. "/" .. name) end
 	end
 	return found
@@ -446,7 +447,7 @@ local function unpin(root)
 		os.remove(pin)
 	end
 	-- a nested script's root has parents of its own, and one that holds another script's root is not empty
-	while #root > #PINS_PATH and os.remove(root) do
+	while #root > #PINS_PATH and os.remove(root .. "/") do
 		root = root:match("^(.*)/")
 	end
 	return #found > 0

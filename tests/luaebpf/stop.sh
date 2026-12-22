@@ -34,6 +34,12 @@
 #   - a script run with no compiled program, whose kernel script is then removed and whose object is
 #     installed, is that runtime too, with no root at all: a run of the program is refused, already
 #     running, and pins nothing, and a stop takes the runtime down
+#   - a name that spells a pin of a live root has no root of its own: its run, with an object staged
+#     for it, exits 1 where it would pin its maps under that name, a stop of a map's name stops the
+#     kernel script the case runs under that name and exits 0, a stop of it with nothing running
+#     under it and one of a link's exit 1, not running, and `lunatik bpf --errors` finds no program
+#     under the map's, all with the live pins and program untouched, and the stops with the live
+#     root's runtime still registered
 #
 # Usage: sudo bash tests/luaebpf/stop.sh
 
@@ -45,10 +51,12 @@ source "$DIR/common.sh"
 # the kernel scripts of the case's own, which it removes under their runs
 REMOVED=$LUAEBPF_SCRIPTS/removed.lua
 TURNED=$LUAEBPF_SCRIPTS/turned.lua
-LUAEBPF_RUNS="loader alone removed turned"
-trap 'rm -f "$REMOVED" "$TURNED"; cleanup' EXIT
+# the kernel script of the case's own under the name of the map loader pins, loader/counts
+PINNAMED=$LUAEBPF_SCRIPTS/loader/counts.lua
+LUAEBPF_RUNS="loader alone removed turned loader/counts"
+trap 'rm -f "$REMOVED" "$TURNED" "$PINNAMED"; rmdir "${PINNAMED%/*}" 2>/dev/null; cleanup' EXIT
 
-luaebpf_start 12
+luaebpf_start 14
 luaebpf_device || fail "luaebpf: the case could not create $LUAEBPF_DEV"
 output=$(luaebpf_stage loader) || { comment "$output"; fail "luaebpf: loader.bpf.lua did not compile"; }
 
@@ -223,6 +231,58 @@ left=$(luaebpf_residue turned)
 [ "$status" -eq 0 ] && [ -z "$output" ] && [ -z "$left" ] ||
 	{ comment "$output"; fail "luaebpf: the stop of turned exited $status, leaving$left"; }
 ktap_pass "luaebpf: a script run with no program that turned into one is refused a run and stopped"
+
+output=$(lunatik run --dev="$LUAEBPF_DEV" tests/luaebpf/loader 2>&1)
+[ -z "$output" ] || { comment "$output"; fail "luaebpf: the run the run of a pin's name is measured against failed"; }
+mkdir -p "$LUAEBPF_OBJECTS/loader" && cp "$LUAEBPF_OBJECTS/loader.bpf.o" "$LUAEBPF_OBJECTS/loader/counts.bpf.o" ||
+	fail "luaebpf: the case could not stage an object under a pin's name"
+first=$(luaebpf_attached)
+named=$(lunatik run --dev="$LUAEBPF_DEV" tests/luaebpf/loader/counts 2>&1)
+ran=$?
+pinned=$(ls -p "$LUAEBPF_ROOT/loader" 2>/dev/null | tr '\n' ' ')
+attached=$(luaebpf_attached)
+lunatik stop tests/luaebpf/loader > /dev/null 2>&1
+rm -f "$LUAEBPF_OBJECTS/loader/counts.bpf.o"
+
+[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines " ] && [ -n "$first" ] &&
+	[ "$attached" = "$first" ] ||
+	{ comment "$named"; fail "luaebpf: a run of a pin's name left '$pinned' and program '$attached' where the live run attached '$first'"; }
+[ "$ran" -eq 1 ] && grep -qF "lunatik: Not a directory" <<< "$named" ||
+	{ comment "$named"; fail "luaebpf: a run of a pin's name exited $ran"; }
+ktap_pass "luaebpf: a run of a name that spells a live root's pin is refused with the pin left"
+
+output=$(lunatik run --dev="$LUAEBPF_DEV" tests/luaebpf/loader 2>&1)
+[ -z "$output" ] || { comment "$output"; fail "luaebpf: the run the stops of a pin's name are measured against failed"; }
+first=$(luaebpf_attached)
+mkdir -p "${PINNAMED%/*}" && : > "$PINNAMED" || fail "luaebpf: the case could not install a kernel script under a pin's name"
+output=$(lunatik run tests/luaebpf/loader/counts 2>&1)
+[ -z "$output" ] || { comment "$output"; fail "luaebpf: the kernel script under a pin's name did not start"; }
+scripted=$(lunatik stop tests/luaebpf/loader/counts 2>&1)
+halted=$?
+rm -f "$PINNAMED"
+map=$(lunatik stop tests/luaebpf/loader/counts 2>&1)
+unmapped=$?
+link=$(lunatik stop tests/luaebpf/loader/loader-link 2>&1)
+unlinked=$?
+errors=$(lunatik bpf --errors tests/luaebpf/loader/counts 2>&1)
+pinned=$(ls "$LUAEBPF_ROOT/loader" 2>/dev/null | tr '\n' ' ')
+attached=$(luaebpf_attached)
+listed=$(lunatik list)
+lunatik stop tests/luaebpf/loader > /dev/null 2>&1
+
+[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines " ] && [ -n "$first" ] &&
+	[ "$attached" = "$first" ] ||
+	fail "luaebpf: the stops of a pin's name left '$pinned' and program '$attached' where the live run attached '$first'"
+[ "$halted" -eq 0 ] && [ -z "$scripted" ] ||
+	{ comment "$scripted"; fail "luaebpf: the stop of the kernel script under a map's name exited $halted"; }
+[ "$unmapped" -eq 1 ] && [ "$map" = "lunatik: tests/luaebpf/loader/counts is not running" ] ||
+	{ comment "$map"; fail "luaebpf: the stop of a map's name exited $unmapped"; }
+[ "$unlinked" -eq 1 ] && [ "$link" = "lunatik: tests/luaebpf/loader/loader-link is not running" ] ||
+	{ comment "$link"; fail "luaebpf: the stop of a link's name exited $unlinked"; }
+[ "$errors" = "lunatik: tests/luaebpf/loader/counts has no compiled program running" ] ||
+	{ comment "$errors"; fail "luaebpf: --errors of a map's name read it as a root"; }
+grep -qxF tests/luaebpf/loader <<< "$listed" || fail "luaebpf: the stops of a pin's name took the runtime down"
+ktap_pass "luaebpf: a stop of a name that spells a live root's pin leaves it alone"
 
 mkdir "$LUAEBPF_WORK/victim" && touch "$LUAEBPF_WORK/victim/kept"
 climbing=$(lunatik stop "../../../..$LUAEBPF_WORK/victim" 2>&1)
