@@ -613,7 +613,10 @@ status the CLI exits by.
   without a status, which `/dev/null` bound over `/dev/lunatik` in a mount
   namespace of its own stands for, fails `-e`, `-V`, `load`, `unload`, `run`,
   `stop` and `list` with exit 1, couldn't read, and nothing on stdout, and the
-  unload removes no module.
+  unload removes no module; a read or a write that fails, as those of
+  `/dev/net/tun` bound there do with no interface set, fails the same commands
+  with exit 1 and the system's message alone, with no position of the CLI's
+  (skips where the kernel builds no `CONFIG_TUN`).
 
 ### cpu
 
