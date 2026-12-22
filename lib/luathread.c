@@ -283,7 +283,7 @@ static void luathread_popargs(lunatik_object_t *runtime, int nargs)
 * each one whose body returned.
 * @function run
 * @tparam runtime runtime A sleepable Lunatik runtime whose script returns a function.
-* @tparam string name A descriptive name for the kernel thread.
+* @tparam string name A descriptive name for the kernel thread; the thread's name ends at its first NUL.
 * @param ... Lunatik objects passed to the thread body.
 * @treturn thread the thread, which this call keeps for the runtime that calls it: dropping it
 *   stops nothing, and the thread runs until its body returns, `stop` or the end of that runtime,

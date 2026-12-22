@@ -3487,7 +3487,8 @@ Regression tests for `luathread`.
   created unregistered.
 
 - **name**: the name `thread.run()` is given reaches the kernel task as
-  written, conversions included, instead of being taken as the format.
+  written, conversions included, instead of being taken as the format; a name
+  that holds a NUL starts the thread too, named by what precedes the NUL.
 
 - **task**: `thread:task()` returns a `task` object: for a spawned thread,
   reached through `lunatik._ENV.threads`, one reporting that thread (its `comm` is the

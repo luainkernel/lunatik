@@ -13,11 +13,13 @@ local BODY <const> = "tests/thread/dummy"
 local NAME <const> = "%s%p thread"
 
 return function()
-	local t = thread.run(lunatik.runtime(BODY), NAME)
-	local comm = t:task():comm()
+	for _, name in ipairs{NAME, NAME .. "\0x"} do
+		local worker = thread.run(lunatik.runtime(BODY), name)
+		local comm = worker:task():comm()
 
-	t:stop()
-	assert(comm == NAME, "the thread name was taken as a format: " .. comm)
+		worker:stop()
+		assert(comm == NAME, "thread.run named the thread " .. comm)
+	end
 	print("thread name: ok")
 	while not thread.shouldstop() do
 		linux.schedule(100)
