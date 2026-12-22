@@ -265,6 +265,7 @@ tests_install:
 	${INSTALL} -m 0644 tests/tc/Makefile tests/tc/*.bpf.c ${LUNATIK_TESTS_INSTALL_PATH}/tc
 	${INSTALL} -m 0644 tests/scx/Makefile tests/scx/*.bpf.c tests/scx/*.bpf.h ${LUNATIK_TESTS_INSTALL_PATH}/scx
 	${INSTALL} -m 0644 tests/fifo/Makefile tests/fifo/*.bpf.c ${LUNATIK_TESTS_INSTALL_PATH}/fifo
+	${INSTALL} -m 0644 tests/bpf/Makefile tests/bpf/*.bpf.c ${LUNATIK_TESTS_INSTALL_PATH}/bpf
 	${INSTALL} -m 0644 tests/luaebpf/*.bpf.lua tests/luaebpf/*.host.lua ${LUNATIK_TESTS_INSTALL_PATH}/luaebpf
 	${INSTALL} -m 0755 tools/shade.sh ${LUNATIK_TESTS_INSTALL_PATH}/darken
 	${MKDIR} ${LUNATIK_TESTS_INSTALL_PATH}/socket/unix ${SCRIPTS_INSTALL_PATH}/tests/socket/unix

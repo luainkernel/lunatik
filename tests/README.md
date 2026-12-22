@@ -104,13 +104,21 @@ Tests for the `bpf` module (pinned eBPF map access). Requires
   the refusal of a table spec with no `fields` and the cross-type rejection.
 - **map_softirq**: opens and exercises the hash map while loading a
   softirq runtime (atomic-context allocator path).
-- **probe**: a hardirq runtime's body, which runs with IRQs on, closes a
-  hash map and a queue map, and the pre handler of a kprobe on the
-  personality syscall, which `setarch` makes, sees the close of each raise
-  `not allowed with IRQs disabled` and then reads its `info`, which the
-  refusal left open. The maps stay pinned, so the handler's close is never
-  their last reference, and a module without the refusal closes them there
-  and fails the case (skips without `CONFIG_KPROBES` or `setarch`).
+- **probe**: one case a map type, `bpf/probe/hash`, `array`, `lru_hash`,
+  `lpm_trie`, `queue`, `stack` and `spinlock`, an array whose value holds
+  a `bpf_spin_lock`, which `spinlock.bpf.c` declares. A hardirq runtime's
+  body, which runs with IRQs on, calls every method the type takes and
+  closes the map, and the pre handler of a kprobe on the personality
+  syscall, which `setarch` makes, sees the close raise `not allowed with
+  IRQs disabled` and then calls each method on the map the refusal left
+  open: `update`, `remove` and `delete` of a hash and an LRU hash,
+  `update` and `delete` of a longest-prefix-match map, `update` of the
+  array with the lock and `push`, `peek` and `pop` of a queue and a stack
+  raise the same, and every `lookup` and `next` and the `update` of an
+  array of plain values go through. The maps stay pinned, so the
+  handler's close is never their last reference, and a module without a
+  refusal runs the call there and fails the case (skips without
+  `CONFIG_KPROBES` or `setarch`, and `spinlock` without `clang` or BTF).
 - The harness also cross-checks a Lua-written value with
   `bpftool map lookup` (kernel-to-userspace interop).
 
