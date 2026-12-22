@@ -132,6 +132,7 @@ IFACE="lunatik0"
 PEER="lunatik1"
 NETNS="lunatik_tc"
 HOST="10.198.0.1"
+MAC="02:00:00:00:c6:01" # given at creation: a host process, as udev, may replace a random address
 TARGET="10.198.0.2"
 PIN="/sys/fs/bpf/lunatik_tc"
 PORT=5569
@@ -322,7 +323,7 @@ cleanup
 make -C "$DIR" || { ktap_fail "failed to build TC program"; ktap_totals; exit 1; }
 
 ip netns add "$NETNS"
-ip link add "$IFACE" type veth peer name "$PEER"
+ip link add "$IFACE" address "$MAC" type veth peer name "$PEER"
 ip link set "$PEER" netns "$NETNS"
 ip addr add "$HOST/24" dev "$IFACE"
 ip link set "$IFACE" up
@@ -330,7 +331,6 @@ ip netns exec "$NETNS" ip addr add "$TARGET"/24 dev "$PEER"
 ip netns exec "$NETNS" ip link set "$PEER" up
 
 # pin the neighbor entries so ARP never competes with ICMP for the verdict
-MAC=$(cat /sys/class/net/$IFACE/address)
 PEER_MAC=$(ip netns exec "$NETNS" cat /sys/class/net/$PEER/address)
 ip neigh replace "$TARGET" lladdr "$PEER_MAC" dev "$IFACE" nud permanent
 ip netns exec "$NETNS" ip neigh replace "$HOST" lladdr "$MAC" dev "$PEER" nud permanent
