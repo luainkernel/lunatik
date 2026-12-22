@@ -185,8 +185,8 @@ int lunatik_resume(lua_State *Lto, lua_State *Lfrom, int ixfrom, int nargs)
 *   "cannot share SINGLE object" if a value cannot cross, numbering the
 *   arguments on the way in and the yielded values on the way back, or the error raised on
 *   resumption; "not allowed from the runtime itself" from under the runtime's own lock, the
-*   contexts `stop` names, where the resumption would wait on it; "EINTR" if the stop of the
-*   calling kernel thread, or a fatal signal to any other task, ends its wait for the runtime's
+*   contexts `runtime:stop` names, where the resumption would wait on it; "EINTR" if the stop of
+*   the calling kernel thread, or a fatal signal to any other task, ends its wait for the runtime's
 *   lock
 * @usage
 *   -- echo.lua, a runtime that hands back what it receives
