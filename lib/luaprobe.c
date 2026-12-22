@@ -53,6 +53,7 @@
 #include <linux/string.h>
 
 #include <lunatik.h>
+#include <lunatik_cfi.h>
 
 /***
 * Represents a registered kprobe.
@@ -327,7 +328,9 @@ static int luaprobe_disable(lua_State *L)
 */
 static int luaprobe_dump(lua_State *L)
 {
-	luaprobe_showregs(luaprobe_checkregs(L, 1));
+	struct pt_regs *regs = luaprobe_checkregs(L, 1); /* raises: inside lunatik_cfi_call that leaves IBT off */
+
+	(void)lunatik_cfi_call((luaprobe_showregs(regs), 0)); /* show_regs is void, and the macro keeps a value */
 	return 0;
 }
 
