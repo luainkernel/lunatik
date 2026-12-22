@@ -70,6 +70,8 @@ jobs:
         mv "$RUNNER_TEMP/$1/doc" "$RUNNER_TEMP/site"
         shift
         for tag; do mv "$RUNNER_TEMP/$tag/doc" "$RUNNER_TEMP/site/$(echo "${tag#v}" | cut -d. -f1-2)"; done
+        # a version lacks pages the others' switch links to, and Pages answers those with the root's 404.html alone
+        cp doc/style/404.html "$RUNNER_TEMP/site/"
         mv doc "$RUNNER_TEMP/site/master"
     - name: Deploy the site
       if: ${{ github.event_name == 'release' || github.event_name == 'workflow_dispatch' }}
