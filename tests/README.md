@@ -2403,7 +2403,9 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   `LOCAL_IN` hook: with the ping pinned to the last online CPU, each marked
   request is counted exactly once, by the runtime of that CPU; a burst that
   reaches the hook while the runtimes are still being created is accepted
-  without being counted; one set holds a hook per target, a hook without a
+  without being counted, and one whose ping dies or outlasts its bound fails
+  the case by ping's exit status, not as a lost packet; one set holds a hook
+  per target, a hook without a
   mark and one with a mark of 0 being two, as are two on one mark under
   different masks, and a second registration of the same one in a runtime is
   refused; a registration from a

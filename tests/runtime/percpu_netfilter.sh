@@ -18,7 +18,10 @@
 # script registers as a plain softirq runtime. The exactly-once assertion runs
 # on the shared hook, where it is structural. The burst starts when the script
 # reports the hook armed, and runs inside the spin every runtime does before
-# returning, so it arrives while no runtime is published. A build without the
+# returning, so it arrives while no runtime is published. A burst whose
+# ping dies or outlasts its bound fails the case by ping's exit status, even
+# with every reply counted, not as a lost packet, and a lost packet prints the
+# counts ping gave. A build without the
 # plain runtime's refusal would take nf_hook_mutex and allocate with GFP_KERNEL
 # under the runtime's spinlock, so those cases skip unless the loaded module is
 # the installed one and that file carries the refusal, which is inline and has
@@ -39,6 +42,7 @@ MODULE="luanetfilter"
 MARK=208
 COUNT=5
 BURST=10
+BOUND=30 # seconds, past the 10 ping waits for a reply when none came
 TRIES=100
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
@@ -55,21 +59,25 @@ cleanup()
 
 burst_when_armed()
 {
-	local try
+	local try summary status
 	for ((try = 0; try < TRIES; try++)); do
 		dmesg_since | grep -qF "$ARMED" && break
 		sleep 0.02
 	done
 	# preloaded: a flood's exit timer of two round trips can fire as ping exits, and crash iputils s20200821 to 20211215
 	# ping exits 0 once any reply arrived, so the replies are counted in its summary, which LC_ALL=C keeps untranslated
-	LC_ALL=C ping -f -l $BURST -c $BURST -m $MARK 127.0.0.1 2> /dev/null | grep -qF "$BURST received"
+	summary=$(LC_ALL=C timeout $BOUND ping -f -l $BURST -c $BURST -m $MARK 127.0.0.1 2> /dev/null) &&
+		grep -qF "$BURST received" <<< "$summary"
+	status=$?
+	[ $status -eq 0 ] || sed -n 's/.*packets transmitted/# ping: &/p' <<< "$summary"
+	return $status
 }
 
 late_refused()
 {
 	mark_dmesg
 	run_script --context=softirq "$@" "$LATE"
-	taskset -c "$cpu" ping -c 1 -m $MARK 127.0.0.1 > /dev/null 2>&1
+	taskset -c "$cpu" timeout $BOUND ping -c 1 -m $MARK 127.0.0.1 > /dev/null 2>&1
 	lunatik stop "$LATE" > /dev/null 2>&1
 	dmesg_since | grep -qF "percpu netfilter late: " || fail "the callback did not run"
 	dmesg_since | grep -q "percpu netfilter late: .*$REFUSAL" || \
@@ -80,7 +88,7 @@ count_pinned()
 {
 	local cpu="$1"
 	mark_dmesg
-	taskset -c "$cpu" ping -c $COUNT -i 0.2 -m $MARK 127.0.0.1 > /dev/null 2>&1
+	taskset -c "$cpu" timeout $BOUND ping -c $COUNT -i 0.2 -m $MARK 127.0.0.1 > /dev/null 2>&1
 	dmesg_since | grep -qF "couldn't find hook" && fail "a hook fired for a runtime that did not register it"
 	run_script "$CHECK"
 	check_dmesg || { ktap_totals; exit 1; }
@@ -118,7 +126,12 @@ mark_dmesg
 burst_when_armed &
 burst=$!
 run_script --context=softirq --percpu "$EARLY"
-wait $burst || fail "a marked ping was lost while the runtimes were being created"
+wait $burst
+status=$?
+# ping exits 0 or 1 only once it has counted its replies
+[ $status -le 1 ] || \
+	fail "the burst's ping failed: exit status $status, 124 past ${BOUND}s, above 128 a signal"
+[ $status -eq 0 ] || fail "a marked ping was lost while the runtimes were being created"
 count_pinned "$cpu"
 dmesg_since | grep -qF "percpu netfilter: nf_percpu:$cpu $COUNT" || \
 	fail "the burst was counted, or it missed the runtime of CPU $cpu: $(dmesg_since | grep 'percpu netfilter')"
