@@ -53,6 +53,9 @@ jobs:
         CONFIG_DEBUG_INFO_BTF=y
         # the kfuncs of luaxdp, luatc and luascx resolve only in a module that carries BTF
         CONFIG_DEBUG_INFO_BTF_MODULES=y
+        # tests/lib.sh reads /proc/config.gz to tell which cases this kernel cannot run
+        CONFIG_IKCONFIG=y
+        CONFIG_IKCONFIG_PROC=y
         CONFIG_BPF_SYSCALL=y
         CONFIG_BPF_JIT=y
         CONFIG_BPF_EVENTS=y
