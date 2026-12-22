@@ -34,15 +34,14 @@ struct {
 
 static char runtime[] = "tests/scx/pass";
 static const char tag[] = "scx_";
+static const char null[] = "scx_null"; /* the task whose enqueue passes no cls */
 
 extern int bpf_luascx_run(char *key, size_t key__sz, struct task_struct *task, struct luascx_task_class *cls) __ksym;
 
-static void record(struct task_struct *p, int ret, struct luascx_task_class *cls)
+static void record(char *comm, int ret, struct luascx_task_class *cls)
 {
-	char comm[TASK_COMM_LEN] = {};
 	struct record rec = {.ret = ret, .dsq = cls->dsq, .slice_ns = cls->slice_ns};
 
-	bpf_probe_read_kernel_str(comm, sizeof(comm), p->comm);
 	if (bpf_strncmp(comm, sizeof(tag) - 1, tag) == 0)
 		bpf_map_update_elem(&scx_record, comm, &rec, BPF_NOEXIST);
 }
@@ -67,10 +66,13 @@ void BPF_STRUCT_OPS(luascx_dispatch, s32 cpu, struct task_struct *prev)
 void BPF_STRUCT_OPS(luascx_enqueue, struct task_struct *p, u64 enq_flags)
 {
 	struct luascx_task_class cls = {.dsq = CLS_UNSET, .slice_ns = CLS_UNSET};
+	char comm[TASK_COMM_LEN] = {};
 
-	int ret = bpf_luascx_run(runtime, sizeof(runtime), p, &cls);
+	bpf_probe_read_kernel_str(comm, sizeof(comm), p->comm);
+	bool isnull = bpf_strncmp(comm, sizeof(null), null) == 0;
+	int ret = bpf_luascx_run(runtime, sizeof(runtime), p, isnull ? NULL : &cls);
 
-	record(p, ret, &cls);
+	record(comm, ret, &cls);
 	if (ret) {
 		cls.dsq = DSQ_DEFAULT;
 		cls.slice_ns = SCX_SLICE_DFL;
