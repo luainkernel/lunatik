@@ -39,6 +39,9 @@ All suites (reloads the modules before and unloads after):
 sudo lunatik test
 ```
 
+The run exits non-zero when a case fails, and when a suite exits non-zero
+without counting a failure, which the run names and counts as one.
+
 Individual suite:
 
 ```
@@ -515,6 +518,17 @@ soft lockup, an x86 NULL dereference, `Oops:`, a `general protection fault`
 without `Oops:`, `kernel BUG at` and `Unable to handle kernel` match both. On
 each of those lines `check_dmesg` and `run_test` fail. A `DEBUG:` line and
 debugobjects' `ODEBUG:` line match neither, and both functions pass over them.
+
+### totals
+
+Tests for what `tests/run.sh` reads of a suite, its totals and its exit status.
+Nothing is loaded: the script runs a copy of `run.sh` over a directory where
+every suite is empty but the one each case writes.
+
+A suite that exits 1 before its totals, one with a syntax error, one that is
+killed and one that exits 1 after totals with no failure are each named and
+counted as one failure, and the run exits 1. A suite that counted its own
+failures adds those alone, and one skipped whole leaves the run at exit 0.
 
 ### cli
 
