@@ -24,6 +24,27 @@ installed, the Lua heap of a runtime in each context after a full collection, an
 of an empty runtime in each context, 64 of them held against none. A ref is not built below 1024 MB
 free under the work directory.
 
+## examples-run.sh
+
+Runs the installed examples a change touches, each driven as its README says, and prints a line for each,
+as a pull request body says it. It is run as the user, calls `sudo` where it needs it, and takes the lock of
+the host itself, or goes on under the cycle that calls it:
+
+```sh
+bash tools/checks/examples-touched.sh examples/echod/daemon.lua examples/xiaomi/driver.lua | bash tools/examples-run.sh
+```
+
+```
+examples/echod: ran: a line sent to 127.0.0.1:1337 came back
+examples/xiaomi: only loaded: needs the Xiaomi Silent Mouse
+```
+
+What drives an example is its `stimulus.sh`, a file beside its scripts that loads them, triggers them and checks
+the effect its README shows; an example without one is not run. A new example brings its own, and the
+header of `tools/examples-run.sh` lists the functions it calls. It acts on no interface but the ones it creates.
+An error the kernel logged while an example ran is printed under its line, and the exit status is 0 only
+when every example ran and none logged one.
+
 ## debian_kernel_postinst_lunatik.sh
 
 Under Debian, copy this script into /etc/kernel/postinst.d/
