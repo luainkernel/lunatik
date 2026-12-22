@@ -13,6 +13,12 @@
 # reports a failure when the weak table lost it. Its verdict drops the first ping,
 # and the second passes with the kfunc logging no callback attached.
 #
+# The kept callback keeps its context when it sees the ping and passes the packet, which then
+# reaches the netfilter hook the script registers on LOCAL_IN, outside the callback: there each
+# accessor must raise "ctx is not set". The hook stops at the first that does not, and reads
+# packet and argument first, since a build without the check dereferences NULL in the other two.
+# The hook alone reports the pass, so the case fails when the ping never reaches it.
+#
 # The verdict cases send one ping each, whose payload size picks what the callback
 # of verdict.lua answers: nothing, a value that is not a number, an action as a
 # string, a number past the XDP actions, one below them, one whose low 32 bits are
@@ -73,7 +79,7 @@ DIR="$(dirname "$(readlink -f "$0")")"
 source "$DIR/../lib.sh"
 
 ktap_header
-ktap_plan 19
+ktap_plan 20
 
 skip_all()
 {
@@ -82,6 +88,7 @@ skip_all()
 	ktap_skip "xdp drop: verdict enforced correctly"
 	ktap_skip "xdp reattach: only the last attached callback runs"
 	ktap_skip "xdp detach: callback stops firing and traffic resumes"
+	ktap_skip "xdp kept: a ctx kept past its callback raises from every accessor"
 	ktap_skip "xdp attach: refuses a sleepable runtime"
 	ktap_skip "xdp zero-key: a zero-sized key is rejected without a crash"
 	ktap_skip "xdp process: a process-context runtime under the key is not dispatched"
@@ -105,12 +112,13 @@ command -v clang > /dev/null 2>&1 || skip_all "clang not available"
 cleanup()
 {
 	bpftool net detach xdp dev "$IFACE" 2>/dev/null
-	rm -f "${PIN}_pass" "${PIN}_drop" "${PIN}_reattach" "${PIN}_detach" "${PIN}_zerokey" "${PIN}_process" "${PIN}_percpu"
+	rm -f "${PIN}_pass" "${PIN}_drop" "${PIN}_reattach" "${PIN}_detach" "${PIN}_kept" "${PIN}_zerokey" "${PIN}_process" "${PIN}_percpu"
 	rm -f "${PIN}_verdict" "${PIN}_reload" "${PIN}_closing"
 	lunatik stop tests/xdp/pass > /dev/null 2>&1
 	lunatik stop tests/xdp/drop > /dev/null 2>&1
 	lunatik stop tests/xdp/reattach > /dev/null 2>&1
 	lunatik stop tests/xdp/detach > /dev/null 2>&1
+	lunatik stop tests/xdp/kept > /dev/null 2>&1
 	lunatik stop tests/xdp/attach_sleepable > /dev/null 2>&1
 	lunatik stop tests/xdp/process > /dev/null 2>&1
 	lunatik stop tests/xdp/percpu > /dev/null 2>&1
@@ -423,6 +431,8 @@ run_case xdp_drop.bpf.o "${PIN}_drop" drop.lua no "xdp drop" \
 run_case xdp_reattach.bpf.o "${PIN}_reattach" reattach.lua yes "xdp reattach" \
 	"xdp reattach: only the last attached callback runs" --context=softirq
 detach_case
+run_case xdp_kept.bpf.o "${PIN}_kept" kept.lua yes "xdp kept" \
+	"xdp kept: a ctx kept past its callback raises from every accessor" --context=softirq
 
 mark_dmesg
 run_script "tests/xdp/attach_sleepable"
