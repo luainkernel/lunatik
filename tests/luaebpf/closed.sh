@@ -17,6 +17,9 @@
 #   - the script with a kernel script beside its object asks the driver: closed, its run exits 1,
 #     the device refusing the write, and leaves nothing; open, it starts the runtime, and its stop
 #     takes the runtime and the root down
+#   - with the driver closed, the stop of bare whose object was removed under its run exits 0 and
+#     takes the link, the maps and the root down: its root records no runtime, so the stop reads no
+#     installed file to tell it so, and asks the driver nothing
 #
 # Usage: sudo bash tests/luaebpf/closed.sh
 
@@ -36,7 +39,7 @@ closed() {
 		"$LUAEBPF_WORK/closed" "$DEVICE" "$@"
 }
 
-luaebpf_start 4
+luaebpf_start 5
 luaebpf_device || fail "luaebpf: the case could not create $LUAEBPF_DEV"
 output=$(luaebpf_stage loader) || { comment "$output"; fail "luaebpf: loader.bpf.lua did not compile"; }
 cp "$LUAEBPF_OBJECTS/loader.bpf.o" "$LUAEBPF_OBJECTS/bare.bpf.o" || fail "luaebpf: the case could not install bare"
@@ -101,6 +104,19 @@ residue=$(luaebpf_residue loader)
 [ "$halted" -eq 0 ] && [ -z "$residue" ] ||
 	{ comment "$stopped"; fail "luaebpf: the stop of loader exited $halted, leaving$residue"; }
 ktap_pass "luaebpf: a program with a kernel script runs and stops through the driver"
+
+output=$(closed run --dev="$LUAEBPF_DEV" tests/luaebpf/bare 2>&1)
+[ -z "$output" ] || { comment "$output"; fail "luaebpf: the run the removed object is measured against failed"; }
+rm -f "$LUAEBPF_OBJECTS/bare.bpf.o"
+output=$(closed stop tests/luaebpf/bare 2>&1)
+status=$?
+left=$(ls -d "$LUAEBPF_ROOT/bare" 2>/dev/null)
+attached=$(luaebpf_attached)
+
+[ "$status" -eq 0 ] && [ -z "$output" ] ||
+	{ comment "$output"; fail "luaebpf: the closed stop of bare, its object removed, exited $status"; }
+[ -z "$left" ] && [ -z "$attached" ] || fail "luaebpf: the closed stop of bare, its object removed, left '$left' and program '$attached'"
+ktap_pass "luaebpf: a program with no kernel script whose object was removed under its run stops with the driver closed"
 
 check_dmesg
 ktap_totals

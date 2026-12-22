@@ -224,8 +224,9 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
    creates the maps the program file declares and pins each there under its name, beside
    `luaebpf_errors`, the map a program that may stop counts its errors in, and
    `luaebpf_errors-lines`, the lines of their places;
-2. starts the runtime for `<script>.lua`, when there is one, whose script opens those maps by that
-   path;
+2. when there is a `<script>.lua`, records its runtime in the root as `lunatik-runtime`, a symbolic
+   link, since bpffs creates no regular file, then starts that runtime, whose script opens those
+   maps by that path;
 3. attaches every program the object declares to `<ifname>`, an XDP program to the device and a TC
    one to its tcx ingress or egress, and pins each link at
    `/sys/fs/bpf/lunatik/<script>/<program>-link`, which keeps the program attached once the command
@@ -271,20 +272,26 @@ there to the kernel's trace ring and counts the stop at its line, which
 [When a program cannot be compiled or computed](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed)
 says. `lunatik stop <script>`
 runs it backwards: it detaches each link, stops the runtime and removes the pins, the root and each
-directory above it the root leaves empty. A root holds pins and nothing else, so a stop of a name
-that only parents other scripts' roots leaves them alone. `lunatik unload`, and `reload` and `test`
-with it, detaches every link under `/sys/fs/bpf/lunatik/` and removes the tree before it stops the
-runtimes, so no program outlives it, not even one with no runtime to stop.
+directory above it the root leaves empty. Whether there is a runtime to stop is read from the
+record its run left, not from the files installed when the stop runs, so a stop takes down the
+runtime of a script whose `<script>.lua` was removed under its run, and writes nothing to
+`/dev/lunatik` for a program with no kernel script whose object was. A root holds pins and its
+record and nothing else, so a stop of a name that only parents other scripts' roots leaves them
+alone. `lunatik unload`, and `reload` and `test` with it, detaches every link under
+`/sys/fs/bpf/lunatik/` and removes the tree before it stops the runtimes, so no program outlives
+it, not even one with no runtime to stop.
 
-A run of a script that is already running is refused before anything is touched. A script with an
+A run of a script that is already running is refused before anything is touched, even where its
+`<script>.lua` was removed under the running one, whose root records its runtime. A script with an
 object and no `<script>.lua` runs the program alone, with no runtime: it takes no `--context` and no
 `--percpu`, and with no runtime to refuse it, a second run redeploys it. Neither its run nor
 its stop writes to `/dev/lunatik` or loads a module, so a program of it that calls the runtime loads
 only where `lunatik load` has loaded the module that registers the call. `--dev` is required where
 there is an object and refused where there is none, both exiting 2 with the usage. A name with a
 dot has no root, since bpffs refuses the dot, and neither has one with an empty component, a leading
-or a doubled `/`, which would spell the root of a run registered under the other spelling: its run
-is refused, and its stop reaches no root. A TC program needs a libbpf
+or a doubled `/`, which would spell the root of a run registered under the other spelling, or a
+component named `lunatik-runtime`, which would be the record of the root above: its run is
+refused, and its stop reaches no root. A TC program needs a libbpf
 of 1.3.0 or later, where tcx begins; below it `run` refuses with `tcx needs libbpf 1.3.0`.
 
 ```Shell
