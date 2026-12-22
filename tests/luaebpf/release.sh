@@ -10,8 +10,9 @@
 #   - an unload that takes the program down waits twice, once for each callback of a release, leaves
 #     no module loaded and exits 0 with nothing printed
 #   - so does an unload after a stop, whose own takedown finds no program
-#   - an unload whose program is freed only after every other module is gone tries again, leaves no
-#     module loaded and exits 0 with nothing printed; a second pin, dropped then, makes the release late
+#   - an unload whose program is freed only once luaxdp and the modules it uses are all that is left
+#     tries again, leaves no module loaded and exits 0 with nothing printed; a second pin, dropped
+#     then, makes the release late
 #   - an unload whose program that pin holds for good leaves luaxdp, and exits 1 naming every
 #     module it left
 # The first two skip where the kernel has no rcutree.do_rcu_barrier, v6.6, or refuses the kprobe, and
