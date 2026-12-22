@@ -233,9 +233,9 @@ examples_install:
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/examples ${LUAEBPF_OBJECTS_INSTALL_PATH}/examples
 	${MKDIR} ${SCRIPTS_INSTALL_PATH}/examples
 	for d in $(EXAMPLE_DIRS); do \
-		${MKDIR} ${SCRIPTS_INSTALL_PATH}/examples/$$d; \
+		${MKDIR} ${SCRIPTS_INSTALL_PATH}/examples/$$d || exit 1; \
 		lua=$(call LUA_SCRIPTS,examples/$$d); \
-		$(call INSTALL_LUA,$$lua,${SCRIPTS_INSTALL_PATH}/examples/$$d); \
+		$(call INSTALL_LUA,$$lua,${SCRIPTS_INSTALL_PATH}/examples/$$d) || exit 1; \
 		$(call INSTALL_BPF,examples/$$d/*.lua,${LUAEBPF_OBJECTS_INSTALL_PATH}/examples/$$d); \
 	done
 
@@ -256,10 +256,10 @@ tests_install:
 	${MKDIR} ${SCRIPTS_INSTALL_PATH}/tests
 	${INSTALL} -m 0644 tests/lib.lua ${SCRIPTS_INSTALL_PATH}/tests
 	for d in $(TEST_DIRS); do \
-		${MKDIR} ${LUNATIK_TESTS_INSTALL_PATH}/$$d ${SCRIPTS_INSTALL_PATH}/tests/$$d; \
-		${INSTALL} -m 0755 tests/$$d/*.sh ${LUNATIK_TESTS_INSTALL_PATH}/$$d; \
+		${MKDIR} ${LUNATIK_TESTS_INSTALL_PATH}/$$d ${SCRIPTS_INSTALL_PATH}/tests/$$d || exit 1; \
+		${INSTALL} -m 0755 tests/$$d/*.sh ${LUNATIK_TESTS_INSTALL_PATH}/$$d || exit 1; \
 		lua=$(call LUA_SCRIPTS,tests/$$d); \
-		[ -z "$$lua" ] || ${INSTALL} -m 0644 $$lua ${SCRIPTS_INSTALL_PATH}/tests/$$d; \
+		[ -z "$$lua" ] || ${INSTALL} -m 0644 $$lua ${SCRIPTS_INSTALL_PATH}/tests/$$d || exit 1; \
 	done
 	${INSTALL} -m 0644 tests/xdp/Makefile tests/xdp/*.bpf.c ${LUNATIK_TESTS_INSTALL_PATH}/xdp
 	${INSTALL} -m 0644 tests/tc/Makefile tests/tc/*.bpf.c ${LUNATIK_TESTS_INSTALL_PATH}/tc
@@ -272,7 +272,7 @@ tests_install:
 	${INSTALL} -m 0644 tests/socket/*.lua ${SCRIPTS_INSTALL_PATH}/tests/socket
 	${INSTALL} -m 0755 tests/socket/unix/*.sh ${LUNATIK_TESTS_INSTALL_PATH}/socket/unix
 	${INSTALL} -m 0644 tests/socket/unix/*.lua ${SCRIPTS_INSTALL_PATH}/tests/socket/unix
-	for f in $(TEST_PEERS); do ${INSTALL} -m 0644 $$f ${LUNATIK_TESTS_INSTALL_PATH}/$${f#tests/}; done
+	for f in $(TEST_PEERS); do ${INSTALL} -m 0644 $$f ${LUNATIK_TESTS_INSTALL_PATH}/$${f#tests/} || exit 1; done
 	# a luaebpf case compiles its own program files: the corpora write their oracle where they compile
 	for d in $(filter-out luaebpf,$(TEST_DIRS)); do \
 		$(call INSTALL_BPF,tests/$$d/*.lua,${LUAEBPF_OBJECTS_INSTALL_PATH}/tests/$$d); \
