@@ -182,9 +182,8 @@ skip without `cryptd` and `ansi_cprng`, which select the APIs they reach.
   over 64-byte public keys, two `ecdh-nist-p384` ones a 48-byte secret over
   96-byte keys, two allocated by the driver name `ecdh-nist-p256-generic` a
   32-byte secret over 64-byte keys, and two `ecdh-nist-p192` ones, where the
-  kernel serves and generates its key, a 24-byte secret over 48-byte keys;
-  P-192 key generation is answered by `EINVAL` where the kernel serves the
-  curve and `ENOENT` in FIPS mode, which serves no P-192.
+  kernel generates a key for it, a 24-byte secret over 48-byte keys: v6.10 and
+  later raise `EINVAL`, and FIPS mode, which serves no P-192, `ENOENT`.
   A sender's generated key wraps a string with `gcm(aes)` under an
   `hkdf` of its secret with a key generated in the kernel, which unwraps it from
   the sender's public key. `sharedsecret` answers nil and `EINVAL` for the peer's
