@@ -162,14 +162,8 @@ scripts_install:
 	${MAKE} -C luaebpf LUNATIK=${CURDIR} install
 
 scripts_uninstall:
-	${RM} ${SCRIPTS_INSTALL_PATH}/driver.lua
-	${RM} ${SCRIPTS_INSTALL_PATH}/class.lua
-	${RM} ${SCRIPTS_INSTALL_PATH}/mailbox.lua
-	${RM} ${SCRIPTS_INSTALL_PATH}/net.lua
-	${RM} ${SCRIPTS_INSTALL_PATH}/struct.lua
-	${RM} ${SCRIPTS_INSTALL_PATH}/netlink.lua
-	${RM} ${SCRIPTS_INSTALL_PATH}/util.lua
-	${RM} ${SCRIPTS_INSTALL_PATH}/lighten.lua
+	${RM} $(foreach f,driver class mailbox net struct netlink util lighten,\
+		${SCRIPTS_INSTALL_PATH}/$(f).lua ${SCRIPTS_INSTALL_PATH}/$(f).lua.p7s)
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/lunatik
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/socket
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/netlink
