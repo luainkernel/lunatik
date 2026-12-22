@@ -1999,7 +1999,10 @@ higher-level `netlink.*` modules built on top of it.
   to, and takes both at the top of their range; it refuses a unicast to port id
   0 and a family named with the empty string, with `GENL_NAMSIZ` bytes or with
   the name it registered (`EEXIST`), and registers the longest name. Once the
-  script stops, `genl` finds neither family.
+  script stops, `genl` finds neither family. Where the hardirq refusal meets an
+  earlier one, the case asserts that the earlier one answers: a percpu hardirq
+  run raises the percpu one, and a call from a hardirq runtime resumed past its
+  body the armed one.
 - **nl80211**: loads `mac80211_hwsim` (simulated wifi), then
   `netlink.nl80211.interface` lists the simulated `wlan` interfaces over the
   nl80211 generic netlink family
