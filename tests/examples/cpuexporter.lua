@@ -48,7 +48,7 @@ function cpu.online()
 end
 
 function cpu.stats(id)
-	return samples[#replies + 1][id]
+	return samples[#replies + 1][id] or nil -- false is a CPU gone offline since cpu.online() yielded it
 end
 
 package.loaded["socket.unix"] = unix
@@ -76,5 +76,26 @@ end
 test("a sample is a value with no timestamp", function()
 	local reply = scrape({[0] = stats(0, 0)}, {[0] = stats(25, 75)})
 	reports(reply, 0, "25.00")
+end)
+
+test("a CPU gone offline as the daemon loads is left out", function()
+	local reply = scrape({[0] = stats(0, 0), [1] = false}, {[0] = stats(25, 75)})
+	reports(reply, 0, "25.00")
+	reports(reply, 1, nil)
+end)
+
+test("a CPU gone offline during a scrape is left out", function()
+	local reply = scrape({[0] = stats(0, 0), [1] = stats(0, 0)}, {[0] = stats(25, 75), [1] = false})
+	reports(reply, 0, "25.00")
+	reports(reply, 1, nil)
+end)
+
+test("a CPU brought online is reported from its second scrape", function()
+	local first, second = scrape({[0] = stats(0, 0)}, {[0] = stats(25, 75), [1] = stats(900, 100)},
+		{[0] = stats(75, 125), [1] = stats(910, 190)})
+	reports(first, 0, "25.00")
+	reports(first, 1, nil)
+	reports(second, 0, "50.00")
+	reports(second, 1, "10.00")
 end)
 
