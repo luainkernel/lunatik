@@ -21,6 +21,12 @@
 # reaches the kernel; the five that are not an action log "invalid action", which
 # no other case logs, and each case reads back the line its callback printed.
 #
+# The closing case pings a script whose callback answers, then stops it in the background: a
+# finalizer prints a line and holds the stop, with the runtime closed and still registered, and
+# the ping sent then has lunatik_run return -ENXIO to the kfunc. The program drops a ping only on
+# exactly -1, so a build whose kfunc answers the errno as it came lets that ping through. The stop
+# still runs once the ping is over, so the -1 is not the one a runtime no longer registered gets.
+#
 # The compiled cases attach no C program: `lunatik run --dev=` loads the object `make install`
 # compiled from compiled_pass.bpf.lua or compiled_drop.bpf.lua, with no kernel script and no
 # callback, so the verdict is read off the ping and the program off the device.
@@ -45,6 +51,7 @@ MAC="02:00:00:00:c7:01"
 PREFIX="xdp verdict: "
 INVALID="$MODULE: invalid action"
 RAISED="${PREFIX}raised"
+CLOSING="xdp closing: a call while the script stops returns exactly -1"
 RELOADED="xdp reload: the callback runs after lunatik_run reloads under an attached program"
 
 # the verdict cases: the payload sizes verdict.lua reads, the case each picks, what it logs
@@ -66,7 +73,7 @@ DIR="$(dirname "$(readlink -f "$0")")"
 source "$DIR/../lib.sh"
 
 ktap_header
-ktap_plan 18
+ktap_plan 19
 
 skip_all()
 {
@@ -79,6 +86,7 @@ skip_all()
 	ktap_skip "xdp zero-key: a zero-sized key is rejected without a crash"
 	ktap_skip "xdp process: a process-context runtime under the key is not dispatched"
 	ktap_skip "xdp percpu: the callback runs on the instance of the receiving CPU"
+	ktap_skip "$CLOSING"
 	ktap_skip "xdp compiled pass: a compiled program lets the ping through"
 	ktap_skip "xdp compiled drop: a compiled program blocks the ping"
 	for title in "${VERDICT_TITLES[@]}"; do
@@ -98,7 +106,7 @@ cleanup()
 {
 	bpftool net detach xdp dev "$IFACE" 2>/dev/null
 	rm -f "${PIN}_pass" "${PIN}_drop" "${PIN}_reattach" "${PIN}_detach" "${PIN}_zerokey" "${PIN}_process" "${PIN}_percpu"
-	rm -f "${PIN}_verdict" "${PIN}_reload"
+	rm -f "${PIN}_verdict" "${PIN}_reload" "${PIN}_closing"
 	lunatik stop tests/xdp/pass > /dev/null 2>&1
 	lunatik stop tests/xdp/drop > /dev/null 2>&1
 	lunatik stop tests/xdp/reattach > /dev/null 2>&1
@@ -107,6 +115,7 @@ cleanup()
 	lunatik stop tests/xdp/process > /dev/null 2>&1
 	lunatik stop tests/xdp/percpu > /dev/null 2>&1
 	lunatik stop tests/xdp/verdict > /dev/null 2>&1
+	lunatik stop tests/xdp/closing > /dev/null 2>&1
 	lunatik stop tests/xdp/compiled_pass > /dev/null 2>&1
 	lunatik stop tests/xdp/compiled_drop > /dev/null 2>&1
 	ip netns del "$NETNS" 2>/dev/null
@@ -268,6 +277,40 @@ percpu_case()
 	ktap_pass "$title"
 }
 
+closing_case()
+{
+	local answered stop dropped held
+
+	bpftool prog load "$DIR/xdp_closing.bpf.o" "${PIN}_closing" type xdp ||
+		{ ktap_fail "$CLOSING: failed to load XDP program"; return 1; }
+	bpftool net attach xdp pinned "${PIN}_closing" dev "$IFACE" ||
+		{ ktap_fail "$CLOSING: failed to attach XDP program"; rm -f "${PIN}_closing"; return 1; }
+
+	mark_dmesg
+	run_script --context=softirq "tests/xdp/closing"
+	ip netns exec "$NETNS" ping -c 1 -W 2 "$TARGET" > /dev/null 2>&1
+	answered=$?
+
+	lunatik stop tests/xdp/closing > /dev/null 2>&1 &
+	stop=$!
+	awaited dmesg_reaches "xdp closing: held" 1
+	ip netns exec "$NETNS" ping -c 1 -W 2 "$TARGET" > /dev/null 2>&1
+	dropped=$?
+	kill -0 "$stop" 2>/dev/null
+	held=$?
+	wait "$stop"
+
+	bpftool net detach xdp dev "$IFACE" 2>/dev/null
+	rm -f "${PIN}_closing"
+
+	check_dmesg || { ktap_fail "$CLOSING: script raised an error"; return 1; }
+	dmesg_since | grep -qF "xdp closing: answered" || { ktap_fail "$CLOSING: the callback did not run"; return 1; }
+	[ "$answered" -eq 0 ] || { ktap_fail "$CLOSING: the ping before the stop was dropped"; return 1; }
+	[ "$held" -eq 0 ] || { ktap_fail "$CLOSING: the stop ended before the ping did"; return 1; }
+	[ "$dropped" -ne 0 ] || { ktap_fail "$CLOSING: the ping during the stop got through"; return 1; }
+	ktap_pass "$CLOSING"
+}
+
 verdict_fail()
 {
 	local title
@@ -391,6 +434,7 @@ zerokey_case
 process_case
 percpu_case
 verdict_case
+closing_case
 compiled_case compiled_pass yes "xdp compiled pass: a compiled program lets the ping through"
 compiled_case compiled_drop no "xdp compiled drop: a compiled program blocks the ping"
 reload_case

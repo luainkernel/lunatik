@@ -3419,6 +3419,13 @@ bound before, and a first attach, which finds nothing, logs nothing.
   let through would drop the ping or go unlogged. The five that are not an
   action log "invalid action" and the raise logs its message.
 
+- **xdp closing**: a ping passes through the callback, then the script is stopped,
+  a finalizer holds the stop, and a second ping reaches the kfunc while the
+  runtime is closed and still registered. `bpf_luaxdp_run` returns exactly `-1`,
+  the one value on which the program drops the ping, and not the `-ENXIO`
+  `lunatik_run` returned. The case also fails when the stop ended before the ping
+  did, since a script no longer registered gets `-1` too.
+
 - **xdp compiled pass**, **xdp compiled drop**: the same two verdicts from a
   program `make install` compiled out of `compiled_pass.bpf.lua` and
   `compiled_drop.bpf.lua`, with no C program, no kernel script and no callback:
