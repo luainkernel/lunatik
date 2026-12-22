@@ -11,7 +11,8 @@
 * is `x || y`, the SEC1 uncompressed point without its leading `0x04`, and a shared secret is the x
 * coordinate of the product, the raw ECDH output a KDF such as `crypto.hkdf` takes. The shared
 * secret is a Lua string, which Lua does not zero when it collects it, nor the private key a script
-* passes to the constructor: a key the kernel generates never is one.
+* passes to the constructor, unless the runtime called `lunatik.sensitive` first: a key the kernel
+* generates never is one.
 * @classmod crypto_kpp
 */
 

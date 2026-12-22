@@ -5,8 +5,9 @@
 
 /***
 * Manages Lunatik runtimes — isolated Lua states running in the kernel.
-* In a softirq or hardirq runtime the module holds only `cpu` and `_ENV`: `runtime` and `percpu`
-* exist in a process runtime alone, and the `io` library is not opened there and `require` refuses it.
+* In a softirq or hardirq runtime the module holds only `cpu`, `sensitive` and `_ENV`: `runtime` and
+* `percpu` exist in a process runtime alone, and the `io` library is not opened there and `require`
+* refuses it.
 * @module lunatik
 * @pragma nostrip
 */
@@ -74,31 +75,73 @@ void lunatik_free(const void *ptr)
 }
 EXPORT_SYMBOL(lunatik_free);
 
+static void lunatik_kvfreesensitive(const void *ptr, size_t size)
+{
+	if (is_vmalloc_addr(ptr))
+		kvfree_sensitive(ptr, size);
+	else
+		kfree_sensitive(ptr); /* the whole block: a binding's string can end before what the binding wrote */
+}
+
+static void lunatik_kvfreesensitivedeferred(lunatik_defer_t *defer)
+{
+	lunatik_kvfreesensitive(defer, sizeof(lunatik_defer_t));
+}
+
+static void lunatik_freesensitive(void *ptr, size_t size)
+{
+	if (lunatik_canfree(ptr))
+		lunatik_kvfreesensitive(ptr, size);
+	else if (ptr != NULL) {
+		memzero_explicit(ptr, size); /* lunatik_kvfreesensitivedeferred is given no size */
+		lunatik_defer((lunatik_defer_t *)ptr, lunatik_kvfreesensitivedeferred);
+	}
+}
+
+#define lunatik_issensitive(runtime)	(lunatik_runtimeof(runtime)->sensitive)
+
+static inline void lunatik_freeblock(lunatik_object_t *runtime, void *ptr, size_t size)
+{
+	if (lunatik_issensitive(runtime))
+		lunatik_freesensitive(ptr, size);
+	else
+		lunatik_free(ptr);
+}
+
+static inline void *lunatik_keepblock(lunatik_object_t *runtime, void *ptr, size_t osize, size_t nsize)
+{
+	if (lunatik_issensitive(runtime) && is_vmalloc_addr(ptr))
+		memzero_explicit((char *)ptr + nsize, osize - nsize); /* its free will name nsize */
+	return ptr;
+}
+
 /***
 * Isolated Lua state running within the Linux kernel.
 * @type runtime
 */
 static void *lunatik_alloc(void *ud, void *optr, size_t osize, size_t nsize)
 {
+	lunatik_object_t *runtime = (lunatik_object_t *)ud;
+
 	if (nsize == 0) {
-		lunatik_free(optr);
+		lunatik_freeblock(runtime, optr, osize);
 		return NULL;
 	}
 
-	lunatik_object_t *runtime = (lunatik_object_t *)ud;
 	gfp_t gfp = lunatik_gfp(runtime);
 	gfp_t nowarn = lunatik_maskgfp(gfp) | __GFP_NOWARN; /* Lua raises on a NULL */
 	size_t size = lunatik_blocksize(nsize); /* room for the item lunatik_free writes */
 
-	if (lunatik_cankrealloc(optr, nsize, gfp))
+	/* krealloc kfrees the block it moves, its bytes in it */
+	if (!lunatik_issensitive(runtime) && lunatik_cankrealloc(optr, nsize, gfp))
 		return krealloc(optr, size, nowarn);
 
 	void *nptr = gfp == GFP_KERNEL ? kvmalloc(size, nowarn) : kmalloc(size, nowarn);
 	if (nptr == NULL) /* if shrinking, it's safe to return optr */
-		return nsize <= osize ? optr : nptr;
+		return nsize <= osize ? lunatik_keepblock(runtime, optr, osize, nsize) : nptr;
 	else if (optr != NULL) {
 		memcpy(nptr, optr, min(osize, nsize));
-		lunatik_free(optr);
+		lunatik_freeblock(runtime, optr, osize);
 	}
 	return nptr;
 }
@@ -235,15 +278,41 @@ static int lunatik_cpu(lua_State *L)
 	return 1;
 }
 
+/***
+* Has the calling runtime zero every block of memory it frees from the call on, so that a secret it
+* holds does not outlive it in freed memory: its strings, a string a `crypto` call returns among
+* them, what a buffer or a table leaves as it grows, the page a script's file is loaded through and,
+* as the runtime closes, all it still holds. It cannot be undone, and calling it again does nothing. It
+* covers the calling runtime alone, so each runtime that holds the secret calls it, before it reads
+* or derives the secret; the body of a percpu script calls it once per runtime. It may be called in
+* any context. Each free and each resize then costs a zeroing, and a resize a copy.
+*
+* It does not cover what the runtime freed before the call, the source of its script among it; the
+* memory of an object, as the bytes of a `data`, which the script overwrites before it drops the
+* object; nor the kernel stack a call ran on, where Lua builds a string of up to 256 bytes.
+* @function sensitive
+* @within lunatik
+* @usage
+*   local lunatik = require("lunatik")
+*   lunatik.sensitive() -- before the runtime reads or derives the secret
+*/
+static int lunatik_sensitive(lua_State *L)
+{
+	lunatik_runtimeof(lunatik_toruntime(L))->sensitive = true;
+	return 0;
+}
+
 static const luaL_Reg lunatik_lib[] = {
 	{"runtime", lunatik_lruntime},
 	{"percpu", lunatik_percpu},
 	{"cpu", lunatik_cpu},
+	{"sensitive", lunatik_sensitive},
 	{NULL, NULL}
 };
 
 static const luaL_Reg lunatik_stub_lib[] = {
 	{"cpu", lunatik_cpu},
+	{"sensitive", lunatik_sensitive},
 	{NULL, NULL}
 };
 
@@ -434,6 +503,7 @@ int lunatik_newruntime(lunatik_object_t **pruntime, lua_State *Lfrom, const char
 	lunatik_cstack(runtime) = Lfrom ? lunatik_cstack(lunatik_toruntime(Lfrom)) : current_stack_pointer;
 	lunatik_toruntime(L) = runtime;
 	lunatik_runtimeof(runtime)->ready = false;
+	lunatik_runtimeof(runtime)->sensitive = false;
 	lunatik_runtimeof(runtime)->cpu = cpu;
 	lunatik_runtimeof(runtime)->percpu = percpu;
 

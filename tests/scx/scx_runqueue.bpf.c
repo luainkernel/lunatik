@@ -17,6 +17,7 @@ struct luascx_task_class {
 #define RUNQUEUE_CALLS	6
 
 static char runtime[] = "tests/scx/runqueue";
+static char sensitive[] = "tests/scx/sensitive";
 static u32 calls;
 
 extern int bpf_luascx_run(char *key, size_t key__sz, struct task_struct *task, struct luascx_task_class *cls) __ksym;
@@ -35,6 +36,7 @@ void BPF_STRUCT_OPS(runqueue_enqueue, struct task_struct *p, u64 enq_flags)
 	if (calls < RUNQUEUE_CALLS) {
 		__sync_fetch_and_add(&calls, 1);
 		bpf_luascx_run(runtime, sizeof(runtime), p, &cls);
+		bpf_luascx_run(sensitive, sizeof(sensitive), p, &cls);
 	}
 	scx_min_dsq_insert(p, SCX_DSQ_GLOBAL, SCX_SLICE_DFL, enq_flags);
 }

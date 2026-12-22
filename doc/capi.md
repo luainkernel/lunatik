@@ -197,7 +197,7 @@ once the script has loaded.
 _lunatik\_runtime()_ opens the Lua standard libraries
 [present on Lunatik](guide/04-lua.md).
 A softirq or hardirq runtime opens every one of them but `io`, and its `lunatik` library carries
-only `lunatik.cpu` and `lunatik._ENV`.
+only `lunatik.cpu`, `lunatik.sensitive` and `lunatik._ENV`.
 If successful, _lunatik\_runtime()_ sets the address pointed by `pruntime` and
 [Lua's extra space](https://www.lua.org/manual/5.5/manual.html#lua_getextraspace)
 with a pointer for the new created `runtime` environment,
@@ -1558,6 +1558,12 @@ allocation fails, which returns `ptr` itself, still `osize` bytes long. When
 `ptr` is `NULL`, `osize` is not read as a size: either `0` or a type tag is
 accepted.
 
+In a runtime whose script called `lunatik.sensitive`, a block is zeroed before it is freed, at size
+zero and when a resize moves it, as every resize that allocates does there: whole where it came from
+`kmalloc`, and over `osize` bytes where it came from `vmalloc`, so a binding passes an `osize` that
+covers every byte it wrote there. A shrink whose allocation fails zeroes what a `vmalloc`'d block
+holds past `nsize`.
+
 ### lunatik\_free
 ```C
 void lunatik_free(const void *ptr);
@@ -1572,6 +1578,9 @@ takes a runqueue lock. Such a block is freed on a kernel worker, its first bytes
 from 7.0 on a block of `lunatik_malloc` whatever its size. `lunatik_realloc` frees the same way, at
 size zero and when it moves a block; under the marker, from 7.0 on, it moves every block it resizes,
 since `krealloc` would `kfree` the one it moves.
+
+It has no runtime to ask, so it zeroes nothing where a script called `lunatik.sensitive`: a binding
+frees a block that held what a call read or computed with `lunatik_realloc(L, ptr, osize, 0)`.
 
 A block a binding allocates itself, with `kmalloc`, and frees here or hands
 [`lunatik_pushexternalstring`](#lunatik_pushexternalstring) needs that room too: it is allocated
@@ -1739,7 +1748,8 @@ Answers a request that wrote its result at `offset` into `buffer`, a
 kernel returned for it: moves the `len` bytes at `offset` to the buffer's start, as the result of
 `crypto.aead`, which follows its associated data, needs, pushes them as a string with
 [`lunatik_pushexternalstring`](#lunatik_pushexternalstring), which then owns the buffer, and returns `1`.
-For a negative `ret` it frees the buffer with [`lunatik_free`](#lunatik_free), having moved nothing, and
+For a negative `ret` it frees the buffer with [`lunatik_realloc`](#lunatik_realloc) at size zero, which
+zeroes it where the script called `lunatik.sensitive`, having moved nothing, and
 raises the errno's name, or, where `ret` is `outcome`, the errno a script reads as an outcome, as
 `crypto.aead`'s `EBADMSG` and `crypto.kpp`'s `EINVAL` are, pushes nil and its name with
 [`lunatik_pushfail`](#lunatik_pushfail) and returns `2`; an `outcome` of `0` names none.
