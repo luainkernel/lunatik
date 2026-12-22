@@ -40,8 +40,8 @@ jobs:
       run: |
         # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
         bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq build-essential bc bison flex libssl-dev dwarves libelf-dev libbpf-dev libncurses-dev clang llvm pkg-config libpcap-dev lua5.5 m4 lld linux-tools-common qemu-system-x86 iproute2 iw socat conntrack pipx'
-        # virtme-ng brings vng and virtme-configkernel; its bin lands under ~/.local/bin
-        pipx install virtme-ng
+        # pinned: virtme-configkernel's list of options is the release's
+        bash harness/tools/retry.sh 5 90 pipx install virtme-ng==1.42
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
     - name: Setup kernel ${{ matrix.kernel-version }}
       run: |
