@@ -33,6 +33,7 @@ IFACE="luaebpf0"
 PEER="luaebpf1"
 NETNS="lunatik_luaebpf"
 HOST="10.197.0.1"
+MAC="02:00:00:00:c5:01" # given at creation: a host process, as udev, may replace a random address
 TARGET="10.197.0.2"
 PORT=5570
 PAYLOAD=1024 # PAYLOAD in nonlinear.bpf.lua
@@ -175,7 +176,7 @@ for tool in socat tc; do
 done
 
 ip netns add "$NETNS"
-ip link add "$IFACE" mtu "$MTU" type veth peer name "$PEER" mtu "$MTU"
+ip link add "$IFACE" address "$MAC" mtu "$MTU" type veth peer name "$PEER" mtu "$MTU"
 ip link set "$PEER" netns "$NETNS"
 ip addr add "$HOST/24" dev "$IFACE"
 ip link set "$IFACE" up
