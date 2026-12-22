@@ -2397,8 +2397,8 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   that character, so does one whose directory carries a hyphen and a period,
   `my-dir.d/body` for `tests/runtime/my-dir.d/body`, which the test makes, a
   script with no directory, the library `class` here, names it after its one
-  component: `runtime/longsleeper`, longer than the 15 characters a task's
-  comm holds, is cut to `runtime/longsle` there, and `/proc/<pid>/comm` shows
+  component: `thread/shouldstop`, longer than the 15 characters a task's
+  comm holds, is cut to `thread/shouldst` there, and `/proc/<pid>/comm` shows
   the whole name while the body runs, a case that skips outside the initial
   pid namespace, the check reads each comm through the thread
   `lunatik._ENV.threads` holds.

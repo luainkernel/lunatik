@@ -29,7 +29,7 @@ HYPHEN="tests/runtime/my-body"
 PERIOD="tests/runtime/my.body"
 DIRECTORY="tests/runtime/my-dir.d/body"
 TOPLEVEL="class"
-LONG="tests/runtime/longsleeper"
+LONG="tests/thread/shouldstop"
 SCRIPTS=("$UNDERSCORE" "$HYPHEN" "$PERIOD" "$DIRECTORY" "$TOPLEVEL" "$LONG")
 MADE="/lib/modules/lua/tests/runtime/my-dir.d"
 WHOLE="spawn: /proc/<pid>/comm shows the whole of a longer name while the body runs"
@@ -85,9 +85,9 @@ named "${comm[$PERIOD]}" "runtime/my.body" \
 named "${comm[$DIRECTORY]}" "my-dir.d/body" \
 	"spawn: a script whose directory carries a hyphen and a period names its thread after its last two components"
 named "${comm[$TOPLEVEL]}" "class" "spawn: a script with no directory names its thread after its one component"
-named "${comm[$LONG]}" "runtime/longsle" "spawn: a task's comm holds the first 15 characters of a longer name"
+named "${comm[$LONG]}" "thread/shouldst" "spawn: a task's comm holds the first 15 characters of a longer name"
 if initpidns; then
-	named "$shown" "runtime/longsleeper" "$WHOLE"
+	named "$shown" "thread/shouldstop" "$WHOLE"
 else
 	ktap_skip "$WHOLE: suite runs in a pid namespace of its own"
 fi

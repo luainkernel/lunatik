@@ -12,7 +12,7 @@ local scripts = {
 	"tests/runtime/my.body",
 	"tests/runtime/my-dir.d/body",
 	"class",
-	"tests/runtime/longsleeper",
+	"tests/thread/shouldstop",
 }
 
 for _, script in ipairs(scripts) do
