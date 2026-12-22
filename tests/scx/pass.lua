@@ -57,6 +57,10 @@ function cells.scx_local_on(task)
 	return ext.dsq.LOCAL_ON | task:cpu(), ext.slice.INF
 end
 
+function cells.scx_null()
+	return ext.dsq.GLOBAL, SLICE
+end
+
 function cells.scx_keep(task, ctx)
 	kept.ctx, kept.task = ctx, task
 end

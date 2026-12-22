@@ -162,17 +162,17 @@ static int luascx_handler(lua_State *L, luascx_ctx_t *ctx)
 	return ret < 0 ? ret : luascx_decision(L, ctx);
 }
 
-__bpf_kfunc int bpf_luascx_run(char *key, size_t key__sz, struct task_struct *task, struct luascx_task_class *cls)
+__bpf_kfunc int bpf_luascx_run(char *key, size_t key__sz, struct task_struct *task, struct luascx_task_class *cls__nullable)
 {
 	int ret = -1;
 	unsigned long flags;
 
-	if (!cls)
+	if (!cls__nullable)
 		return -1;
 
 	luascx_ctx_t ctx = {
 		.task = task,
-		.cls  = cls,
+		.cls  = cls__nullable,
 	};
 
 	lunatik_setrunqueue(flags);
