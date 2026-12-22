@@ -1680,6 +1680,15 @@ suite's own; each tears down before it reads its verdict.
   detaches the other roots and removes the tree, then exits 1 with the detach's
   message; one by a user other than root exits 1 with only the device's
   refusal on stderr.
+- **release**: an unload waits for the kernel to release the module a program
+  just taken down called. The program, which calls `bpf_luaxdp_run`, is held by
+  a second pin until a second after the unload has removed every module it can,
+  and the unload still leaves no module loaded, exits 0 and prints nothing; so
+  does one after a `stop`, whose own takedown finds no program. While the pin
+  holds the program for good, the unload waits its 25 seconds, exits 0 with
+  nothing printed and leaves `luaxdp` loaded. One while another process has
+  `/dev/lunatik` open, which holds `luadevice`, exits 0 without that wait.
+  Skipped where the kernel publishes no BTF for `luaxdp`.
 - **undo**: a run that fails at any step exits 1 with that step's message and
   leaves no pin root, no runtime and nothing on the device: a program the
   verifier rejects after libbpf pinned the maps, a kernel script that raises, a

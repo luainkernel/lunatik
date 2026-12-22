@@ -8,6 +8,7 @@ local config = require("lunatik.config")
 
 local DEVICE <const>       = "/dev/lunatik"
 local COPYRIGHT <const>    = "Copyright (C) 2023-2026 Ring Zero Desenvolvimento de Software LTDA."
+local RELEASE <const>      = 25
 local PINS_PATH <const>    = "/sys/fs/bpf/lunatik/"
 local TESTS_PATH <const>   = "/usr/local/share/lunatik/tests"
 local SCRIPTS_PATH <const> = "/lib/modules/lua/"
@@ -36,6 +37,7 @@ local SHUTDOWN <const> = [[
 ]]
 
 local modules = config.modules
+local kfuncs = {"luascx", "luatc", "luaxdp"} -- the modules a compiled program calls
 
 local function quote(word)
 	return "'" .. word:gsub("'", "'\\''") .. "'"
@@ -127,6 +129,14 @@ local function unload_unused()
 	return removed
 end
 
+-- the kernel drops a program's hold on the module of a kfunc it calls only after its takedown has returned
+local function lingering()
+	for _, m in ipairs(kfuncs) do
+		if (refcount(m) or 0) > 0 then return true end
+	end
+	return false
+end
+
 -- a directory under a root is another script's root, as tests/xdp/pass's is under tests
 local function pins(root)
 	local found = {}
@@ -163,9 +173,12 @@ local function unload_modules()
 		local ok, result = dostring(SHUTDOWN)
 		if not ok then error(result, 0) end
 	end
-	repeat
-		local removed = unload_unused()
-	until removed == 0
+	for waited = 0, RELEASE do -- seconds: lazy RCU delays a callback 10 s, and a program's release takes up to two
+		if waited > 0 and not (lingering() and os.execute("sleep 1")) then break end
+		repeat
+			local removed = unload_unused()
+		until removed == 0
+	end
 end
 
 local function reload_modules()
