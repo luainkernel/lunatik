@@ -152,13 +152,14 @@ end
 -- Also wired as the proxy's `__close` metamethod.
 -- @function close
 -- @tparam map_hash proxy the table proxy
--- @raise "not allowed with IRQs disabled" when called with IRQs disabled, as `bpf` map `close` does.
+-- @raise "not allowed with IRQs disabled" when called with IRQs disabled, as
+-- `bpf.bpf_hash:close` does.
 function map.close(proxy)
 	states[proxy].map:close()
 end
 
 ---
--- Returns the map properties, as `bpf` map `info`.
+-- Returns the map properties, as `bpf.bpf_hash:info`.
 -- @function info
 -- @tparam map_hash proxy the table proxy
 -- @treturn table `type`, `key_size`, `value_size` and `max_entries`
@@ -326,7 +327,7 @@ function map_queue:peek()
 end
 
 ---
--- Returns the map properties, as `bpf` map `info`.
+-- Returns the map properties, as `bpf.bpf_hash:info`.
 -- @function map_queue:info
 -- @treturn table `type`, `key_size`, `value_size` and `max_entries`
 function map_queue:info()
@@ -337,7 +338,8 @@ end
 -- Releases the map reference.
 -- Also wired as the object's `__close` metamethod.
 -- @function map_queue:close
--- @raise "not allowed with IRQs disabled" when called with IRQs disabled, as `bpf` map `close` does.
+-- @raise "not allowed with IRQs disabled" when called with IRQs disabled, as
+-- `bpf.bpf_hash:close` does.
 function map_queue:close()
 	self.map:close()
 end
