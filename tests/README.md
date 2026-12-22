@@ -21,7 +21,7 @@ Optional tools, without which the suites that need them skip:
 - `genl`: netlink
 - `iw` and the `mac80211_hwsim` module: netlink
 - `nsenter`: netlink, notifier, socket, tc
-- `nft`: skb, socket
+- `nft`: netfilter, skb, socket
 - `setarch`: probe, rcu, signal
 - `taskset`: netfilter, probe, scx, xdp
 - `lunatic`: luac
@@ -1806,6 +1806,24 @@ hooks it keeps off the object's lock).
   hook past its family's table, the kernel's WARN in `nf_hook_entry_head`,
   naming `hooknum`; a `mark` at the top of its range, a `mask` at either end of
   its range and a `priority` at either end of an `int` are accepted.
+- **order**: `netfilter.register()` gives the kernel its hook last, so that one
+  that raises for lack of memory leaves no hook there with no callback. A script
+  registers two hooks, one call after the other, and kprobes on
+  `luanetfilter_lregister`, `nf_register_net_hook` and `lua_rawsetp` are read in
+  the order they ran: nothing writes the registry, a write that may raise, from
+  the kernel taking the first hook to the second call. It runs on a plain runtime
+  and on a percpu set, whose first runtime registers the hooks the others share.
+  Skips where one of the three cannot be probed.
+- **refused**: a hook the kernel refuses leaves nothing behind. `nft` fills the
+  IPv6 output table to the 1024 hooks the kernel takes, so an `INET` hook on
+  `LOCAL_OUT` is refused with `E2BIG` once it is on IPv4. A script catches the
+  refusal and collects; its stop must then free no `skb`, which a probe on
+  `luaskb_release` reads, and unregister no hook, which one on
+  `nf_unregister_net_hook` does. A second script registers until it is accepted,
+  the chains removed once it reports the first refusal, and its stop unregisters
+  one hook. The cases run on a plain runtime and on a percpu set, whose runtimes
+  try the set's refused hook again. Skips without `nft`, where it cannot fill the
+  table, and where the two functions cannot be probed.
 - **mark**: which packets a hook's mark and mask let reach its callback, and
   which bits a mark it returns sets. `LOCAL_OUT` hooks, one registered without a
   mark and one with a mark of 0, and two pings to a loopback address, one marked
