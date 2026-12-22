@@ -39,3 +39,23 @@ EXPORT_SYMBOL(__moddi3);
 EXPORT_SYMBOL(__umoddi3);
 #endif
 
+#ifdef CONFIG_AEABI
+/* based on __aeabi_ldivmod @ LLVM's compiler-rt/lib/builtins/arm/aeabi_ldivmod.S */
+/* push r0 and r1: __udivmoddi4 writes no remainder for a zero divisor, and r2 and r3 would pop garbage */
+#define LUNATIK_AEABI_DIVMOD(name, helper)	\
+void name(void);				\
+__naked void name(void)				\
+{						\
+	asm("push	{r0, r1, r2, lr}\n"	\
+	    "mov	ip, sp\n"		\
+	    "push	{ip, lr}\n"		\
+	    "bl		" #helper "\n"		\
+	    "add	sp, sp, #8\n"		\
+	    "pop	{r2, r3, ip, pc}");	\
+}						\
+EXPORT_SYMBOL(name)
+
+LUNATIK_AEABI_DIVMOD(__aeabi_ldivmod, __divmoddi4);
+LUNATIK_AEABI_DIVMOD(__aeabi_uldivmod, __udivmoddi4);
+#endif
+
