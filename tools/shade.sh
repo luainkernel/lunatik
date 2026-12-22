@@ -15,6 +15,9 @@
 # lighten and darken -s read the secret on stdin, since any local user reads a command line in /proc.
 #
 # Both need OpenSSL 1.1.1 or later, for openssl enc -pbkdf2, and bash 4.4 or later, for inherit_errexit.
+#
+# In a directory that has a default ACL or that others can write, lighten needs GNU coreutils or uutils 0.7.0 or
+# later: an earlier install may let them read light.lua while it writes the key.
 
 set -euo pipefail
 shopt -s inherit_errexit
@@ -99,6 +102,8 @@ cmd_lighten() {
 
 	# uutils 0.12.0 and earlier: install fails over an existing file when it reads a pipe
 	rm -f light.lua
+	# uutils 0.6.0 and earlier: install sets the mode only once it has written the key
+	umask 077
 	install -m 0600 /dev/stdin light.lua <<-EOF
 	return "${key}"
 	EOF

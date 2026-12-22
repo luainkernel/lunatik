@@ -65,9 +65,12 @@
 # shade_mode: tools/shade.sh lighten writes light.lua readable by its owner
 # alone whatever the umask, 022 and then 002, and over a light.lua of mode 664
 # it writes a new file, so a link to the old one, as a descriptor open on it
-# would, keeps reading what it held and not the key. shade and shade_chunk run
-# with such a key, which the kernel opens as the root task that loads the
-# script.
+# would, keeps reading what it held and not the key. It runs once more under
+# 022 with an install that creates the file under the umask and sets its mode
+# only after it writes the key, as that of uutils coreutils 0.6.0 and earlier
+# does, and the mode read between the two is 600 already. shade and
+# shade_chunk run with such a key, which the kernel opens as the root task that
+# loads the script.
 #
 # shade_argv: darken, lighten and darken -s, the last two with -t as well, run
 # with a PATH that holds only a wrapper for each command tools/shade.sh runs,
@@ -153,8 +156,12 @@ lightens() {
 
 shade_mode() {
 	rm -f "$TMP/light.lua" "$TMP/held.lua"
+	mkdir -p "$TMP/late"
+	printf '#!/bin/sh\ncat "$3" > "$4" && stat -c %%a "$4" > "%s" && chmod "$2" "$4"\n' "$TMP/written" > "$TMP/late/install"
+	chmod +x "$TMP/late/install"
 	lightens 022 && echo held > "$TMP/held.lua" && chmod 664 "$TMP/held.lua" &&
-		ln -f "$TMP/held.lua" "$TMP/light.lua" && lightens 002 && [ "$(cat "$TMP/held.lua")" = held ]
+		ln -f "$TMP/held.lua" "$TMP/light.lua" && lightens 002 && [ "$(cat "$TMP/held.lua")" = held ] &&
+		PATH="$TMP/late:$PATH" lightens 022 && [ "$(cat "$TMP/written")" = 600 ]
 }
 
 # shade.sh run in $TMP with a PATH of wrappers that log the arguments of each command it runs

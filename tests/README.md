@@ -406,6 +406,8 @@ each script allocates before its cases, and where its configuration lacks
 - **shade_mode**: `tools/shade.sh lighten` writes `light.lua` readable by its
   owner alone under a umask of 022 and of 002, and over a `light.lua` of mode 664
   writes a new file, so a link to the old one keeps what it held and not the key;
+  with an `install` that sets the mode only after it writes the key, as that of
+  uutils coreutils 0.6.0 and earlier, the file is its owner's alone before that;
   **shade** and **shade_chunk** run with such a key.
 - **shade_argv**: `darken`, `lighten` and `darken -s`, the last two with `-t`
   as well, run with a `PATH` of wrappers that log the arguments of each
