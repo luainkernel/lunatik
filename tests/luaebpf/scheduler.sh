@@ -12,8 +12,8 @@
 #     enabled, and, with no kernel script beside it, no runtime is registered;
 #     the stop unregisters it, sched_ext reports it disabled again, and the root
 #     is gone
-#   - a run with --dev is refused naming the option, before anything is created,
-#     the way a program that needs a device is refused a missing one (notarget.sh)
+#   - a run with --dev is refused, before anything is created, the way a program
+#     that needs a device is refused a missing one (notarget.sh)
 #
 # What the compiler refuses in a scheduler's program file is luaebpf's tests/scheduler.sh.
 #
@@ -66,7 +66,7 @@ grep -qxF tests/luaebpf/scheduler <<< "$listed" && fail "luaebpf: a scheduler wi
 ktap_pass "luaebpf: a scheduler compiles and registers with no device, and the stop unregisters it"
 
 luaebpf_device || fail "luaebpf: the case could not create $LUAEBPF_DEV"
-luaebpf_undone "a scheduler with --dev is refused naming the option" \
+luaebpf_undone "a scheduler with --dev is refused" \
 	scheduler 2 'is a scheduler and takes no device' --dev="$LUAEBPF_DEV"
 
 check_dmesg

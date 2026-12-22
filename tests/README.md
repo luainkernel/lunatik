@@ -1646,8 +1646,8 @@ suite's own; each tears down before it reads its verdict.
   device registers it: the struct_ops map and link register pins sit under the script's root,
   sched_ext reports the scheduler enabled, no runtime is registered since no
   kernel script sits beside it, and the stop unregisters it, leaving sched_ext
-  disabled and the root gone. A run with `--dev` is refused naming the option,
-  before anything is created. Skips on a kernel without sched_ext, where the
+  disabled and the root gone. A run with `--dev` is refused before anything is
+  created. Skips on a kernel without sched_ext, where the
   compiler's read of `sched_ext_ops` has nothing to read, while another
   sched_ext scheduler is enabled, and where the CLI's loader names a libbpf
   older than 1.2.0, which has no struct_ops link.
