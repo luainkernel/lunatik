@@ -2,7 +2,7 @@
 -- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- Drops a child from an atomic writer, for the deferred test's drivers (see deferred.sh).
+-- Drops children from an atomic writer, for the deferred test's drivers (see deferred.sh).
 
 local lunatik = require("lunatik")
 local rcu     = require("rcu")
@@ -13,13 +13,17 @@ local contexts = {"softirq", "hardirq"}
 
 local deferred = {}
 
+function deferred.write(entries, context)
+	collectgarbage() -- the handles: the entries hold the children's only references
+	local writer <close> = lunatik.runtime(WRITER, context)
+	writer:resume(entries)
+end
+
 function deferred.drop(child)
 	for _, context in ipairs(contexts) do
 		local entries = rcu.table()
 		entries.child = lunatik.runtime(child)
-		collectgarbage() -- the handle: the entry holds the child's only reference
-		local writer <close> = lunatik.runtime(WRITER, context)
-		writer:resume(entries)
+		deferred.write(entries, context)
 	end
 end
 

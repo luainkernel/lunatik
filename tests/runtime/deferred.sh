@@ -17,15 +17,20 @@
 # children hold nothing that runs as they close, so a build that closes them
 # under the writer's lock fails that read and not the host. deferred_sleep.lua
 # then drops children whose finalizer sleeps in linux.schedule before it
-# reports the task it ran on, and each reports a kworker. That case runs only
-# after the first passed, and the test skips unless the loaded core carries
-# lunatik_deferirq, since a build that closes them under the writer's lock
-# sleeps in atomic context.
+# reports the task it ran on, and each reports a kworker. deferred_pair.lua
+# drops two children in one resume of a softirq writer, and each finalizer
+# completes a completion of its own and waits for the other's: neither wait runs
+# out, since each close runs on a work of its own, where one work for every close
+# would start the second only once the first gave up. Those cases run only after
+# the first passed, and the test skips unless the loaded core carries
+# lunatik_deferirq, since a build that closes them under the writer's lock sleeps
+# in atomic context.
 #
 # Usage: sudo bash tests/runtime/deferred.sh
 
 QUIET="tests/runtime/deferred_quiet"
 SLEEP="tests/runtime/deferred_sleep"
+PAIR="tests/runtime/deferred_pair"
 MODULE="luabyteorder"
 FIX="lunatik_deferirq"
 RELEASES="lunatik_deferred/lunatik_releaseruntime"
@@ -37,6 +42,7 @@ cleanup()
 {
 	lunatik stop "$QUIET" > /dev/null 2>&1
 	lunatik stop "$SLEEP" > /dev/null 2>&1
+	lunatik stop "$PAIR" > /dev/null 2>&1
 	kprobe_remove "$RELEASES"
 }
 
@@ -58,7 +64,7 @@ before=$(refcnt) || skip_script "$MODULE not loaded"
 kprobe_place "$RELEASES" 'lunatik_releaseruntime comm=$comm' || skip_script "couldn't place a kprobe on lunatik_releaseruntime"
 
 ktap_header
-ktap_plan 4
+ktap_plan 5
 
 mark_dmesg
 run_script "$QUIET"
@@ -88,6 +94,15 @@ awaited reported
 	fail "$(slept) of the $CHILDREN finalizers slept on a kworker"
 }
 ktap_pass "a finalizer of a child an atomic writer drops sleeps on a kworker"
+
+run_script "$PAIR"
+lunatik stop "$PAIR" > /dev/null 2>&1
+
+awaited dmesg_reaches "deferred test: met the other close" 2 || {
+	comment "$(dmesg_since | grep -F "deferred test:")"
+	fail "a finalizer waited for the other child's until its timeout"
+}
+ktap_pass "a finalizer that sleeps on a kworker holds no other child's close"
 
 check_dmesg && ktap_pass "no Lua errors in kernel"
 

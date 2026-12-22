@@ -2457,9 +2457,11 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   bottom halves on, and the module's use count comes back. The children run
   nothing as they close, so a build that closes them under the writer's lock
   fails that read and not the host. Children whose finalizer sleeps in
-  `linux.schedule` are then dropped the same way and report a kworker; that
-  case runs only after the first passed, and the test skips unless the loaded
-  core carries `lunatik_deferirq`.
+  `linux.schedule` are then dropped the same way and report a kworker, and two
+  children dropped in one resume each wait in their finalizer for the other's
+  and neither wait runs out, so a close that sleeps holds no other; those cases
+  run only after the first passed, and the test skips unless the loaded core
+  carries `lunatik_deferirq`.
 
 - **vfree**: a block the runtimes' allocator took from `vmalloc` and frees
   with interrupts off goes back on a kernel worker. A data and a string a page
