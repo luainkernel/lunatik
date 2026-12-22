@@ -32,13 +32,6 @@ jobs:
       uses: actions/checkout@v4
       with:
         submodules: recursive
-    - name: KVM report
-      # does not fail the job: it only records whether the runner offers KVM, which
-      # decides whether the boot runs on hardware or under tcg
-      run: |
-        echo "=== /dev/kvm ===";     ls -l /dev/kvm 2>&1 || echo "no /dev/kvm"
-        echo "=== virt flags ===";   grep -cE 'vmx|svm' /proc/cpuinfo || true
-        echo "=== cpus / memory ==="; nproc; free -h
     - name: Install dependencies
       run: |
         # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
@@ -53,7 +46,6 @@ jobs:
     - name: Configure and build the kernel
       working-directory: ${{ env.KERNEL_DIR }}
       run: |
-        t0=$SECONDS
         make defconfig
         # virtme-configkernel --update adds the virtio, 9p and console options vng boots
         # through; without it the guest has no root fs and no console. It runs first,
@@ -158,13 +150,10 @@ jobs:
         # `make vmlinux` does not produce; modules give the Module.symvers the Lunatik
         # build links against
         make -j"$(nproc)" bzImage modules
-        echo "KERNEL_BUILD_SECONDS=$((SECONDS - t0))" >> "$GITHUB_ENV"
     - name: Build Lunatik modules
       run: |
-        t0=$SECONDS
         # no make clean: kbuild's walks the whole workspace, and would delete the .ko files and modules.order of the kernel in it
         make -j"$(nproc)" MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"
-        echo "MODULE_BUILD_SECONDS=$((SECONDS - t0))" >> "$GITHUB_ENV"
     - name: Boot under virtme-ng and run the suite
       working-directory: ${{ env.KERNEL_DIR }}
       run: |
@@ -180,23 +169,10 @@ jobs:
         make install
         lunatik test
         EOF
-        t0=$SECONDS
         # root is needed on both sides: --user root is root in the guest, and sudo makes
         # vng's host-side 9p/virtiofs server root too, so a guest-root write through --rw
         # reaches the host's root-owned /lib/modules and /usr (make install's paths); a
         # non-root server refuses it (EACCES) whatever the guest user is. env "PATH=$PATH"
         # carries the runner's ~/.local/bin, where pipx put vng, into root's PATH, which
         # sudo's secure_path would otherwise drop, so vng finds its own virtme-run.
-        set -o pipefail
-        sudo env "PATH=$PATH" vng --run . --rw --user root --exec "bash $RUNNER_TEMP/in-guest.sh" 2>&1 | tee "$RUNNER_TEMP/guest.log"
-        echo "BOOT_RUN_SECONDS=$((SECONDS - t0))" >> "$GITHUB_ENV"
-    - name: Summary
-      if: always()
-      run: |
-        {
-          echo "## test run (${{ matrix.kernel-version }})"
-          echo "- KVM: $(test -e /dev/kvm && echo present || echo absent)"
-          echo "- kernel build: ${KERNEL_BUILD_SECONDS:-?}s"
-          echo "- module build: ${MODULE_BUILD_SECONDS:-?}s"
-          echo "- boot + suite: ${BOOT_RUN_SECONDS:-?}s"
-        } >> "$GITHUB_STEP_SUMMARY"
+        sudo env "PATH=$PATH" vng --run . --rw --user root --exec "bash $RUNNER_TEMP/in-guest.sh"
