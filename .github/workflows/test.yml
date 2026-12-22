@@ -95,12 +95,17 @@ jobs:
         CONFIG_NET=y
         CONFIG_NET_NS=y
         CONFIG_INET=y
+        CONFIG_IPV6=y
         CONFIG_NET_IPIP=y
         CONFIG_NETFILTER=y
         CONFIG_NETFILTER_ADVANCED=y
         CONFIG_NF_CONNTRACK=y
         CONFIG_NF_CONNTRACK_MARK=y
         CONFIG_NF_TABLES=y
+        # tests/netfilter/register reads the ARP and bridge families' hook tables
+        CONFIG_NF_TABLES_ARP=y
+        CONFIG_BRIDGE=m
+        CONFIG_NF_TABLES_BRIDGE=m
         CONFIG_IP_MULTIPLE_TABLES=y
         CONFIG_IPV6_MULTIPLE_TABLES=y
         CONFIG_VETH=y
