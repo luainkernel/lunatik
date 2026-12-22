@@ -221,13 +221,15 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
 `<script>.bpf.lua`, `lunatik run --dev=<ifname> <script>`:
 
 1. takes down what a previous run of the script left under `/sys/fs/bpf/lunatik/<script>/`, then
-   creates the maps the program file declares and pins each there under its name, beside
+   records in that root as `lunatik-runtime`, a symbolic link, since bpffs creates no regular file,
+   whether it starts a runtime: the link names `lunatik.runner` where there is a `<script>.lua` and
+   `luaebpf.loader` where there is none;
+2. creates the maps the program file declares and pins each there under its name, beside
    `luaebpf_errors`, the map a program that may stop counts its errors in, and
    `luaebpf_errors-lines`, the lines of their places;
-2. when there is a `<script>.lua`, records its runtime in the root as `lunatik-runtime`, a symbolic
-   link, since bpffs creates no regular file, then starts that runtime, whose script opens those
-   maps by that path;
-3. attaches every program the object declares to `<ifname>`, an XDP program to the device and a TC
+3. starts the runtime for `<script>.lua`, when there is one, whose script opens those maps by that
+   path;
+4. attaches every program the object declares to `<ifname>`, an XDP program to the device and a TC
    one to its tcx ingress or egress, and pins each link at
    `/sys/fs/bpf/lunatik/<script>/<program>-link`, which keeps the program attached once the command
    has exited. bpffs refuses a dot in a name, so the suffix takes a hyphen, which no map name
@@ -275,18 +277,23 @@ runs it backwards: it detaches each link, stops the runtime and removes the pins
 directory above it the root leaves empty. Whether there is a runtime to stop is read from the
 record its run left, not from the files installed when the stop runs, so a stop takes down the
 runtime of a script whose `<script>.lua` was removed under its run, and writes nothing to
-`/dev/lunatik` for a program with no kernel script whose object was. A root holds pins and its
-record and nothing else, so a stop of a name that only parents other scripts' roots leaves them
-alone. `lunatik unload`, and `reload` and `test` with it, detaches every link under
+`/dev/lunatik` for a program with no kernel script whose object was. A root that holds pins and
+no record, which a `lunatik` that writes none left, is the driver's to answer, as a script with a
+kernel script is: its stop asks the driver to stop the runtime of the name, even for a program
+with no kernel script, and fails with the device's refusal before it detaches anything where the
+driver is closed to writes, and a second run is refused where that runtime runs. A root holds
+pins and its record and nothing else, so a stop of a name that only parents other scripts' roots
+leaves them alone. `lunatik unload`, and `reload` and `test` with it, detaches every link under
 `/sys/fs/bpf/lunatik/` and removes the tree before it stops the runtimes, so no program outlives
 it, not even one with no runtime to stop.
 
 A run of a script that is already running is refused before anything is touched, even where its
 `<script>.lua` was removed under the running one, whose root records its runtime. A script with an
 object and no `<script>.lua` runs the program alone, with no runtime: it takes no `--context` and no
-`--percpu`, and with no runtime to refuse it, a second run redeploys it. Neither its run nor
-its stop writes to `/dev/lunatik` or loads a module, so a program of it that calls the runtime loads
-only where `lunatik load` has loaded the module that registers the call. `--dev` is required where
+`--percpu`, and with no runtime to refuse it, a second run redeploys it. Except over a root with
+no record, neither its run nor its stop writes to `/dev/lunatik` or loads a module, so a program
+of it that calls the runtime loads only where `lunatik load` has loaded the module that registers
+the call. `--dev` is required where
 there is an object and refused where there is none, both exiting 2 with the usage. A name with a
 dot has no root, since bpffs refuses the dot, and neither has one with an empty component, a leading
 or a doubled `/`, which would spell the root of a run registered under the other spelling, or a

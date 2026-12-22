@@ -140,7 +140,7 @@ pinned=$(ls "$LUAEBPF_ROOT/alone" 2>/dev/null | tr '\n' ' ')
 lunatik stop tests/luaebpf/alone > /dev/null 2>&1
 
 [ "$status" -eq 0 ] && [ -z "$again" ] || { comment "$again"; fail "luaebpf: the redeploy exited $status"; }
-[ "$pinned" = "alone-link " ] || fail "luaebpf: the redeployed root holds '$pinned'"
+[ "$pinned" = "alone-link lunatik-runtime " ] || fail "luaebpf: the redeployed root holds '$pinned'"
 [ -n "$second" ] && [ "$second" != "$first" ] ||
 	fail "luaebpf: $LUAEBPF_DEV carries program '$second', where the first run left '$first'"
 ktap_pass "luaebpf: a run over a root no runtime holds takes the old program off the device"
