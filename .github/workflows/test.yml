@@ -42,7 +42,7 @@ jobs:
     - name: Install dependencies
       run: |
         # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
-        bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq build-essential bc bison flex libssl-dev dwarves libelf-dev libbpf-dev libncurses-dev clang llvm pkg-config libpcap-dev lua5.5 m4 lld linux-tools-common qemu-system-x86 iproute2 socat conntrack pipx'
+        bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq build-essential bc bison flex libssl-dev dwarves libelf-dev libbpf-dev libncurses-dev clang llvm pkg-config libpcap-dev lua5.5 m4 lld linux-tools-common qemu-system-x86 iproute2 iw socat conntrack pipx'
         # virtme-ng brings vng and virtme-configkernel; its bin lands under ~/.local/bin
         pipx install virtme-ng
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -120,10 +120,24 @@ jobs:
         CONFIG_NET_SCH_INGRESS=y
         CONFIG_NET_CLS_BPF=y
         CONFIG_NET_ACT_BPF=y
+        # what the cases skip without: nft's ip tables and ct for the socket and connmark cases, the
+        # devices of the skb and tc ones, and the radios of the nl80211 ones
+        CONFIG_NF_TABLES_IPV4=y
+        CONFIG_NFT_CT=m
+        CONFIG_VXLAN=m
+        CONFIG_MACSEC=m
+        CONFIG_NETDEVSIM=m
+        CONFIG_WIRELESS=y
+        CONFIG_CFG80211=m
+        CONFIG_MAC80211=m
+        CONFIG_WLAN=y
+        CONFIG_MAC80211_HWSIM=m
         CONFIG_KPROBES=y
         CONFIG_KALLSYMS_ALL=y
         CONFIG_FUNCTION_ERROR_INJECTION=y
         CONFIG_BPF_KPROBE_OVERRIDE=y
+        CONFIG_FAULT_INJECTION=y
+        CONFIG_FAIL_PAGE_ALLOC=y
         CONFIG_TRACING=y
         CONFIG_HID=y
         CONFIG_HIDRAW=y
@@ -149,6 +163,10 @@ jobs:
         CONFIG_CRYPTO_ECDSA=y
         CONFIG_CRYPTO_RSA=y
         CONFIG_CRYPTO_DRBG_MENU=y
+        # modules, which the crypto cases load and count
+        CONFIG_CRYPTO_LZ4=m
+        CONFIG_CRYPTO_CRYPTD=m
+        CONFIG_CRYPTO_ANSI_CPRNG=m
         EOF
         cat "$RUNNER_TEMP/options" >> .config
         make olddefconfig
