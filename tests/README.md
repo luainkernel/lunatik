@@ -2467,8 +2467,9 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   the kernel receives it, before `init_on_free` zeroes it: without the call each
   row's bytes must be there, and with it none. The rows are a collected string,
   one from `vmalloc`, the blocks `table.concat` outgrows, the end a `vmalloc`'d
-  data gives up as it shrinks in place, the page a file is loaded through, a
-  string still held as the runtime stops, one a softirq runtime collects, a
+  data gives up as it shrinks in place, the page a file is loaded through, the
+  buffer `io` reads one through, which is zeroed without the call too, a string
+  still held as the runtime stops, one a softirq runtime collects, a
   `vmalloc`'d one a hardirq runtime built before it called, whose free is put
   off to a kernel worker and leaves no item of the core's in the block, and,
   where the kernel has `gcm(aes)`, the plaintext a decryption returns, the

@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -78,7 +78,7 @@ static inline FILE *fopen(const char *path, const char *mode)
 static inline int fclose(FILE *f)
 {
 	int ret = filp_close(f->filp, NULL);
-	kfree(f);
+	kfree_sensitive(f); /* buf holds what the script read */
 	return ret ? EOF : 0;
 }
 

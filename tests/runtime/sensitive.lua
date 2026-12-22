@@ -49,6 +49,11 @@ function rows.loaded()
 	require("tests.runtime.sensitive_loaded")
 end
 
+function rows.read()
+	local file <close> = assert(io.open(config.read))
+	file:read("a")
+end
+
 function rows.softirq()
 	resume("softirq")
 end
