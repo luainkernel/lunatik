@@ -165,7 +165,7 @@ logged() {
 shade_argv() {
 	local log="$TMP/argv.log" tool secret key stepkey
 	mkdir -p "$TMP/argv"
-	for tool in cat date install openssl sed tail tr wc xxd; do
+	for tool in cat date install openssl rm sed tail tr wc xxd; do
 		printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s"\nexec %s "$@"\n' "$log" "$(command -v $tool)" > "$TMP/argv/$tool"
 		chmod +x "$TMP/argv/$tool"
 	done
