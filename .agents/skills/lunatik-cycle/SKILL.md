@@ -90,7 +90,7 @@ runs, since `lunatik run` of an empty script exits 0 and prints nothing; remove 
 An example is run through `sudo bash harness/tools/watchdog.sh examples/<script> [spawn | [--context=softirq|hardirq] [--percpu]]`,
 which stops it if the host loses the connectivity it had; an example that returns a thread body takes
 `spawn` there, or its function is never called. `example-guard.sh` refuses a bare `lunatik run` or
-`spawn` of an example, and `NETWORK_LOSS_OK=1` on the command runs one bare on a machine whose
+`spawn` of an example, and `NETWORK_LOSS_OK=1` as a prefix of the `lunatik` call runs one bare on a machine whose
 connectivity is expendable.
 
 # When a test fails

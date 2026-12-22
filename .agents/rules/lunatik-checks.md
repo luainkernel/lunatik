@@ -121,19 +121,20 @@ links into `lunatik.ko` and `lunatik_libgcc.c`, which exports them, and #2132 fi
 into `lib/lualinux.c` and defined `__divmoddi4` in `lunatik_aux.c`.
 
 `example-guard.sh`, wired before a shell call, refuses `lunatik run` and `spawn` of anything under
-`examples/` that does not go through `harness/tools/watchdog.sh`, unless the command carries
-`NETWORK_LOSS_OK=1`: an example arms real hooks on the machine that runs it, and one that cuts the
-network off cannot be stopped afterwards, because the command that would stop it has nowhere to be
-typed. The guard keys on loading an example, not on the name of one already known to misbehave.
+`examples/` that does not go through `harness/tools/watchdog.sh`, unless each such command runs under
+`NETWORK_LOSS_OK=1`, an assignment before it: an example arms real hooks on the machine that runs it,
+and one that cuts the network off cannot be stopped afterwards, because the command that would stop it
+has nowhere to be typed. The guard keys on loading an example, not on the name of one already known to
+misbehave.
 
 `consumers.sh` names the out-of-tree scripts that load a binding the changed files touch, reading the
-clones listed in `LUNATIK_CONSUMERS`; `consumers-guard.sh`, wired before a shell call, blocks opening or
-editing a pull request that changes such a binding until the command carries `CONSUMERS_OK=1`, set once
-those scripts were read. The change is the pull request's, from the base to the head the write names, as
-`pr-body-guard.sh` reads its examples, and an edit's head and base are the ones GitHub has, since a
-retarget moves none of its commits: the HEAD of the directory a command ran in held a stacked pull request
-for the branch below it, and let one opened from a checkout on another branch through. A change the
-checkout cannot read is refused.
+clones listed in `LUNATIK_CONSUMERS`; `consumers-guard.sh`, wired before a shell call, blocks opening
+or editing a pull request that changes such a binding until each such write runs under
+`CONSUMERS_OK=1`, an assignment before it, set once those scripts were read. The change is the pull
+request's, from the base to the head the write names, as `pr-body-guard.sh` reads its examples, and an
+edit's head and base are the ones GitHub has, since a retarget moves none of its commits: the HEAD of
+the directory a command ran in held a stacked pull request for the branch below it, and let one opened
+from a checkout on another branch through. A change the checkout cannot read is refused.
 A product built on Lunatik is a consumer this tree cannot grep. A failure reported from a consumer's
 build is read from that build's own configuration before any mechanism is theorised.
 

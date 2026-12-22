@@ -46,6 +46,16 @@ pass	gh api repos/luainkernel/lua/pulls -f head=bump -f base=master -F body=@b.m
 pass	echo gh api -X POST repos/luainkernel/lunatik/pulls -f head=bump -f base=master
 pass	git log -1	gh api -X POST repos/luainkernel/lunatik/pulls -f head=bump
 pass	CONSUMERS_OK=1 gh api repos/luainkernel/lunatik/pulls -f head=bump -f base=master -F body=@b.md
+pass	cd sub && CONSUMERS_OK=1 gh pr create --head bump --base master --body-file b.md
+pass	CONSUMERS_OK=1 gh pr edit 9 --base master
+pass	sha=$(gh api repos/luainkernel/lunatik/pulls/9 --jq .head.sha); CONSUMERS_OK=1 gh api -X PATCH repos/luainkernel/lunatik/pulls/9 -f base=master
+block	gh api repos/luainkernel/lunatik/pulls -f head=bump -f base=master -F body=@b.md # CONSUMERS_OK=1
+block	echo CONSUMERS_OK=1; gh pr create --head bump --base master --body-file b.md
+block	CONSUMERS_OK=1 git log -1; gh pr create --head bump --base master --body-file b.md
+block	gh pr create --head bump --base master --title CONSUMERS_OK=1 --body-file b.md
+block	CONSUMERS_OK=0 gh pr create --head bump --base master --body-file b.md
+block	CONSUMERS_OK=1 gh pr edit 9 --base master; gh pr create --head bump --base master --body-file b.md
+block	CONSUMERS_OK=1 gh pr edit 9 --base master; gh api repos/luainkernel/lunatik/pulls --input bump.json
 # a gh on keyed/ answers as stub/'s only with the token in key, which the command reads into GH_TOKEN
 # env: PATH=keyed:/usr/local/bin:/usr/bin:/bin
 # env: GH_TOKEN=

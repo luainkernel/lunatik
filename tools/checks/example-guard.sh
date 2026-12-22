@@ -9,16 +9,16 @@
 # stopped afterwards: the command that would stop it has nowhere to be typed.
 # Blocks (exit 2) a lunatik run or spawn of anything under examples/ that does
 # not go through the watchdog. Reads the tool command on stdin. Pass
-# NETWORK_LOSS_OK=1 to run one bare, on a machine whose connectivity is expendable.
+# NETWORK_LOSS_OK=1 as a prefix of the command to run one bare, on a machine
+# whose connectivity is expendable.
 
 input=$(cat)
 
 . "$(dirname "$0")/../../harness/tools/checks/commands.sh"
 
-runs_lunatik "$(commands "$input")" '(run|spawn)( .*)? (\./)*examples/' || exit 0
-case "$(command_text "$input")" in
-	*NETWORK_LOSS_OK=1*) exit 0 ;;
-esac
+load='(run|spawn)( .*)? (\./)*examples/'
+runs_lunatik "$(commands "$input")" "$load" || exit 0
+marked NETWORK_LOSS_OK "^([^ ]*/)?lunatik $load" "$input" && exit 0
 
 {
 	echo "example-guard: load an example through the watchdog, which stops it if the host loses the connectivity it had:"
