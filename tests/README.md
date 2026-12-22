@@ -2461,6 +2461,22 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   exports `lunatik_free`, since a core without it frees in place in the
   handler, where `vfree` may sleep.
 
+- **sensitive**: the memory a runtime frees after `lunatik.sensitive()` reaches
+  the kernel's allocator zeroed. The same scripts run twice, without the call
+  and with it, and kprobes on `kfree` and `vfree` read a word of each block as
+  the kernel receives it, before `init_on_free` zeroes it: without the call each
+  row's bytes must be there, and with it none. The rows are a collected string,
+  one from `vmalloc`, the blocks `table.concat` outgrows, the end a `vmalloc`'d
+  data gives up as it shrinks in place, the page a file is loaded through, a
+  string still held as the runtime stops, one a softirq runtime collects, a
+  `vmalloc`'d one a hardirq runtime built before it called, whose free is put
+  off to a kernel worker and leaves no item of the core's in the block, and,
+  where the kernel has `gcm(aes)`, the plaintext a decryption returns, the
+  associated data an encryption leaves past its result and the buffer of a
+  decryption the kernel refuses. The test skips where the kprobes cannot be
+  placed, and where the loaded core carries no finalizer of a free it puts off,
+  whose address the probe on `vfree` filters on.
+
 - **self_stop**: a runtime cannot be stopped, resumed, threaded or dispatched
   to from under its own lock. A child resumed with its own handle, and a percpu
   set resumed with its own, call `stop()` and `resume()` on it from the resumed
@@ -2577,14 +2593,18 @@ or when `bpftool`, `clang` or `taskset` is unavailable.
   case skips where the kprobe cannot be placed. A step concatenates strings,
   whose buffer the allocator moves as it grows, records that the result kept
   its bytes, drops them and collects, and a tracing instance of the test's own
-  reads where its blocks went back: the function tracer sees no `kvfree` from
-  `lunatik_free` nor `krealloc` from `lunatik_alloc` with interrupts off, and
-  sees `lunatik_kvfreedeferred`, the finalizer of a block `lunatik_defer` hands
+  reads where its blocks went back: the function tracer sees no `kvfree` or
+  `kfree_sensitive` from the core nor `krealloc` from `lunatik_alloc` with
+  interrupts off, and sees `lunatik_kvfreedeferred`, the finalizer of a block `lunatik_defer` hands
   the core's work, run at least once with interrupts on, after the dispatch,
   and never with them off, while the runtime's stop, off the marker, still
   frees through `kvfree` at once; that case skips before 7.0, where the callback
   frees at once, and where tracefs has no function tracer. The record is read
-  once the scheduler is unregistered and its runtime stopped.
+  once the scheduler is unregistered and its runtime stopped. The same enqueues
+  call a second runtime, whose callback collects a string and then, past
+  `lunatik.sensitive()`, one of another byte: a kprobe on `kfree` reads the
+  first with its bytes and must not read the second; that case skips where the
+  kprobe cannot be placed.
 
 - **scx reattach**: a hardirq runtime attaches, re-attaches (replacing the
   callback) and detaches without a Lua error.
