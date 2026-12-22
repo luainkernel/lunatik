@@ -29,6 +29,8 @@ jobs:
         kernel-version: [6.18]
       fail-fast: false
     runs-on: ubuntu-latest
+    # vng exits on a panic, and waits forever on a guest that hangs
+    timeout-minutes: 90
     steps:
     - name: Checkout
       uses: actions/checkout@v4
