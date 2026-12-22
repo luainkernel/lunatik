@@ -11,14 +11,15 @@
 # - a hyphen and a period stay in the name as the underscore does, in the
 #   script's component and in the directory's: no directory of the install
 #   carries either, so the test makes one that holds a copy of my_body;
-# - a script with no dir names its thread after its one component: the
+# - a script with no directory names its thread after its one component: the
 #   install keeps every test script under tests/<suite>, so the case spawns
-#   `class`, a lib at the top of the script root that runs with no arg;
-# - a name over 15 characters is cut there in the task's comm and whole in
+#   `class`, a library at the top of the script root that runs with no argument;
+# - a name longer than 15 characters is cut there in the task's comm and whole in
 #   /proc/<pid>/comm while the body runs, a case that skips outside the initial
 #   pid namespace, whose pids task:pid() returns.
 #
-# the other bodies return at once, the thread object keeping the task readable.
+# The body of tests/thread/shouldstop, the longer name, runs until the stop; the
+# others return at once, the thread object keeping the task readable.
 #
 # Usage: sudo bash tests/runtime/spawn_name.sh
 
