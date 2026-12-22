@@ -24,9 +24,16 @@
 # registered, which genl_register_family answers with EEXIST, and registers the
 # longest name. Once the script stops, neither family it registered is left.
 #
+# Two calls meet the hardirq refusal and an earlier one, and the case asserts
+# that the earlier one answers. The script run percpu in a hardirq runtime
+# raises the percpu refusal. channel_armed.lua creates a hardirq runtime and
+# resumes it past its body, where the call raises the armed refusal; that call
+# runs under the runtime's spinlock with IRQs off, so its name is empty too.
+#
 # Usage: sudo bash tests/netlink/channel.sh
 
 SCRIPT="tests/netlink/channel"
+ARMED="tests/netlink/channel_armed"
 MODULE="luanetlink"
 FAMILY="lunatiktest"
 LONGEST="xxxxxxxxxxxxxxx" # GENL_NAMSIZ - 1 bytes
@@ -37,6 +44,7 @@ source "$DIR/../lib.sh"
 cleanup() {
 	kill "$SUB_PID" 2>/dev/null
 	lunatik stop "$SCRIPT" 2>/dev/null
+	lunatik stop "$ARMED" 2>/dev/null
 	rm -f "$SUB_BIN" "$SUB_OUT" "$SUB_ERR"
 }
 trap cleanup EXIT
@@ -47,17 +55,25 @@ SUB_OUT="$(mktemp)"
 SUB_ERR="$(mktemp)"
 
 ktap_header
-ktap_plan 10
+ktap_plan 12
 
 cat /sys/module/$MODULE/refcnt > /dev/null 2>&1 || skip_script "$MODULE not loaded"
 command -v genl > /dev/null 2>&1 || skip_script "channel: genl tool unavailable"
 
 build_peer "$DIR/channel_subscriber.c" "$SUB_BIN" || skip_script "channel: no subscriber, without gcc or failing to build"
 
-output=$(lunatik run --context=softirq --percpu "$SCRIPT" 2>&1)
-echo "$output" | grep -q "not allowed in a percpu runtime" || fail "percpu run did not refuse the channel: $output"
-genl ctrl get name "$FAMILY" > /dev/null 2>&1 && fail "the refused percpu run left $FAMILY registered"
-ktap_pass "channel: a percpu runtime is refused at load"
+if run_test "$ARMED"; then
+	ktap_pass "channel: netlink.channel.new from an armed hardirq runtime raises"
+else
+	ktap_fail "channel: netlink.channel.new from an armed hardirq runtime raises"
+fi
+
+for context in softirq hardirq; do
+	output=$(lunatik run --context=$context --percpu "$SCRIPT" 2>&1)
+	echo "$output" | grep -q "not allowed in a percpu runtime" || fail "percpu $context run did not refuse the channel: $output"
+	genl ctrl get name "$FAMILY" > /dev/null 2>&1 && fail "the refused percpu $context run left $FAMILY registered"
+	ktap_pass "channel: a percpu $context runtime is refused at load"
+done
 
 output=$(lunatik run --context=hardirq "$SCRIPT" 2>&1)
 echo "$output" | grep -q "not allowed in a hardirq runtime" || fail "hardirq run did not refuse the channel: $output"
