@@ -3004,6 +3004,14 @@ pid, what a valid call does, and where it refuses to run.
   given past the path, which pins that the flag reaches the kernel, and through
   `unix:connect()` once a send timeout ends its wait.
 
+- **stop**: the stop of a spawned thread ends its wait in `receive`, `accept`,
+  `send` and `connect`, which raises `EINTR` under a receive or a send timeout.
+  Each is a spawn of its own over AF_UNIX streams in the abstract namespace: a
+  receive with nothing to read, an accept with no connection pending, a send into a
+  full buffer and a connect to a listener with a full backlog. The send runs once
+  more over TCP, on the loopback, into full send and receive buffers. The timeout is
+  past the stop, so the body ends on its own when no stop comes.
+
 - **inprogress**: what a TCP socket answers when a send timeout ends its wait for
   a handshake that does not complete, over the loopback of a namespace of the
   test's own where an nft rule drops every segment to the port: a connect answers
