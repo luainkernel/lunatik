@@ -65,7 +65,7 @@ grep -qxF tests/luaebpf/scheduler <<< "$listed" && fail "luaebpf: a scheduler wi
 [ "$after" = disabled ] || fail "luaebpf: the stop left sched_ext '$after', not disabled"
 ktap_pass "luaebpf: a scheduler compiles and registers with no device, and the stop unregisters it"
 
-# the refusal path: a scheduler takes no device, so a --dev is refused before anything is created
+luaebpf_device || fail "luaebpf: the case could not create $LUAEBPF_DEV"
 luaebpf_undone "a scheduler with --dev is refused naming the option" \
 	scheduler 2 'is a scheduler and takes no device' --dev="$LUAEBPF_DEV"
 
