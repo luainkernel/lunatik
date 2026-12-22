@@ -164,15 +164,15 @@ local function flush_callbacks()
 	if barrier then barrier:write("1") end -- v6.7 and later: v6.6 has no such parameter
 end
 
--- a program holds the module of a kfunc it calls until the RCU callbacks of its takedown have run: before v6.18
--- the one its pin's removal queues, which leads to the program's own, and from v6.18 on the program's alone
 local function unload_modules()
 	unload_programs()
+	-- v6.17 and earlier: the removal of a pin puts its link from a callback, and the link holds the program
 	flush_callbacks()
 	if probe() then
 		local ok, result = dostring(SHUTDOWN)
 		if not ok then error(result, 0) end
 	end
+	-- the last put of a program frees it after a callback, and until then it holds the module of a kfunc it calls
 	flush_callbacks()
 	repeat
 		local removed = unload_unused()
