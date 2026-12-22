@@ -21,7 +21,9 @@
 # a page past KMALLOC_MAX_SIZE, which kvmalloc takes from vmalloc; the buffer table.concat grows, a
 # block for each size; the end of a vmalloc'd data it shrinks to a size kmalloc refuses, so that the
 # block stays, its smaller size the one a later free names; the page it reads sensitive_loaded.lua
-# through, a file this script writes with the bytes in a comment; and, as it stops, a string it holds.
+# through, a file this script writes with the bytes in a comment; the buffer io reads a file through,
+# which io zeroes for every runtime, so the run with no call asks nothing of that row; and, as it
+# stops, a string it holds.
 # It resumes a softirq runtime, which drops a string its body built after the call, and a hardirq one,
 # which calls in its callback and there drops a vmalloc'd string its body built before: that free is
 # put off to a kernel worker, which this script awaits in /proc/vmallocinfo, and the item row reads
@@ -37,11 +39,12 @@ SCRIPT="tests/runtime/sensitive"
 CRYPTO="tests/runtime/sensitive_crypto"
 CONFIG="/lib/modules/lua/tests/runtime/sensitive_config.lua"
 LOADED="/lib/modules/lua/tests/runtime/sensitive_loaded.lua"
+READ="/lib/modules/lua/tests/runtime/sensitive_read"
 KFREE="lunatik_sensitive/kfree"
 VFREE="lunatik_sensitive/vfree"
 FINALIZERS='lunatik_kvfree(sensitive)?deferred'
 OFFSET=64
-FILLED=512 # bytes of the loaded file's comment, which a page holds whole
+FILLED=512 # bytes of the loaded file's comment, which a page holds whole, and io's buffer of the read file's
 CONTROL=0xd0 # a row's byte is its place in ROWS past this one with no call, and past the next with it
 CALLED=0xe0
 
@@ -49,7 +52,7 @@ source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
 INSTANCE="$TRACING/instances/${KFREE%%/*}"
 
-ROWS=(collected vmalloc grown kept loaded held softirq hardirq result past failed)
+ROWS=(collected vmalloc grown kept loaded read held softirq hardirq result past failed)
 CRYPTO_ROWS=" result past failed "
 declare -A TITLES=(
 	[collected]="a collected string is zeroed"
@@ -57,6 +60,7 @@ declare -A TITLES=(
 	[grown]="each block a buffer outgrows is zeroed"
 	[kept]="the end a vmalloc'd block gives up as it shrinks in place is zeroed"
 	[loaded]="the page a file is loaded through is zeroed"
+	[read]="the buffer a file is read through is zeroed"
 	[held]="a string held as the runtime stops is zeroed"
 	[softirq]="a string a softirq runtime collects is zeroed"
 	[hardirq]="a block a hardirq runtime built before its call, whose free is put off, is zeroed"
@@ -71,7 +75,7 @@ cleanup()
 	lunatik stop "$CRYPTO" > /dev/null 2>&1
 	kprobe_remove "$KFREE"
 	kprobe_remove "$VFREE"
-	rm -f "$CONFIG" "$LOADED"
+	rm -f "$CONFIG" "$LOADED" "$READ"
 }
 
 # byte <base> <i>: the byte of row <i> in the run whose bytes follow <base>
@@ -85,10 +89,12 @@ configure()
 	local i
 
 	{
-		echo "return {vmalloc = $((kmalloc + page)), page = $page, offset = $OFFSET, sensitive = $2, bytes = {"
+		echo "return {vmalloc = $((kmalloc + page)), page = $page, offset = $OFFSET, sensitive = $2,"
+		echo "read = '$READ', bytes = {"
 		for i in "${!ROWS[@]}"; do
 			echo "	${ROWS[$i]} = $(byte "$1" "$i"),"
 			[ "${ROWS[$i]}" != loaded ] || fill "$(byte "$1" "$i")" > "$LOADED"
+			[ "${ROWS[$i]}" != read ] || fill "$(byte "$1" "$i")" > "$READ"
 		done
 		echo "}}"
 	} > "$CONFIG"
@@ -176,7 +182,7 @@ mark_dmesg
 free "$CONTROL" false
 missed=""
 for row in "${ROWS[@]}"; do
-	skipped "$row" || [ "$(seen "$row" "$CONTROL")" -gt 0 ] || missed="$missed $row"
+	[ "$row" = read ] || skipped "$row" || [ "$(seen "$row" "$CONTROL")" -gt 0 ] || missed="$missed $row"
 done
 [ "$(items)" -gt 0 ] || missed="$missed item"
 if [ -z "$missed" ]; then
