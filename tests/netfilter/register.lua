@@ -7,6 +7,7 @@
 local netfilter = require("netfilter")
 local nf        = require("linux.nf")
 local test      = require("tests.lib").test
+local fields    = require("tests.netfilter.register_fields") -- register.sh writes it from the kernel's configuration
 local format    = string.format
 
 local MARK <const> = 0x10
@@ -55,8 +56,8 @@ local notable = {
 	{pf = nf.proto.INET,   hooknum = nf.inet.INGRESS,   field = "hooknum"},
 	{pf = nf.proto.IPV4,   hooknum = nf.inet.NUMHOOKS,  field = "hooknum"},
 	{pf = nf.proto.IPV6,   hooknum = nf.inet.NUMHOOKS,  field = "hooknum"},
-	{pf = nf.proto.ARP,    hooknum = nf.arp.NUMHOOKS,   field = "hooknum"},
-	{pf = nf.proto.BRIDGE, hooknum = nf.br.BROUTING,    field = "hooknum"},
+	{pf = nf.proto.ARP,    hooknum = nf.arp.NUMHOOKS,   field = fields.ARP},
+	{pf = nf.proto.BRIDGE, hooknum = nf.br.BROUTING,    field = fields.BRIDGE},
 }
 
 local function nonumber(field, value)

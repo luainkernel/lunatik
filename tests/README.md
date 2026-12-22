@@ -1778,8 +1778,10 @@ hooks it keeps off the object's lock).
   register, and a `mark` with a bit outside its `mask`, which no packet could
   match; a family netfilter keeps no hook table for is refused naming `pf`, and a
   hook past its family's table, the kernel's WARN in `nf_hook_entry_head`,
-  naming `hooknum`; a `mark` at the top of its range, a `mask` at either end of
-  its range and a `priority` at either end of an `int` are accepted.
+  naming `hooknum`, or `pf` for ARP and BRIDGE where the kernel's configuration
+  leaves out that family's table, and either field where no configuration can be
+  read; a `mark` at the top of its range, a `mask` at either end of its range and
+  a `priority` at either end of an `int` are accepted.
 - **mark**: which packets a hook's mark and mask let reach its callback, and
   which bits a mark it returns sets. `LOCAL_OUT` hooks, one registered without a
   mark and one with a mark of 0, and two pings to a loopback address, one marked
