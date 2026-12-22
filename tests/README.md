@@ -670,9 +670,9 @@ status the CLI exits by.
 - **fallback**: close runs again under a kprobe program on
   `should_fail_alloc_page` that refuses an allocation of a megabyte to tasks
   named `lunatik`, the CLI that runs it, and counts each refusal, so that
-  `kvmalloc` serves its two fifos of a megabyte from `vmalloc`: the process
-  runtime frees one with `vfree`, and the softirq runtime the other through
-  `vfree_atomic`, since `vfree` defers whenever bottom halves are off. The case
+  `kvmalloc` serves its two fifos of a megabyte from `vmalloc`: `lunatik_free`
+  frees the process runtime's at once, and the softirq runtime's, closed with
+  bottom halves off, on a kernel worker, with `vfree` both times. The case
   passes when close passes and the program refused both `kmalloc` attempts, a
   count read once the program is detached; a `fifo.new()` that takes its buffer
   from `kmalloc` alone raises there (skips without `clang`, `bpftool`, BTF,

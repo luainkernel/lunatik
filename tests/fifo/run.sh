@@ -19,7 +19,7 @@
 # close: fifo:close() closes a fifo of a megabyte, whose buffer may come from
 # vmalloc, in a process runtime, once a message has passed through it, and in a
 # softirq runtime resumed past its body, which runs with bottom halves off and
-# IRQs on, where vfree defers the free by itself, and a push then raises
+# IRQs on, where a kernel worker frees a vmalloc'd buffer, and a push then raises
 # "closed object"; that softirq runtime also creates a fifo of its own past its
 # body, which kmalloc serves there, passes a byte through it and closes it at
 # the end of the scope. A refusal keyed on the runtime's context rather than on
@@ -28,9 +28,9 @@
 # fallback: close runs again under a kprobe program on should_fail_alloc_page
 # that refuses an allocation of a megabyte to tasks named lunatik, the CLI that
 # runs it, and counts each refusal, so that kvmalloc serves its two fifos of a
-# megabyte from vmalloc: the process runtime frees one with vfree, and the
-# softirq runtime the other through vfree_atomic, since vfree defers whenever
-# bottom halves are off. The case passes when close passes and the program
+# megabyte from vmalloc: lunatik_free frees the process runtime's at once, and
+# the softirq runtime's, closed with bottom halves off, on a kernel worker, with
+# vfree both times. The case passes when close passes and the program
 # refused both kmalloc attempts, a count read once the program is detached; a
 # fifo.new that takes its buffer from kmalloc alone raises there. Skips without
 # clang, bpftool, BTF, CONFIG_BPF_KPROBE_OVERRIDE or should_fail_alloc_page,
