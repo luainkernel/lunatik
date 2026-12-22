@@ -1869,10 +1869,11 @@ lunatik_object_t *luakfunc_lookupruntime(char *key, size_t key_sz);
 Returns the runtime `_ENV.runtimes` holds under `key`, the script's name as the kfunc's caller
 passes it, `key_sz` bytes with the terminator, holding a reference the caller drops with
 [`lunatik_putobject`](#lunatik_putobject). It writes the terminator at `key[key_sz - 1]` first, so
-`key` is writable. Returns `NULL` for a `key_sz` of `0`, which the verifier allows; for a missing
-`_ENV.runtimes`, logging `couldn't find _ENV.runtimes`; for a key no runtime is stored under; and
-for a process-context runtime, whose lock is a mutex, logging
-`'<key>' is a process-context runtime, not dispatched`, both through [`luakfunc_err`](#luakfunc_err).
+`key` is writable. Returns `NULL` for a `key_sz` of `0`, which the verifier allows; for a `NULL`
+`key`, which it allows up to v6.19; for a missing `_ENV.runtimes`, logging
+`couldn't find _ENV.runtimes`; for a key no runtime is stored under; and for a process-context
+runtime, whose lock is a mutex, logging `'<key>' is a process-context runtime, not dispatched`,
+both through [`luakfunc_err`](#luakfunc_err).
 
 ### luakfunc\_findctx
 ```C

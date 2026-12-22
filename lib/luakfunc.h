@@ -33,7 +33,8 @@ static inline lunatik_object_t *luakfunc_getruntimes(void)
 
 static inline lunatik_object_t *luakfunc_lookupruntime(char *key, size_t key_sz)
 {
-	if (unlikely(key_sz == 0)) /* the verifier allows a zero size, which would underflow the length */
+	/* the verifier allows a zero size, which would underflow the length, and up to 6.19 a NULL key */
+	if (unlikely(key == NULL || key_sz == 0))
 		return NULL;
 	size_t keylen = key_sz - 1;
 	key[keylen] = '\0';
