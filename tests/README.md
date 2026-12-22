@@ -596,7 +596,9 @@ status the CLI exits by.
 - **session**: each open of `/dev/lunatik` is a session. Two sessions whose
   requests interleave, each written before either is read, each read their own
   reply; a reply longer than one read of `cat` arrives whole; a session that
-  wrote nothing reads nothing; a reply carries the status before the values,
+  wrote nothing, on an open for reading alone, reads `true` and the running
+  scripts, one a line, however short its reads, and then nothing, as one that
+  wrote does past its reply; a reply carries the status before the values,
   `true` and the values of a chunk that returns, `false` and the message of one
   that raises or does not load.
 - **status**: the CLI exits by the status the driver replies with. A run of a
