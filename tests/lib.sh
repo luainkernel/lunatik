@@ -91,6 +91,15 @@ nsim_del() {
 # builds the C peer <source> into <binary>; fails where there is no gcc or it does not build
 build_peer() { command -v gcc > /dev/null 2>&1 && gcc -O2 -o "$2" "$1" 2>/dev/null; }
 
+# build_module <source> <directory> builds the kernel module <source> in <directory> against $BUILD, the
+# running kernel's build tree; fails with the end of the build's log where it does not build
+BUILD="/lib/modules/$(uname -r)/build"
+build_module() {
+	cp "$1" "$2/"
+	echo "obj-m := $(basename "$1" .c).o" > "$2/Kbuild"
+	make -C "$BUILD" M="$2" modules > "$2/build.log" 2>&1 || { comment "$(tail -5 "$2/build.log")"; return 1; }
+}
+
 # the host's byte order, little or big: od reads the bytes 01 00 as 1 only where the low byte comes first
 host_order() { [ "$(printf '\001\000' | od -An -td2 | tr -d ' ')" = 1 ] && echo little || echo big; }
 
