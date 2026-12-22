@@ -14,6 +14,8 @@ block	echo NETWORK_LOSS_OK=1; sudo lunatik run examples/filter/sni
 block	NETWORK_LOSS_OK=1 sudo lunatik stop examples/filter/sni; sudo lunatik run examples/filter/sni
 block	NETWORK_LOSS_OK=0 sudo lunatik run examples/filter/sni
 block	NETWORK_LOSS_OK=1 sudo lunatik run examples/filter/sni; sudo lunatik spawn examples/echod/daemon
+block	x=examples/filter/sni; sudo lunatik run $x
+pass	x=examples/filter/sni; NETWORK_LOSS_OK=1 sudo lunatik run $x
 pass	sudo lunatik run tests/runtime/self_stop
 pass	sudo lunatik run ./tests/runtime/self_stop
 pass	git grep 'lunatik run examples/filter'

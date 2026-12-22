@@ -17,7 +17,7 @@ input=$(cat)
 . "$(dirname "$0")/../../harness/tools/checks/commands.sh"
 
 load='(run|spawn)( .*)? (\./)*examples/'
-runs_lunatik "$(commands "$input")" "$load" || exit 0
+runs_lunatik "$(words "$input")" "$load" || exit 0
 marked NETWORK_LOSS_OK "^([^ ]*/)?lunatik $load" "$input" && exit 0
 
 {
