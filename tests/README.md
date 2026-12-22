@@ -76,6 +76,14 @@ Tests for the `bpf` module (pinned eBPF map access). Requires
   cross-type constructor rejection.
 - **lru**: LRU hash round-trip (update, lookup, remove, delete) and the
   cross-type constructor rejection.
+- **lpm**: longest-prefix-match maps keyed by an IPv4 and by an IPv6
+  prefix — an address under two nested prefixes answered by the longer,
+  one under the shorter alone by it and one under neither by `nil`, the
+  shorter answering once the longer is deleted, `false` deleting a prefix
+  the map does not hold, `next` raising `EOPNOTSUPP`, a prefix longer
+  than the address refused, `false` for a new prefix on a full map,
+  which an overwrite is not, `remove` raising `EOPNOTSUPP`, `info` and the
+  cross-type constructor rejection both ways.
 - **queue**: queue map coverage — push/peek/pop in FIFO order, empty-map
   `nil`, full-map `false` and `BPF_EXIST` overwriting the oldest, invalid
   push flags, the absence of key-value methods on the handle, the class
@@ -89,7 +97,9 @@ Tests for the `bpf` module (pinned eBPF map access). Requires
   raising and storing nothing, the table proxy (assignment, `E2BIG` for a new key assigned to a
   full hash, `nil` delete, `pairs`, `<close>`
   and function-named keys as plain map keys) over hash, array and
-  lru_hash, the queue and stack objects (`push`/`pop`/`peek`, FIFO and
+  lru_hash, a longest-prefix-match map indexed by an address answering
+  its longest prefix, whose `pairs` raises `EOPNOTSUPP`,
+  the queue and stack objects (`push`/`pop`/`peek`, FIFO and
   LIFO order, empty `nil`, full `false`, `info`), spec size validation,
   the refusal of a table spec with no `fields` and the cross-type rejection.
 - **map_softirq**: opens and exercises the hash map while loading a

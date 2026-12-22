@@ -205,6 +205,15 @@ local function openqueue(open, pathname, valuespec)
 	return map_queue:new{map = handle, value = newcodec(valuespec, "value", info.value_size)}
 end
 
+local views = {hash = openproxy, array = openproxy, lru_hash = openproxy, lpm_trie = openproxy,
+	queue = openqueue, stack = openqueue}
+
+for kind, openview in pairs(views) do
+	map[kind] = function(pathname, ...)
+		return openview(bpf[kind], pathname, ...)
+	end
+end
+
 ---
 -- Opens a pinned hash map as a table.
 -- Assigning a key the map does not hold raises `E2BIG` once the map is full.
@@ -214,9 +223,6 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
-function map.hash(pathname, keyspec, valuespec)
-	return openproxy(bpf.hash, pathname, keyspec, valuespec)
-end
 
 ---
 -- Opens a pinned array map as a table.
@@ -229,9 +235,6 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
-function map.array(pathname, keyspec, valuespec)
-	return openproxy(bpf.array, pathname, keyspec, valuespec)
-end
 
 ---
 -- Opens a pinned LRU hash map as a table.
@@ -241,9 +244,25 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
-function map.lru_hash(pathname, keyspec, valuespec)
-	return openproxy(bpf.lru_hash, pathname, keyspec, valuespec)
-end
+
+---
+-- Opens a pinned longest-prefix-match map as a table.
+-- A key is a prefix, its length in bits in the host's byte order followed by the address in
+-- network byte order, as `bpf.lpm_trie` says. Indexing answers the value of the longest prefix
+-- holding the key's address, within the key's own length; assignment and `nil` take the prefix
+-- itself, and `pairs` raises `EOPNOTSUPP`, as `next` of `bpf.lpm_trie` does. Assigning a prefix
+-- the map does not hold raises `E2BIG` once it is full.
+-- @function lpm_trie
+-- @tparam string pathname Path to the pinned map.
+-- @tparam string|table keyspec `string.pack` format or `struct` codec for the key.
+-- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
+-- @treturn map_hash the table proxy
+-- @raise Error if the map cannot be opened or a spec does not match its sizes.
+-- @usage
+-- local networks <close> = map.lpm_trie("/sys/fs/bpf/networks", "I4>I4", "I4")
+-- networks[{16, 0xc0000000}] = 1    -- 192.0.0.0/16
+-- networks[{24, 0xc0000200}] = 2    -- 192.0.2.0/24
+-- print(networks[{32, 0xc0000201}]) -- 2, the longer of the two
 
 ---
 -- Opens a pinned queue map (FIFO).
@@ -252,9 +271,6 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_queue the map object
 -- @raise Error if the map cannot be opened or the spec does not match its value size.
-function map.queue(pathname, valuespec)
-	return openqueue(bpf.queue, pathname, valuespec)
-end
 
 ---
 -- Opens a pinned stack map (LIFO).
@@ -263,13 +279,10 @@ end
 -- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
 -- @treturn map_queue the map object
 -- @raise Error if the map cannot be opened or the spec does not match its value size.
-function map.stack(pathname, valuespec)
-	return openqueue(bpf.stack, pathname, valuespec)
-end
 
 ---
--- Table view over a key-value map, as returned by `hash`, `array` and
--- `lru_hash`. It has no methods, so any key the spec can encode is a valid
+-- Table view over a key-value map, as returned by `hash`, `array`,
+-- `lru_hash` and `lpm_trie`. It has no methods, so any key the spec can encode is a valid
 -- map key: indexing looks values up, assignment updates, assigning `nil`
 -- deletes, `pairs` iterates, and closing the variable (`<close>`) releases
 -- the map. `close` and `info` are module functions.
@@ -277,7 +290,7 @@ end
 -- On hash and LRU hash maps, the walk starts again from the first key when the key it
 -- stands on leaves the map, so deleting entries inside a `pairs` loop, or an eBPF
 -- program deleting them meanwhile, can visit keys again; collect the keys first when
--- the loop deletes.
+-- the loop deletes. `pairs` over a longest-prefix-match map raises `EOPNOTSUPP`.
 -- @type map_hash
 
 ---
