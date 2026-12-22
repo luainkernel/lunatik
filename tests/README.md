@@ -1575,8 +1575,8 @@ it reads the counts beside it through `luaebpf.errors`, the reader of
   `luaebpf_errors`, the object keeps the name all the same: the program takes
   `luaebpf_error_2` and the function `luaebpf_error_3`, as a second and a
   third function of one name do, the run pins the link as
-  `luaebpf_error_2-link`, and `lunatik bpf --errors` prints nothing and exits
-  0. Then a loader case over
+  `luaebpf_error_2-<device>-link`, and `lunatik bpf --errors` prints nothing
+  and exits 0. Then a loader case over
   `stopper.bpf.lua`: the run pins `luaebpf_errors` and `luaebpf_errors-lines`
   beside the link, `lunatik bpf --errors` prints nothing before a stop, then
   `1 <file>:<line>: out of bounds` and `2 <file>:<line>: out of bounds` for the

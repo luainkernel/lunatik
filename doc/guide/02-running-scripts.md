@@ -231,9 +231,9 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
    path;
 4. attaches every program the object declares to `<ifname>`, an XDP program to the device and a TC
    one to its tcx ingress or egress, and pins each link at
-   `/sys/fs/bpf/lunatik/<script>/<program>-link`, which keeps the program attached once the command
-   has exited. bpffs refuses a dot in a name, so the suffix takes a hyphen, which no map name
-   carries.
+   `/sys/fs/bpf/lunatik/<script>/<program>-<device>-link`, which keeps the program attached once
+   the command has exited. bpffs refuses a dot in a name, so the pin spells each dot of the
+   device's name `%`, and the suffix takes a hyphen, which no map name carries.
 
 ```
   sudo lunatik run --dev=eth0 filter
@@ -254,7 +254,7 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
              |
              | 5. attach each program to eth0, an XDP program to the
              |    device, a TC one to its tcx ingress or egress, and pin
-             |    its link at /sys/fs/bpf/lunatik/filter/<program>-link
+             |    its link at /sys/fs/bpf/lunatik/filter/<program>-eth0-link
              v
   the command exits; the pinned link keeps the program on eth0
 

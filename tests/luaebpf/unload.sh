@@ -35,7 +35,7 @@ output=$(lunatik run --dev="$LUAEBPF_DEV" tests/luaebpf/loader 2>&1)
 [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run of loader the unload is measured against failed"; }
 output=$(lunatik run --dev="$LUAEBPF_PEER" tests/luaebpf/alone 2>&1)
 [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run of alone the unload is measured against failed"; }
-bpftool link pin pinned "$LUAEBPF_ROOT/loader/loader-link" "$LUAEBPF_PINS/held" ||
+bpftool link pin pinned "$LUAEBPF_ROOT/loader/loader-$LUAEBPF_DEV-link" "$LUAEBPF_PINS/held" ||
 	fail "luaebpf: the case could not pin the link a second time"
 output=$(lunatik unload 2>&1)
 status=$?
@@ -54,7 +54,7 @@ ktap_pass "luaebpf: an unload detaches every link and removes the pins, a progra
 output=$(lunatik run --dev="$LUAEBPF_DEV" tests/luaebpf/loader 2>&1)
 [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run of loader the failed detach is measured against failed"; }
 mkdir -p "$LUAEBPF_ROOT/stale"
-bpftool map create "$LUAEBPF_ROOT/stale/stale-link" type array key 4 value 4 entries 1 name stale ||
+bpftool map create "$LUAEBPF_ROOT/stale/stale-$LUAEBPF_DEV-link" type array key 4 value 4 entries 1 name stale ||
 	fail "luaebpf: the case could not pin a map under a link's name"
 output=$(lunatik unload 2> "$LUAEBPF_WORK/stderr")
 status=$?
@@ -64,7 +64,7 @@ attached=$(luaebpf_attached)
 lunatik unload > /dev/null 2>&1
 lunatik load || fail "luaebpf: the modules did not load again"
 
-[ "$status" -eq 1 ] && [ -z "$output" ] && grep -qE "^lunatik: couldn't (open|detach) $LUAEBPF_ROOT/stale/stale-link" <<< "$err" ||
+[ "$status" -eq 1 ] && [ -z "$output" ] && grep -qE "^lunatik: couldn't (open|detach) $LUAEBPF_ROOT/stale/stale-$LUAEBPF_DEV-link" <<< "$err" ||
 	{ comment "$err"; fail "luaebpf: the unload with a pin it cannot detach exited $status"; }
 [ -z "$left" ] || fail "luaebpf: the unload with a pin it cannot detach left '$left'"
 [ -z "$attached" ] || fail "luaebpf: the unload with a pin it cannot detach left program '$attached' on $LUAEBPF_DEV"
