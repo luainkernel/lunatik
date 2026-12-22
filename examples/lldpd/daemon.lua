@@ -24,6 +24,7 @@ local RX_LEN <const> = 2048
 local RCVTIMEO_SEC <const> = 1
 local CHASSIS_MAC <const> = 4
 local PORT_MAC <const> = 3
+local KEY_MAX <const> = 255 -- the longest key an rcu.table takes
 
 local types = {
 	end_pdu = 0,
@@ -186,6 +187,10 @@ end
 
 local function remember_neighbor(seen, published, nbr, now)
 	local key = nbr.chassis .. "@" .. nbr.port
+	if #key > KEY_MAX then
+		return
+	end
+
 	local known = seen[key]
 	if nbr.ttl == 0 then
 		if known then
