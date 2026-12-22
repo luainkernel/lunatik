@@ -242,14 +242,6 @@ static const lunatik_class_t luathread_class = {
 #define luathread_new(L)	(lunatik_newobject((L), &luathread_class, sizeof(luathread_t), LUNATIK_OPT_NONE))
 #define LUATHREAD_ARGIX		3
 
-static void luathread_checkargs(lua_State *L, int nargs)
-{
-	int i;
-
-	for (i = 0; i < nargs; i++)
-		lunatik_checkshareable(L, LUATHREAD_ARGIX + i);
-}
-
 static void luathread_pushargs(lua_State *L, lunatik_object_t *runtime, int nargs)
 {
 	lua_State *Lto;
@@ -309,9 +301,7 @@ static int luathread_run(lua_State *L)
 	luaL_argcheck(L, !lunatik_isirq(runtime->opt), 1, "IRQ runtime cannot spawn threads");
 	lunatik_checkowner(L, runtime); /* the arguments cross under its lock */
 	const char *name = luaL_checkstring(L, 2);
-	int nargs = lua_gettop(L) - LUATHREAD_ARGIX + 1;
-
-	luathread_checkargs(L, nargs);
+	int nargs = lunatik_checkobjects(L, LUATHREAD_ARGIX);
 
 	lunatik_object_t *object = luathread_new(L);
 	luathread_t *thread = object->private;

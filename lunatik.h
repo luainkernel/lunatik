@@ -520,6 +520,16 @@ static inline lunatik_object_t *lunatik_checkshareable(lua_State *L, int ix)
 	return object;
 }
 
+static inline int lunatik_checkobjects(lua_State *L, int ixfrom)
+{
+	int top = lua_gettop(L);
+	int ix;
+
+	for (ix = ixfrom; ix <= top; ix++)
+		lunatik_checkshareable(L, ix);
+	return max(top - ixfrom + 1, 0);
+}
+
 static inline lunatik_object_t *lunatik_checkobjectclass(lua_State *L, int ix, const lunatik_class_t *cls)
 {
 	lunatik_object_t *object = lunatik_checkobject(L, ix);
