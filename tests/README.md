@@ -3453,7 +3453,9 @@ Regression tests for `luathread`.
   carries no position and the Lua pattern cannot match it; `luathread`'s own
   log is what names the death, at error level. Its three benign stops carry the
   same text at warning level, and the second case writes one of those itself,
-  since a thread stopped before it was ever scheduled is not on demand. Without
+  since a thread stopped before it was ever scheduled is not on demand; it
+  skips where that line does not reach the kernel log, as on a host with
+  `printk.devkmsg=off`, which refuses the write to `/dev/kmsg`. Without
   the first every suite that spawns stays green over a thread that died;
   without the second a check on the text alone fails `name.sh` at random.
 
