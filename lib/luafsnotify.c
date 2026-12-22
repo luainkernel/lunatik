@@ -419,7 +419,7 @@ static int luafsnotify_stop(lua_State *L)
 * A userdata `watch:mark` returns and `watch:find` hands back. The watch owns
 * the mark: dropping the handle leaves the mark in place, and `watch:stop`
 * removes every mark the watch placed. A handle whose mark is gone raises,
-* but for `stop`.
+* but for `fsnotify_mark:stop`.
 * @type fsnotify_mark
 */
 
@@ -699,7 +699,8 @@ static luafsnotify_t *luafsnotify_newwatch(lua_State *L, lunatik_object_t *runti
 *   event its return value is the verdict, an `fsnotify.action`; for every other
 *   event it is ignored.
 * @treturn fsnotify_watch the watch, which `fsnotify.watch` keeps for its runtime:
-*   dropping it stops nothing, and its marks stay until `stop` or the end of the runtime
+*   dropping it stops nothing, and its marks stay until `fsnotify_watch:stop` or the end of
+*   the runtime
 * @raise if the group cannot be allocated, if called from an interrupt-context
 *   runtime, or if called from a percpu runtime;
 *   `not allowed while the runtime closes` from a finalizer that runs at its close
