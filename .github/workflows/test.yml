@@ -12,8 +12,10 @@
 # than guards against red.
 name: CI test
 on:
-  workflow_dispatch:
   pull_request:
+    # a bump of the harness mount, whose retry.sh alone the job runs, runs on its push to master
+    paths-ignore:
+    - harness
   push:
     branches:
     - master
