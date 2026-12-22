@@ -40,10 +40,11 @@
 # INT_MAX that the script names keep their value. The eleven syscalls asm-generic/unistd.h defines
 # as the name of their __NR3264_ number are in linux.syscall.numbers, and linux.errno holds each
 # errno positive, keyed by the name linux.errname gives it. INT_MAX, which vdso/limits.h defines
-# as a cast and autogen takes because its spec lists it, is linux.limits.int.MAX, and S16_MIN and
-# S16_MAX of linux/limits.h, casts alike, are linux.limits.s16.MIN and MAX. linux.eth carries
-# ETH_HLEN and ETH_ALEN at its top, beside the proto table that holds ETH_P_IP, and no ETH_P_ name
-# there, and linux.tls.record carries TLS_RECORD_TYPE_HANDSHAKE. linux.bpf carries the map helpers
+# as a cast and autogen takes because its spec lists it, is linux.limits.int.MAX, and S16_MIN,
+# S16_MAX and U32_MAX of linux/limits.h, casts alike, are linux.limits.s16.MIN and MAX and
+# linux.limits.u32.MAX. linux.eth carries ETH_HLEN and ETH_ALEN at its top, beside the proto table
+# that holds ETH_P_IP, and no ETH_P_ name there, and linux.tls.record carries
+# TLS_RECORD_TYPE_HANDSHAKE. linux.bpf carries the map helpers
 # BPF_FUNC_map_lookup_elem, map_update_elem and map_delete_elem, MAX_BPF_FUNC_REG_ARGS and
 # BPF_OBJ_NAME_LEN, and linux.btf the magic, the version, the integer encoding and the linkages its
 # specs list, at their uapi/linux/btf.h values, and the 17 kinds, read by name, BTF_KIND_INT and
