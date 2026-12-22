@@ -17,12 +17,10 @@
 #
 # What the compiler refuses in a scheduler's program file is luaebpf's tests/scheduler.sh.
 #
-# The loader refuses libbpf older than 1.2.0, which cannot provide the persistent
-# struct_ops link. On such a build, the refusal is tested and registration skips.
 # These skip on a kernel without sched_ext (its kset is /sys/kernel/sched_ext),
 # where the compiler's read of the kernel's `sched_ext_ops` has nothing to read
-# so no scheduler program file compiles, and while another sched_ext scheduler is
-# enabled.
+# so no scheduler program file compiles, while another sched_ext scheduler is
+# enabled, and where the CLI's loader names a libbpf older than the struct_ops link.
 #
 # Usage: sudo bash tests/luaebpf/scheduler.sh
 
@@ -35,9 +33,10 @@ LUAEBPF_RUNS="scheduler"
 SCHED=/sys/kernel/sched_ext
 # the struct_ops map takes the scheduler's name, and the link register pins is named for it
 LINK=luaebpfmin-link
+NOLINK="sched_ext needs libbpf 1.2.0" # lualoader_open, luaebpf/loader.c
 trap cleanup EXIT
 
-luaebpf_start 3
+luaebpf_start 2
 
 # the scheduler's state, which register and the stop reach on another task
 sched_is() { [ "$(cat "$SCHED/state" 2>/dev/null)" = "$1" ]; }
@@ -48,26 +47,10 @@ sched_is disabled || skip_script "luaebpf: another sched_ext scheduler is enable
 
 output=$(luaebpf_stage scheduler) || { comment "$output"; fail "luaebpf: scheduler.bpf.lua did not compile"; }
 
-# pkg-config reports the libbpf used to build the loader, whose runtime version API is checked by
-# luaebpf.loader before it opens any object.
-command -v pkg-config >/dev/null || skip_script "luaebpf: pkg-config is needed to read the loader's libbpf version"
-version=$(pkg-config --modversion libbpf 2>/dev/null)
-[ -n "$version" ] || skip_script "luaebpf: pkg-config cannot read the loader's libbpf version"
-minimum=$(printf '%s\n1.2.0\n' "$version" | sort -V | head -1)
-
-if [ "$minimum" != 1.2.0 ]; then
-	ktap_skip "luaebpf: scheduler registration needs libbpf 1.2.0"
-	luaebpf_undone "libbpf older than 1.2.0 is refused before loading" \
-		scheduler 1 'needs libbpf 1\.2\.0'
-	ktap_skip "luaebpf: --dev refusal is behind the minimum libbpf check"
-	check_dmesg
-	ktap_totals
-	exit $?
-fi
-
 # the register path: no device, a link pinned, the scheduler enabled, and no runtime
 output=$(lunatik run tests/luaebpf/scheduler 2>&1)
 status=$?
+grep -qF "$NOLINK" <<< "$output" && skip_script "luaebpf: $NOLINK"
 awaited sched_is enabled
 state=$(cat "$SCHED/state" 2>/dev/null)
 pinned=$(ls "$LUAEBPF_ROOT/scheduler" 2>/dev/null | tr '\n' ' ')
@@ -85,7 +68,6 @@ grep -qxF tests/luaebpf/scheduler <<< "$listed" && fail "luaebpf: a scheduler wi
 [ "$halted" -eq 0 ] && [ -z "$left" ] || { comment "$stopped"; fail "luaebpf: the stop exited $halted, leaving '$left'"; }
 [ "$after" = disabled ] || fail "luaebpf: the stop left sched_ext '$after', not disabled"
 ktap_pass "luaebpf: a scheduler compiles and registers with no device, and the stop unregisters it"
-ktap_skip "luaebpf: libbpf is at least 1.2.0; the older-version refusal needs an older build"
 
 # the refusal path: a scheduler takes no device, so a --dev is refused before anything is created
 luaebpf_undone "a scheduler with --dev is refused naming the option" \
