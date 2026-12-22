@@ -24,8 +24,9 @@ Optional tools, without which the suites that need them skip:
 - `nsenter`: netlink, notifier, socket, tc
 - `nft`: skb, socket
 - `setarch`: probe, rcu, signal
-- `taskset`: netfilter, probe, scx, xdp
+- `taskset`: luaebpf, netfilter, probe, scx, xdp
 - `lunatic`: luaebpf, luac
+- `readelf` and `llvm-objdump`: luaebpf
 
 The scx, tc and xdp suites also need the modules built with the kernel's
 BTF: run `sudo make btf_install` before `make`. The install suite builds a
