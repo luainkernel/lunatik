@@ -28,6 +28,7 @@ WAITS="lunatik_unload/param_set_do_rcu_barrier"
 
 LUAEBPF_RUNS="hold"
 trap 'kprobe_remove "$WAITS"; cleanup' EXIT
+kprobe_remove "$WAITS"
 
 run_hold() {
 	local output
