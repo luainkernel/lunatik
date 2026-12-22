@@ -148,14 +148,14 @@ static int luaxdp_handler(lua_State *L, luaxdp_ctx_t *ctx)
 	return ret;
 }
 
-__bpf_kfunc int bpf_luaxdp_run(char *key, size_t key__sz, struct xdp_md *xdp_ctx, void *arg, size_t arg__sz)
+__bpf_kfunc int bpf_luaxdp_run(char *key, size_t key__sz, struct xdp_md *xdp_ctx, void *arg__nullable, size_t arg__sz)
 {
 	int action = -1;
 
 	luaxdp_ctx_t ctx = {
 		.xdp     = (struct xdp_buff *)xdp_ctx,
-		.arg     = arg,
-		.arg__sz = arg__sz,
+		.arg     = arg__nullable,
+		.arg__sz = arg__nullable != NULL ? arg__sz : 0, /* the verifier checks no size beside a NULL */
 	};
 
 	LUAKFUNC_RUN(key, key__sz, luaxdp_handler, action, &ctx);
@@ -204,7 +204,8 @@ static int luaxdp_detach(lua_State *L)
 *   This key is used to look up the runtime in Lunatik's internal table of active runtimes.
 * - `key_sz`: Length of the key string (including the null terminator).
 * - `xdp_md`: The XDP metadata context (`struct xdp_md *`).
-* - `arg`: A pointer to arbitrary data passed from eBPF to Lua.
+* - `arg`: A pointer to arbitrary data passed from eBPF to Lua. NULL, whatever `arg_sz`, gives the
+*   callback an empty argument.
 * - `arg_sz`: The size of the `arg` data.
 *
 * @function attach
