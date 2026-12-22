@@ -2767,6 +2767,10 @@ pid, what a valid call does, and where it refuses to run.
   it at the end; it skips where the kernel has no `CONFIG_IP_SCTP` or the module
   does not load.
 
+- **smc**: `socket.new()` refuses an SMC socket with `SMC needs a socket with a
+  file`, by its family, `AF_SMC`, and from v6.11 by its protocol, `IPPROTO_SMC`
+  on `AF_INET` and `AF_INET6`. The case listens and accepts on no SMC socket.
+
 - **packet**: the AF_PACKET address a `socket:send()` with a destination builds.
   A `SOCK_DGRAM` send on loopback names the protocol and the interface, and the
   kernel reads the rest of `struct sockaddr_ll` from the same storage: the frame,
