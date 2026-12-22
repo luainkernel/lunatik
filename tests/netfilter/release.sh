@@ -39,17 +39,10 @@ WAIT="synchronize_net"
 TARGET="127.0.0.232"
 HOLD=231
 MARK=232
-LAST=$(sed 's/.*[-,]//' /sys/devices/system/cpu/online)
-PINGS=()
+DIR="$(dirname "$(readlink -f "$0")")"
 
-source "$(dirname "$(readlink -f "$0")")/../lib.sh"
-
-unping() {
-	[ ${#PINGS[@]} -eq 0 ] && return
-	kill "${PINGS[@]}" 2>/dev/null
-	wait "${PINGS[@]}" 2>/dev/null
-	PINGS=()
-}
+source "$DIR/../lib.sh"
+source "$DIR/common.sh"
 
 cleanup() {
 	unping
@@ -60,20 +53,6 @@ trap cleanup EXIT
 cleanup
 
 pinned() { taskset -c 0 lunatik "$@"; }
-
-# pings <cpu> <mark> <interval>: marked pings from that CPU until unping, bounded in case nothing ends them
-pings() {
-	taskset -c "$1" ping -q -w 60 -i "$3" -m "$2" $TARGET > /dev/null 2>&1 &
-	PINGS+=($!)
-}
-
-# reports <title>...: each case the script reported
-reports() {
-	local title
-	for title; do
-		if passed "$title"; then ktap_pass "$title"; else ktap_fail "$title"; fi
-	done
-}
 
 [ -e /sys/module/$MODULE ] || skip_script "netfilter/release: $MODULE not loaded"
 carries $MODULE $WAIT || skip_script "netfilter/release: the loaded $MODULE does not wait for a callback in progress"
@@ -93,9 +72,7 @@ reports "a runtime's stop returns once the callback in progress has" \
 	"a script that raises is undone once the callback in progress has returned" \
 	"a percpu script that raises is undone once the callback in progress has returned"
 
-for cpu in $(seq 0 "$LAST"); do
-	pings "$cpu" $MARK 0.005 # taskset fails for one that is offline, which sends none
-done
+pings_everywhere $MARK 0.005
 run_script "$RACE"
 unping
 reports "a runtime stopped under traffic leaves each packet its mark or the one its callback set" \
