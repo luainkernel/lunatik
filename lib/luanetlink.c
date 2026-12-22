@@ -205,8 +205,8 @@ static const lunatik_class_t luanetlink_channel_class = {
 *   "not allowed in a percpu runtime"; "not allowed in a hardirq runtime";
 *   "not allowed under RTNL" from a netdevice callback, in
 *   whatever runtime or coroutine its task runs, since the registration takes a lock a request
-*   holds while it waits on RTNL; if the name is empty or too long, or if family registration
-*   fails.
+*   holds while it waits on RTNL; if the name is empty or too long; "contains zeros" if it holds a
+*   NUL; or if family registration fails.
 * @within netlink.channel
 */
 static int luanetlink_channel_new(lua_State *L)
@@ -217,6 +217,7 @@ static int luanetlink_channel_new(lua_State *L)
 	size_t len;
 	const char *name = luaL_checklstring(L, 1, &len);
 	luaL_argcheck(L, len > 0 && len < GENL_NAMSIZ, 1, "invalid family name length");
+	luaL_argcheck(L, strlen(name) == len, 1, "contains zeros");
 	lunatik_object_t *object = lunatik_newobject(L, &luanetlink_channel_class,
 		sizeof(luanetlink_channel_t), LUNATIK_OPT_NONE);
 	luanetlink_channel_t *channel = (luanetlink_channel_t *)object->private;
