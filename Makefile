@@ -328,9 +328,9 @@ FORCE:
 moontastik_install_%:
 	[ $* ] || (echo "usage: make moontastik_install_TARGET" ; exit 1)
 	wget https://github.com/luainkernel/moontastik/releases/download/${MOONTASTIK_RELEASE}/moontastik_lua.zip -O moontastik_lua.zip
-	[ -d moontastik_lua ] && ${RM} -r moontastik_lua || true
+	${RM} -r moontastik_lua
 	unzip moontastik_lua.zip
-	cd moontastik_lua/"$*" && ./install.sh ; cd -
+	cd moontastik_lua/"$*" && ./install.sh
 
 moontastik_uninstall_%:
 	[ $* ] || (echo "usage: make moontastik_uninstall_TARGET" ; exit 1)
