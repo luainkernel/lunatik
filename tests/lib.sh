@@ -218,6 +218,25 @@ carries() {
 		grep -qaF "$2" "$(modinfo -n "$1" 2> /dev/null)" 2> /dev/null
 }
 
+# stops a spawned body as it waits: stopped_case <case> <script> <module> <prefix> <wait> <errno> writes
+# <wait> to the Lua module installed at <module>, which <script> reads its wait from, spawns the script, stops
+# it a second later, and passes the case when the script printed "<prefix><wait> <errno>"
+stopped_case() {
+	local name=$1 script=$2 module=$3 prefix=$4 wait=$5 errno=$6 output
+	mark_dmesg
+	echo "return \"$wait\"" > "$module"
+	output=$(lunatik spawn "$script" 2>&1)
+	sleep 1
+	lunatik stop "$script" 2>/dev/null
+	[ -z "$output" ] || comment "$output"
+	if dmesg_since | grep -qF "$prefix$wait $errno"; then
+		ktap_pass "$name"
+	else
+		comment "$(dmesg_since | grep -F "$prefix")"
+		ktap_fail "$name"
+	fi
+}
+
 # runs the CLI, keeping its status in $status, its stdout in $out and its stderr in $err
 cli() {
 	local errfile

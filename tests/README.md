@@ -582,9 +582,9 @@ loader loaded.
   timeout outside 0 to 2^31 - 1; `mailbox:send`
   answers `false` when the queue has no room for a message, which the receiver
   then never sees.
-- **stop**: the stop of a spawned thread interrupts its `completion:wait`,
-  which raises `ERESTARTSYS`; the body bounds its wait, so it ends on its own
-  when no stop comes.
+- **stop**: the stop of a spawned thread interrupts its `completion:wait` and
+  its `mailbox:receive`, each in a spawn of its own, which raise `ERESTARTSYS`;
+  the body bounds its wait, so it ends on its own when no stop comes.
 
 ### control
 
