@@ -13,7 +13,7 @@ TOTAL_FAIL=0
 TOTAL_SKIP=0
 
 run_suite() {
-	local output
+	local output failed=$TOTAL_FAIL
 	output=$(bash "$1")
 	local ret=$?
 	echo "$output"
@@ -22,7 +22,10 @@ run_suite() {
 		TOTAL_FAIL=$((TOTAL_FAIL + $(echo "$totals" | grep -oP 'fail:\K[0-9]+' || echo 0)))
 		TOTAL_SKIP=$((TOTAL_SKIP + $(echo "$totals" | grep -oP 'skip:\K[0-9]+' || echo 0)))
 	done < <(echo "$output" | grep "^# Totals:")
-	return $ret
+	if [ $ret -ne 0 ] && [ $TOTAL_FAIL -eq $failed ]; then
+		echo "# FAIL: $1 exited $ret with no failure counted"
+		TOTAL_FAIL=$((TOTAL_FAIL + 1))
+	fi
 }
 
 run_suite "$DIR/monitor/run.sh"
@@ -61,6 +64,7 @@ run_suite "$DIR/notifier/run.sh"
 run_suite "$DIR/fsnotify/run.sh"
 run_suite "$DIR/install/run.sh"
 run_suite "$DIR/dmesg/run.sh"
+run_suite "$DIR/totals/run.sh"
 run_suite "$DIR/examples/run.sh"
 
 echo ""
