@@ -42,6 +42,18 @@ LUNATIK_PRIVATECHECKERS(luabpf_map_check, struct bpf_map *, "bpf.hash or bpf.que
 
 #define luabpf_map_istype(map, type)	((map) != NULL && (map)->map_type == (type))
 
+/* an array locks nothing but the fields its record lists, a bpf_spin_lock or a timer among them */
+#define luabpf_map_islockless(map)	\
+	(luabpf_map_istype((map), BPF_MAP_TYPE_ARRAY) && IS_ERR_OR_NULL((map)->record))
+
+static struct bpf_map *luabpf_map_checkirqs(lua_State *L, int ix)
+{
+	struct bpf_map *map = luabpf_map_check(L, ix);
+	if (!luabpf_map_islockless(map))
+		lunatik_checkirqs(L);
+	return map;
+}
+
 static const struct inode_operations *luabpf_map_iops;
 
 static const char *luabpf_map_checklstring(lua_State *L, int ix, size_t expected, const char *what)
@@ -175,12 +187,16 @@ static int luabpf_map_lookup(lua_State *L)
 * @treturn boolean success; `false` when the flag condition is not met
 * (`BPF_EXIST` on an absent key, `BPF_NOEXIST` on a present one) or a hash or a
 * longest-prefix-match map is full.
-* @raise `invalid key size` or `invalid value size` when a string does not match the map, or
-*   the kernel's errno, such as `E2BIG` for an array index past its end or `EINVAL` for bad flags.
+* @raise `invalid key size` or `invalid value size` when a string does not match the map, or the
+*   kernel's errno, such as `E2BIG` for an array index past its end or `EINVAL` for bad flags; on a
+*   hash, an LRU hash or a longest-prefix-match map, and on an array whose value holds a field the
+*   kernel manages, such as a `bpf_spin_lock` or a `bpf_timer`, "not allowed with IRQs disabled" when
+*   called with IRQs disabled, as in every callback of a hardirq runtime, a probe's handlers among
+*   them, where the CPU may already hold a lock the update takes.
 */
 static int luabpf_map_update(lua_State *L)
 {
-	struct bpf_map *map = luabpf_map_check(L, 1);
+	struct bpf_map *map = luabpf_map_checkirqs(L, 1);
 	const char *key = luabpf_map_checkkey(L, map, 2);
 	const char *value = luabpf_map_checkvalue(L, map, 3);
 	u64 flags = luaL_optinteger(L, 4, BPF_ANY);
@@ -196,11 +212,11 @@ static int luabpf_map_update(lua_State *L)
 * @tparam string key Packed key.
 * @treturn boolean success
 * @raise `invalid key size` when the key does not match the map, or the kernel's errno,
-*   such as `EINVAL` on an array map.
+*   such as `EINVAL` on an array map; "not allowed with IRQs disabled" as `update` raises it.
 */
 static int luabpf_map_delete(lua_State *L)
 {
-	struct bpf_map *map = luabpf_map_check(L, 1);
+	struct bpf_map *map = luabpf_map_checkirqs(L, 1);
 	const char *key = luabpf_map_checkkey(L, map, 2);
 
 	long ret;
@@ -214,11 +230,12 @@ static int luabpf_map_delete(lua_State *L)
 * @tparam string key Packed key.
 * @treturn string value Packed value, or `nil` if the key is not present.
 * @raise `invalid key size` when the key does not match the map, `EOPNOTSUPP` when the
-*   map does not support it (e.g. array maps), or the kernel's errno.
+*   map does not support it (e.g. array maps), or the kernel's errno; "not allowed with IRQs
+*   disabled" as `update` raises it.
 */
 static int luabpf_map_remove(lua_State *L)
 {
-	struct bpf_map *map = luabpf_map_check(L, 1);
+	struct bpf_map *map = luabpf_map_checkirqs(L, 1);
 	const char *key = luabpf_map_checkkey(L, map, 2);
 
 	luabpf_map_checkop(L, map->ops->map_lookup_and_delete_elem);
@@ -299,11 +316,13 @@ static int luabpf_map_next(lua_State *L)
 * @treturn boolean success; `false` when the map is full and `BPF_EXIST`
 * was not given.
 * @raise `invalid value size` when the value does not match the map, or the kernel's
-*   errno, such as `EINVAL` for bad flags.
+*   errno, such as `EINVAL` for bad flags; "not allowed with IRQs disabled" when called with IRQs
+*   disabled, as in every callback of a hardirq runtime, a probe's handlers among them, where the
+*   CPU may already hold the map's lock.
 */
 static int luabpf_map_push(lua_State *L)
 {
-	struct bpf_map *map = luabpf_map_check(L, 1);
+	struct bpf_map *map = luabpf_map_checkirqs(L, 1);
 	const char *value = luabpf_map_checkvalue(L, map, 2);
 	u64 flags = luaL_optinteger(L, 3, BPF_ANY);
 
@@ -317,7 +336,7 @@ static int luabpf_map_push(lua_State *L)
 #define LUABPF_MAP_GETTER(name, op)						\
 static int luabpf_map_##name(lua_State *L)					\
 {										\
-	struct bpf_map *map = luabpf_map_check(L, 1);				\
+	struct bpf_map *map = luabpf_map_checkirqs(L, 1);			\
 	luabpf_map_checkop(L, map->ops->op);					\
 										\
 	luaL_Buffer B;								\
@@ -333,6 +352,7 @@ static int luabpf_map_##name(lua_State *L)					\
 * Queues pop in FIFO order; stacks pop in LIFO order.
 * @function pop
 * @treturn string value Packed value, or `nil` if the map is empty.
+* @raise "not allowed with IRQs disabled" as `push` raises it, or the kernel's errno.
 */
 LUABPF_MAP_GETTER(pop, map_pop_elem)
 
@@ -340,6 +360,7 @@ LUABPF_MAP_GETTER(pop, map_pop_elem)
 * Peeks at the next value of the map without removing it.
 * @function peek
 * @treturn string value Packed value, or `nil` if the map is empty.
+* @raise "not allowed with IRQs disabled" as `push` raises it, or the kernel's errno.
 */
 LUABPF_MAP_GETTER(peek, map_peek_elem)
 
@@ -426,6 +447,8 @@ static int luabpf_##name##_open(lua_State *L)						\
 
 /***
 * Opens a hash map from a pinned bpffs path.
+* A handler that runs with IRQs disabled, a probe's among them, can read the map with `lookup` and
+* `next` and cannot write it.
 * @function hash
 * @tparam string path Path to a pinned eBPF hash map.
 * @treturn bpf_hash Opened map handle.
@@ -454,7 +477,8 @@ LUABPF_OPENER(hash, hash, HASH)
 /***
 * Opens an array map from a pinned bpffs path.
 * Keys are 32-bit indexes, packed as 4-byte strings.
-* Same interrupt-context restriction as `hash`.
+* Same interrupt-context restriction as `hash`, though a handler that runs with IRQs disabled can also
+* write the map, unless its value holds a field the kernel manages, as `update` says.
 * @function array
 * @tparam string path Path to a pinned eBPF array map.
 * @treturn bpf_hash Opened map handle.
@@ -509,7 +533,8 @@ LUABPF_OPENER(lpm_trie, hash, LPM_TRIE)
 
 /***
 * Opens a queue (FIFO) map from a pinned bpffs path.
-* Same interrupt-context restriction as `hash`.
+* Same interrupt-context restriction as `hash`, and a handler that runs with IRQs disabled,
+* a probe's among them, cannot `push`, `pop` or `peek`.
 * @function queue
 * @tparam string path Path to a pinned eBPF queue map.
 * @treturn bpf_queue Opened queue handle.
@@ -527,7 +552,7 @@ LUABPF_OPENER(queue, queue, QUEUE)
 
 /***
 * Opens a stack (LIFO) map from a pinned bpffs path.
-* Same interrupt-context restriction as `hash`.
+* Same interrupt-context restriction as `queue`.
 * @function stack
 * @tparam string path Path to a pinned eBPF stack map.
 * @treturn bpf_queue Opened stack handle.

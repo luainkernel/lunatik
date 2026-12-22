@@ -25,8 +25,12 @@
 -- Conditional updates (`BPF_NOEXIST`/`BPF_EXIST`) and the boolean results
 -- belong to the raw API.
 --
--- As in `bpf`, a softirq or hardirq runtime opens maps only while its script body
--- runs; the proxies can then be used from handlers.
+-- As in `bpf`, a softirq or hardirq runtime opens maps only while its script body runs; the
+-- proxies can then be used from handlers. In a handler that runs with IRQs disabled, a
+-- probe's among them, assigning to a hash, an LRU hash or a longest-prefix-match map and the
+-- `push`, `pop` and `peek` of a queue or a stack raise "not allowed with IRQs disabled"; an
+-- array takes the assignment, unless its value holds a field the kernel manages, as `bpf`
+-- map `update` says.
 -- @module bpf.map
 -- @see bpf
 -- @usage
