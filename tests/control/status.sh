@@ -13,8 +13,9 @@
 # - list exits 0 and names it, and a stop exits 0 and it is gone from list;
 # - the REPL prints a value longer than one read of the CLI whole;
 # - a reply without a status, which /dev/null bound over /dev/lunatik in a mount
-#   namespace of its own stands for, fails -e, -V, load and unload with exit 1,
-#   couldn't read, and nothing on stdout, and the unload removes no module.
+#   namespace of its own stands for, fails -e, -V, load, unload, run, stop and
+#   list with exit 1, couldn't read, and nothing on stdout, and the unload
+#   removes no module: a read that answers nothing is not one that lists nothing.
 #
 # Usage: sudo bash tests/control/status.sh
 
@@ -80,7 +81,7 @@ value=$(printf 'string.rep("\\120", %d)\n' "$LONG" | lunatik | tr -cd x)
 ktap_pass "the REPL prints a value longer than one read whole"
 
 loaded=$(ls /sys/module/lunatik/holders)
-for args in "-e return" "-V" "load" "unload"; do
+for args in "-e return" "-V" "load" "unload" "run $SCRIPT" "stop $SCRIPT" "list"; do
 	another $args
 	[ "$status" -eq 1 ] && [ -z "$out" ] && [ "$err" = "lunatik: $REFUSAL" ] ||
 		fail "lunatik $args against a reply without a status exited $status with '$out' on stdout and '$err' on stderr"
@@ -88,7 +89,7 @@ done
 for m in $loaded; do
 	[ -d "/sys/module/$m" ] || fail "an unload against a reply without a status removed $m"
 done
-ktap_pass "a reply without a status fails -e, -V, load and unload, couldn't read, and the unload removes no module"
+ktap_pass "a reply without a status fails -e, -V, load, unload, run, stop and list, and the unload removes no module"
 
 check_dmesg && ktap_pass "no Lua errors, kernel warnings or oopses"
 
