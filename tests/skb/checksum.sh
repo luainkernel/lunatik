@@ -27,8 +27,15 @@
 # IPPROTO_RAW socket, which writes the IPv6 header itself and so reaches LOCAL_OUT with its
 # transport header at the IPv6 header (rawv6_send_hdrinc), is summed as the first ones are: a build
 # that sums and writes from the transport header writes the UDP check over the IPv6 header and
-# leaves its own 0. The hook drops every packet it takes; TCP resends it untouched, and the UDP send
-# fails with EPERM, so the senders' errors are discarded.
+# leaves its own 0. A UDP datagram over 127.0.0.1 whose header the hook rewrites as a fragment's gets
+# its IPv4 header checksum and keeps every byte past that header: a first fragment, whose offset is 0
+# and MF set, a later one that reads as TCP's, and a last one of 26 bytes, too short to hold a UDP
+# check field. A build that takes a fragment for a whole packet writes a check into the first two and
+# leaves the last without its header checksum. A TCP segment over 127.0.0.1 rewritten as a first
+# fragment, which leaves CHECKSUM_PARTIAL, keeps its zeroed check field too, where a build that skips
+# a fragment only when it would sum it writes the pseudo-header sum there. The hook drops every
+# packet it takes; TCP resends it untouched, and the UDP send fails with EPERM, so the senders'
+# errors are discarded.
 #
 # A luaskb that sums a length past the packet ends skb_checksum on BUG_ON and panics the host, and
 # its check has no symbol or message of its own. The packets past their end are therefore sent
@@ -53,7 +60,8 @@ PAST="past4 past6 ext6 short4 ihl4"
 ZERO="zero6"
 RAW="raw6"
 SEED="seed4 seed6"
-CASES="$FITS $GATE $PAST $ZERO $RAW $SEED" # in the order of pending in checksum.lua
+FRAGMENT="first4 later4 last4 pend4"
+CASES="$FITS $GATE $PAST $ZERO $RAW $SEED $FRAGMENT" # in the order of pending in checksum.lua
 DSTOPTS="41:59:x0000010400000000" # IPPROTO_IPV6, IPV6_DSTOPTS: an 8-byte header holding one PadN
 NOCHECK="1:11:1"                  # SOL_SOCKET, SO_NO_CHECK: the datagram leaves without a checksum
 NOCHECK6="17:101:1"               # SOL_UDP, UDP_NO_CHECK6_TX: the same over IPv6
@@ -107,7 +115,7 @@ send() {
 			target="UDP6:[::1]:$PORT" ;;
 		esac
 		case $c in
-		fits4|short4) target="UDP4:127.0.0.1:$PORT,setsockopt-int=$NOCHECK" ;;
+		fits4|short4|first4|later4|last4) target="UDP4:127.0.0.1:$PORT,setsockopt-int=$NOCHECK" ;;
 		fits6|zero6) target="$target,setsockopt-int=$NOCHECK6" ;;
 		ext6) target="$target,setsockopt=$DSTOPTS" ;;
 		raw6) target="IP6-SENDTO:[::1]:255"; packet=raw6 ;;
@@ -125,7 +133,7 @@ socat -u "TCP-LISTEN:$PORT,reuseaddr,fork" OPEN:/dev/null &
 LISTENER=$!
 TRIES=20 awaited listens -t "$PORT"
 
-send $FITS $GATE $ZERO $RAW $SEED
+send $FITS $GATE $ZERO $RAW $SEED $FRAGMENT
 if dmesg_since | grep -q "skb checksum: $GATE ok"; then
 	send $PAST
 else

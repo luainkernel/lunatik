@@ -2525,7 +2525,12 @@ pid, what a valid call does, and where it refuses to run.
   which an IPv6 receiver accepts where it drops a 0. A UDP datagram over `::1`
   from an `IPPROTO_RAW` socket, which reaches `LOCAL_OUT` with its transport
   header at the IPv6 header, is summed as the first one is, from past its IPv6
-  header. A build that sums a length past the packet hits `skb_checksum`'s
+  header. A UDP datagram over `127.0.0.1` whose header the hook rewrites as a
+  fragment's, a first one, a later one that reads as TCP's and a last one of 26
+  bytes, gets its IPv4 header checksum and keeps every byte past that header,
+  and so does a TCP segment rewritten as a first fragment, which leaves
+  `CHECKSUM_PARTIAL`, its check field zeroed.
+  A build that sums a length past the packet hits `skb_checksum`'s
   `BUG_ON` and panics the host, and its check has no symbol or message, so the
   packets past their end are sent only once the loaded `luaskb` left the short
   `tot_len` unchanged, a stimulus such a build sums and survives. Skips
@@ -2959,7 +2964,12 @@ whatever was bound before, and a first attach, which finds nothing, logs nothing
   `skb->data` is the MAC header: read through `skb:data("net")`, the IPv4
   header sums to 0 and the datagram verifies against its pseudo-header. A build
   that counts the segment's offset from `skb->data` sums it from 14 bytes too
-  early. Skips without `socat`.
+  early. A second datagram, sized to the veth's MTU, leaves in three fragments
+  that the classifier sees one by one: the first holds the UDP header and the
+  check summed over the whole datagram, the middle one payload alone and the
+  last one 4 bytes, fewer than a UDP header. On each, with its IP check zeroed,
+  `skb:checksum()` writes the IPv4 header checksum and leaves the bytes past
+  the header as they were. Skips without `socat`.
 
 - **tc copy**: four pings, one step of the callback on each echo reply. On the
   first it keeps a copy, whose `ifindex()` is the hook's skb's; on the second

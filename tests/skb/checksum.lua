@@ -16,8 +16,12 @@ local DELTA    <const> = 16
 local SHORT    <const> = 26
 local IHL4     <const> = 4
 local ONES     <const> = 0xffff
+local MF       <const> = 0x2000
+local OFFSET   <const> = 1480 // 8
 
 local IP_TOTLEN   <const> = 2
+local IP_FRAGOFF  <const> = 6
+local IP_PROTOCOL <const> = 9
 local IP_CHECK    <const> = 10
 local IP_ADDRS    <const> = 12
 local IP_ADDRSLEN <const> = 8
@@ -43,6 +47,10 @@ local pending = {
 	[PRIORITY + 10] = "raw6",
 	[PRIORITY + 11] = "seed4",
 	[PRIORITY + 12] = "seed6",
+	[PRIORITY + 13] = "first4",
+	[PRIORITY + 14] = "later4",
+	[PRIORITY + 15] = "last4",
+	[PRIORITY + 16] = "pend4",
 }
 
 local function iphlen(data)
@@ -55,6 +63,18 @@ end
 
 local function unchanged(data, before)
 	return data:getstring(0, #data) == before
+end
+
+local function headeronly(data, before)
+	local hlen = iphlen(data)
+	return data:checksum(0, hlen) == 0 and data:getstring(hlen, #data - hlen) == before:sub(hlen + 1)
+end
+
+local function fragment(data, fragoff, protocol)
+	data:setuint16(IP_FRAGOFF, byteorder.hton16(fragoff))
+	data:setuint8(IP_PROTOCOL, protocol)
+	data:setuint16(IP_CHECK, 0)
+	return data
 end
 
 local function shrink(skb)
@@ -116,6 +136,22 @@ function prepare.ihl4(skb)
 	return data
 end
 
+function prepare.first4(skb)
+	return fragment(skb:data(), MF, UDP)
+end
+
+function prepare.later4(skb)
+	return fragment(skb:data(), MF | OFFSET, TCP)
+end
+
+function prepare.last4(skb)
+	return fragment(prepare.short4(skb), OFFSET, UDP)
+end
+
+function prepare.pend4(skb)
+	return fragment(prepare.seed4(skb), MF, TCP)
+end
+
 prepare.seed6 = prepare.fits6
 prepare.past4 = shrink
 prepare.past6 = shrink
@@ -128,6 +164,10 @@ local verify = {
 	ext6   = unchanged,
 	short4 = unchanged,
 	ihl4   = unchanged,
+	first4 = headeronly,
+	later4 = headeronly,
+	last4  = headeronly,
+	pend4  = headeronly,
 }
 
 function verify.fits4(data)

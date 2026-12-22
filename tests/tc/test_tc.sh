@@ -56,8 +56,15 @@
 # skb:checksum() and reads both back through skb:data("net"): the IP header sums to 0 and the
 # datagram verifies against its pseudo-header. A build that sums the segment from the IP header's
 # length counted from skb->data sums 14 bytes too early and fails it. The datagram leaves without a
-# checksum (SO_NO_CHECK), so it is CHECKSUM_NONE, as checksum.sh's short datagram is. The case skips
-# without socat.
+# checksum (SO_NO_CHECK), so it is CHECKSUM_NONE, as checksum.sh's short datagram is. A second
+# datagram, picked by another priority and sized to the veth's MTU, leaves in three fragments, which
+# ip_fragment splits after POST_ROUTING, so the classifier sees each: the first holds the UDP header
+# and the check the host summed over the whole datagram, the middle one a whole fragment of payload,
+# and the last one 4 bytes of it, fewer than a UDP header. The callback zeroes each fragment's IP
+# check and calls skb:checksum(): the IPv4 header sums to 0 and the bytes past it read as before. A
+# build that sums a fragment as a datagram writes the first one's check from its own bytes and writes
+# a check into the middle one's payload, and one that refuses a fragment too short for a UDP check
+# leaves the last one's IP check 0. The case skips without socat.
 #
 # The copy case sends four pings, and copy.lua takes a step on each echo reply: on the
 # first the callback keeps a copy, which names the device the hook's skb does; on the
@@ -178,8 +185,11 @@ CT_PEER="lunatikctp"
 CT_NET="10.199.11"
 CT_BOUND=100 # tenths of a second the second namespace's veth end has to go in
 CHECKSUMMED="tc checksum: a UDP datagram is summed from the IPv4 header past the frame's MAC header"
+FRAGMENTS="tc checksum: an IPv4 fragment gets its header checksum alone"
 CSUM_PAYLOAD=256
 CSUM_PRIORITY=$((0x17020000)) # PRIORITY in checksum.lua
+FRAG_PRIORITY=$((0x17020001)) # FRAGMENTED in checksum.lua
+FRAG_TAIL=4                   # the last fragment's bytes, fewer than the UDP header's 8
 NOCHECK="1:11:1"              # SOL_SOCKET, SO_NO_CHECK: the datagram leaves without a checksum
 ROUTED="tc route: a copy drops the route the echo reply carries as it is made"
 ROUTE_GROUP="lunatik_tcdst"
@@ -253,7 +263,7 @@ echoes() {
 }
 
 ktap_header
-ktap_plan 31
+ktap_plan 32
 
 skip_all()
 {
@@ -271,6 +281,7 @@ skip_all()
 	ktap_skip "$REFUSED"
 	ktap_skip "$PULLED"
 	ktap_skip "$CHECKSUMMED"
+	ktap_skip "$FRAGMENTS"
 	ktap_skip "$COPIED"
 	ktap_skip "$DETACHED"
 	ktap_skip "$RESENT"
@@ -504,24 +515,27 @@ nonlinear_case()
 
 checksum_case()
 {
+	# the payload of a fragment ip_fragment cuts at the veth's MTU, a multiple of 8 past the IP header
+	local frag=$(( ($(cat "/sys/class/net/$IFACE/mtu") - 20) & ~7 ))
 	command -v socat > /dev/null 2>&1 ||
-		{ echo "# SKIP: socat not available"; ktap_skip "$CHECKSUMMED"; return 0; }
-	tc_load tc_checksum.bpf.o || { ktap_fail "$CHECKSUMMED: failed to load/attach TC program"; return 1; }
+		{ echo "# SKIP: socat not available"; ktap_skip "$CHECKSUMMED"; ktap_skip "$FRAGMENTS"; return 0; }
+	tc_load tc_checksum.bpf.o ||
+		{ ktap_fail "$CHECKSUMMED: failed to load/attach TC program"; ktap_fail "$FRAGMENTS"; return 1; }
 
 	mark_dmesg
 	run_script --context=softirq "tests/tc/checksum"
 	head -c "$CSUM_PAYLOAD" /dev/zero | tr '\0' x |
 		timeout 5 socat -u - "UDP:$TARGET:$PORT,priority=$CSUM_PRIORITY,setsockopt-int=$NOCHECK" 2>/dev/null
-	for _ in $(seq 20); do
-		dmesg_since | grep -qF "tc checksum: summed" && break
-		sleep 0.5
-	done
+	head -c $((2 * frag - 8 + FRAG_TAIL)) /dev/zero | tr '\0' x |
+		timeout 5 socat -u - "UDP:$TARGET:$PORT,priority=$FRAG_PRIORITY" 2>/dev/null
+	TRIES=100 awaited dmesg_reaches "tc checksum: " 4
 
 	tc_unload
 	lunatik stop tests/tc/checksum > /dev/null 2>&1
 
-	check_dmesg || { ktap_fail "$CHECKSUMMED"; return 1; }
+	check_dmesg || { ktap_fail "$CHECKSUMMED"; ktap_fail "$FRAGMENTS"; return 1; }
 	cells_verdict checksum "$CHECKSUMMED" summed
+	cells_verdict checksum "$FRAGMENTS" first middle last
 }
 
 copy_case()
