@@ -229,14 +229,9 @@ local src_mac = linux.hwaddr(ifindex)
 local lldp_frame = build_lldp_frame(src_mac)
 local tx_interval_ns = config.tx_interval_ms * 1000000
 
-local function worker()
-	local sock <close> = raw.new(eth.LLDP, ifindex)
+local function serve(sock, published)
 	local seen = {}
-	local published = rcu.table()
-	env.lldpd = published
 	local last_tx = 0
-
-	sock:setsockopt(socket.sol.SOCKET, socket.so.RCVTIMEO_NEW, timeval:pack(RCVTIMEO_SEC, 0))
 
 	while (not shouldstop()) do
 		local frame = sock:receive(RX_LEN) -- nil when the timeout ends the wait
@@ -254,8 +249,20 @@ local function worker()
 			last_tx = now
 		end
 	end
+end
 
+local function worker()
+	local sock <close> = raw.new(eth.LLDP, ifindex)
+	sock:setsockopt(socket.sol.SOCKET, socket.so.RCVTIMEO_NEW, timeval:pack(RCVTIMEO_SEC, 0))
+
+	local published = rcu.table()
+	env.lldpd = published
+	local ok, err = pcall(serve, sock, published)
 	env.lldpd = nil
+
+	if not ok and not shouldstop() then -- a stop raises EINTR in the receive it interrupts
+		error(err, 0)
+	end
 	print("[lldpd] worker stopped")
 end
 
