@@ -21,8 +21,10 @@
 * one behind EHCI, xHCI or dwc2, or on Bluetooth, I2C or uhid.
 *
 * From a hardirq runtime, the driver serves every device. Past the script body its callbacks run
-* with IRQs disabled, where some calls raise `not allowed with IRQs disabled`. A kernel built with
-* `CONFIG_PREEMPT_RT` creates no hardirq runtime.
+* with IRQs disabled, where some calls raise `not allowed with IRQs disabled`. They do not use a
+* `fifo` or a `data`, nor write an `rcu.table`, that a process or softirq runtime uses too: that runtime
+* holds the object's lock with IRQs on, and a report that interrupts it there makes the callback raise
+* or hangs the CPU. A kernel built with `CONFIG_PREEMPT_RT` creates no hardirq runtime.
 *
 * See `examples/gesture` and `examples/xiaomi`.
 * @usage
