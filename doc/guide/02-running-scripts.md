@@ -279,7 +279,8 @@ runtimes, so no program outlives it, not even one with no runtime to stop.
 A run of a script that is already running is refused before anything is touched. A script with an
 object and no `<script>.lua` runs the program alone, with no runtime: it takes no `--context` and no
 `--percpu`, and with no runtime to refuse it, a second run redeploys it. `--dev` is required where
-there is an object and refused where there is none, both exiting 2 with the usage. A name with a
+there is an object, unless it holds a scheduler, and refused where there is none, both exiting 2
+with the usage. A name with a
 dot has no root, since bpffs refuses the dot, and neither has one with an empty component, a leading
 or a doubled `/`, which would spell the root of a run registered under the other spelling: its run
 is refused, and its stop reaches no root. A TC program needs a libbpf
