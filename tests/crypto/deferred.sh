@@ -27,7 +27,6 @@
 SCRIPT=tests/crypto/deferred
 MODULE=deferred
 CALLS=4 # deferred.lua's compress and decompress, each into a whole and a short output
-BUILD="/lib/modules/$(uname -r)/build"
 DIR="$(dirname "$(readlink -f "$0")")"
 TMP=""
 
@@ -48,10 +47,7 @@ ktap_plan 1
 lacks CONFIG_CRYPTO_ACOMP2 && { ktap_skip "crypto/deferred: needs CONFIG_CRYPTO_ACOMP2"; ktap_totals; exit 0; }
 
 TMP=$(mktemp -d)
-cp "$DIR/$MODULE.c" "$TMP/"
-echo "obj-m := $MODULE.o" > "$TMP/Kbuild"
-make -C "$BUILD" M="$TMP" modules > "$TMP/build.log" 2>&1 ||
-	{ comment "$(tail -5 "$TMP/build.log")"; fail "crypto/deferred: $MODULE.c did not build"; }
+build_module "$DIR/$MODULE.c" "$TMP" || fail "crypto/deferred: $MODULE.c did not build"
 insmod "$TMP/$MODULE.ko" || fail "crypto/deferred: $MODULE.ko did not load"
 
 run_test "$SCRIPT" || fail "crypto/deferred"

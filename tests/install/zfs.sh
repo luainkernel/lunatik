@@ -12,7 +12,6 @@
 # Usage: sudo bash tests/install/zfs.sh
 
 DIR="$(dirname "$(readlink -f "$0")")"
-BUILD="/lib/modules/$(uname -r)/build"
 TMP=""
 LOADED=""
 
@@ -32,10 +31,7 @@ ktap_header
 ktap_plan 1
 
 TMP=$(mktemp -d)
-cp "$DIR/zfs.c" "$TMP/"
-echo 'obj-m := zfs.o' > "$TMP/Kbuild"
-make -C "$BUILD" M="$TMP" modules > "$TMP/build.log" 2>&1 ||
-	{ comment "$(tail -5 "$TMP/build.log")"; fail "install: the stand-in for zfs.ko did not build"; }
+build_module "$DIR/zfs.c" "$TMP" || fail "install: the stand-in for zfs.ko did not build"
 
 [ -d /sys/module/lunatik ] || fail "install: lunatik.ko is not loaded"
 mark_dmesg
