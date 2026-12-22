@@ -93,7 +93,8 @@ Tests for the `bpf` module (pinned eBPF map access). Requires
 - **stack**: the same for LIFO stack maps.
 - **map**: the `bpf.map` layer — scalar, multi-value and `struct` codec
   specs, a `struct` value and key read and written as a table keyed by field
-  name, with the bytes at each field's offset, and a value lacking a field
+  name, with the bytes at each field's offset, a field marked `bigendian`
+  reading back the number written, and a value lacking a field
   raising and storing nothing, the table proxy (assignment, `E2BIG` for a new key assigned to a
   full hash, `nil` delete, `pairs`, `<close>`
   and function-named keys as plain map keys) over hash, array and
@@ -112,7 +113,8 @@ Tests for the `bpf` module (pinned eBPF map access). Requires
   their last reference, and a module without the refusal closes them there
   and fails the case (skips without `CONFIG_KPROBES` or `setarch`).
 - The harness also cross-checks a Lua-written value with
-  `bpftool map lookup` (kernel-to-userspace interop).
+  `bpftool map lookup` (kernel-to-userspace interop), and reads the same way
+  the bytes of the `bigendian` field **map** wrote, most significant first.
 
 ### crypto
 

@@ -90,6 +90,14 @@ test("bpf.map struct codec value is a table keyed by field name", function()
 	assert(v[1] == nil, "expected no positional values")
 end)
 
+test("bpf.map struct codec value reads a bigendian field back", function()
+	local bigendian = struct({size = 4, fields = {{name = "word", offset = 0, size = 4, bigendian = true}}})
+	local words <close> = map.hash(tbl_path, "c4", bigendian)
+	words.be32 = {word = 0x01020304} -- left in the map, for run.sh to read its bytes
+	local word = words.be32.word
+	assert(word == 0x01020304, "expected 0x01020304, got: " .. tostring(word))
+end)
+
 test("bpf.map struct codec value lacking a field raises", function()
 	local t <close> = map.hash(tbl_path, "I4", halves)
 	local ok = pcall(getmetatable(t).__newindex, t, 4, {lo = 1})
