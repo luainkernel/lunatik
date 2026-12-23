@@ -497,6 +497,16 @@ each script allocates before its cases, and where its configuration lacks
   `lua_rawsetp`, and on `lualinux_time`, which the callback reaches, are read in
   the order they ran over one open and its close: a write, the callback, and the
   write that drops the file. Skips where one of the two cannot be probed.
+- **waiting**: an open that waits for the runtime's lock while a callback stops
+  its device fails with `ENXIO`, and its file leaves the registry. The read of a
+  second device sleeps in `linux.schedule` under the lock and then stops the
+  first, which is opened once `/proc/<pid>/stack` shows the reader asleep there;
+  the reader is signalled, which ends its sleep, once the same file shows the
+  open asleep in `luadevice_fop_open`. Kprobes on `luadevice_callopen` and
+  `lunatik_lua_rawsetp`, read in the order they ran, show that the open reached
+  the driver's lookup, where one that finds the device already stopped fails
+  with the same errno before it, and that the file was written before the lookup
+  and dropped after it. Skips where one of the two cannot be probed.
 - **mode**: `device.new()` reads the driver's optional `mode` into the node it
   creates. A device without one gets devtmpfs's default, 0600, one with
   `linux.stat`'s `IRUGO` a node of 0444, and one with the setuid, setgid and
