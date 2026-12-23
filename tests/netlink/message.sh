@@ -11,7 +11,8 @@
 # whose last attribute is malformed, cut inside its header or its payload, or
 # with an nla_len shorter than the header or past the end of the body, parses to
 # the attribute before it alone and never raises, from the body's first byte and
-# from a position past it.
+# from a position past it. A whole message followed by one with an nlmsg_len
+# shorter than the header parses to the first alone and never raises.
 #
 # Usage: sudo bash tests/netlink/message.sh
 
@@ -26,14 +27,15 @@ trap cleanup EXIT
 cleanup
 
 ktap_header
-ktap_plan 7
+ktap_plan 8
 
 mark_dmesg
 run_script "$SCRIPT"
 
 # before check_dmesg, which ends the test on the error a failed case logs
 for name in "a body cut inside an attribute's header" "a body cut inside an attribute's payload" \
-	"an nla_len shorter than the attribute header" "an nla_len past the end of the body"; do
+	"an nla_len shorter than the attribute header" "an nla_len past the end of the body" \
+	"an nlmsg_len shorter than the message header"; do
 	if passed "$name"; then ktap_pass "message: $name"; else ktap_fail "message: $name"; fi
 done
 check_dmesg || { ktap_totals; exit 1; }
