@@ -196,19 +196,18 @@ static const struct fsnotify_ops luafsnotify_ops = {
 	.free_group_priv = luafsnotify_freegroup,
 };
 
-static inline void luafsnotify_bind(lua_State *L, int ix, lunatik_object_t *object, luafsnotify_mark_t *mark)
+static inline void luafsnotify_bind(lunatik_object_t *object, luafsnotify_mark_t *mark)
 {
 	object->private = mark;
 	mark->object = object;
-	lunatik_register(L, ix, mark); /* the handle lives as long as the mark: find() hands it back */
 }
 
 static inline void luafsnotify_unbind(lua_State *L, luafsnotify_mark_t *mark)
 {
 	if (mark->object != NULL) /* NULL once the handle was collected */
 		mark->object->private = NULL; /* the record goes with the mark: a stale handle raises */
-	if (L != NULL) /* NULL on the release path, where the state is going away */
-		lunatik_unregister(L, mark);
+	if (L != NULL) /* NULL where the state is going away, and in mask(), which keeps the handle's entry */
+		lunatik_unregister(L, mark->object);
 }
 
 static void luafsnotify_removemark(lua_State *L, luafsnotify_mark_t *mark)
@@ -289,21 +288,43 @@ static inline __u32 luafsnotify_checkmask(lua_State *L, int ix)
 	return mask;
 }
 
-static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *watch, const char *pathname,
-	__u32 mask, unsigned int type)
+static inline void luafsnotify_throw(lua_State *L, lunatik_object_t *object, int ret)
+{
+	lunatik_unregister(L, object);
+	lunatik_throw(L, ret);
+}
+
+static luafsnotify_mark_t *luafsnotify_newmark(lua_State *L, lunatik_object_t *object, const char *pathname,
+	unsigned int type)
 {
 	size_t len = strlen(pathname);
-	luafsnotify_mark_t *mark = (luafsnotify_mark_t *)lunatik_checkzalloc(L, sizeof(luafsnotify_mark_t) + len + 1);
+	size_t size = sizeof(luafsnotify_mark_t) + len + 1;
+	luafsnotify_mark_t *mark = (luafsnotify_mark_t *)lunatik_malloc(L, size);
+
+	if (mark == NULL) {
+		lunatik_unregister(L, object);
+		lunatik_enomem(L);
+	}
+
+	memset(mark, 0, size);
+	memcpy(mark->pathname, pathname, len);
+	mark->type = type;
+	return mark;
+}
+
+/* the caller registers the handle first, as that insert may raise: a mark that is not placed drops it */
+static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *watch, lunatik_object_t *object,
+	const char *pathname, __u32 mask, unsigned int type)
+{
+	luafsnotify_mark_t *mark = luafsnotify_newmark(L, object, pathname, type);
 	struct path path;
 	int ret;
 
 	if ((ret = luafsnotify_kernpath(L, pathname, &path)) != 0) {
 		lunatik_free(mark);
-		lunatik_throw(L, ret);
+		luafsnotify_throw(L, object, ret);
 	}
 
-	memcpy(mark->pathname, pathname, len);
-	mark->type = type;
 	fsnotify_init_mark(&mark->mark, watch->group);
 	mark->mark.mask = mask;
 	/* the ignore mask is the script's: the next write to the object must not clear it */
@@ -314,10 +335,11 @@ static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *w
 
 	if (ret != 0) {
 		fsnotify_put_mark(&mark->mark); /* frees through free_mark */
-		lunatik_throw(L, ret);
+		luafsnotify_throw(L, object, ret);
 	}
 
 	list_add(&mark->entry, &watch->marks);
+	luafsnotify_bind(object, mark);
 	return mark;
 }
 
@@ -356,9 +378,9 @@ static int luafsnotify_mark(lua_State *L)
 	unsigned int type = luafsnotify_checkkind(L, 4);
 
 	lunatik_object_t *object = lunatik_newobject(L, &luafsnotify_mark_class, 0, LUNATIK_OPT_NONE);
-	luafsnotify_mark_t *mark = luafsnotify_attachmark(L, watch, pathname, mask, type);
 
-	luafsnotify_bind(L, -1, object, mark);
+	lunatik_register(L, -1, object); /* the handle lives as long as the mark: find() hands it back */
+	luafsnotify_attachmark(L, watch, object, pathname, mask, type);
 	return 1; /* object */
 }
 
@@ -394,7 +416,7 @@ static int luafsnotify_find(lua_State *L)
 		return 1;
 	}
 
-	lunatik_getregistry(L, container_of(found, luafsnotify_mark_t, mark)); /* push the handle */
+	lunatik_getregistry(L, container_of(found, luafsnotify_mark_t, mark)->object); /* push the handle */
 	fsnotify_put_mark(found); /* the reference fsnotify_find_mark took */
 	return 1;
 }
@@ -452,9 +474,8 @@ static int luafsnotify_mask(lua_State *L)
 
 		const char *pathname = lua_pushstring(L, mark->pathname); /* the record goes with the mark */
 
-		luafsnotify_removemark(L, mark);
-		mark = luafsnotify_attachmark(L, watch, pathname, mask, type);
-		luafsnotify_bind(L, 1, object, mark); /* index 1 is the handle this method was called on */
+		luafsnotify_removemark(NULL, mark);
+		mark = luafsnotify_attachmark(L, watch, object, pathname, mask, type);
 	}
 
 	lua_pushinteger(L, (lua_Integer)mark->mark.mask);

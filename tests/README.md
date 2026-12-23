@@ -757,14 +757,15 @@ permission mark allows and only asks whether the mask is taken.
   0 once set to it, and the ignore mask all 32 bits.
 
 - **marks**: the mark as an object. `watch:find` returns the mark the watch
-  placed, `nil` where it has none and `nil` after its `stop`, a second mark on
-  the same object is refused with `EEXIST`, a stopped mark's handle raises but
-  for a second `stop`, which does nothing, the mark delivers nothing while its
-  neighbour does, a mark in a to-be-closed variable is stopped at the end of its
-  scope, and the watch's `stop` takes every mark with it and leaves no usable
-  handle but for the mark's own `stop`. The whole test runs twice in a row
-  and counts the events of each round, so a mark or a group the first round
-  leaked shows as a second line rather than passing a presence test.
+  placed, the same one once its mask was set, `nil` where it has none and `nil`
+  after its `stop`, a second mark on the same object is refused with `EEXIST`, a
+  stopped mark's handle raises but for a second `stop`, which does nothing, the
+  mark delivers nothing while its neighbour does, a mark in a to-be-closed
+  variable is stopped at the end of its scope, and the watch's `stop` takes
+  every mark with it and leaves no usable handle but for the mark's own `stop`.
+  The whole test runs twice in a row and counts the events of each round, so a
+  mark or a group the first round leaked shows as a second line rather than
+  passing a presence test.
 
 - **vanished**: `mark:mask` removes the mark and adds it again from its path,
   so a path the shell moved away raises `ENOENT`, leaves the handle dead and
@@ -772,6 +773,16 @@ permission mark allows and only asks whether the mask is taken.
   The call comes from the read handler of a device the script creates, outside
   any callback, where the walk is not confined to the directory cache and the
   missing name answers `ENOENT` whatever the filesystem keeps of it.
+
+- **order**: a mark's handle is in the registry before the kernel is asked for
+  the mark, so an insert that fails for lack of memory fails with no mark
+  placed. Kprobes on `lunatik_lua_rawsetp`, the core's symbol for `lua_rawsetp`,
+  and on `fsnotify_add_mark` are read in the order they ran over six reads of a
+  device the script creates, a step each: `watch:mark` writes and then adds;
+  `mark:mask` adds and writes nothing; a mark refused with `EEXIST` writes, adds
+  and drops the handle; one on a missing path writes and drops it; `mark:mask`
+  of a file moved away drops it; and so does a mark's `stop`. Skips where one of
+  the two cannot be probed.
 
 - **inside**: a mark stopped, and a mark's mask set, from inside the callback,
   which runs in fsnotify's SRCU read section and takes the group's mark mutex

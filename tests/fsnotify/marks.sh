@@ -6,12 +6,13 @@
 # The mark as an object: found by path, stopped on its own, and taken by the
 # watch that placed it.
 #
-# marks.lua marks two files, asks the watch for each of them back, marks one
-# of them a second time and expects the refusal, and stops the other, whose
-# handle must raise afterwards but for a second stop, which does nothing; a
-# mark held in a to-be-closed variable is gone once its scope ends. The shell
-# then reads both files, so a mark that survived its stop shows as an event and
-# the remaining one proves the watch is still delivering.
+# marks.lua marks two files, asks the watch for each of them back, for one of
+# them again once its mask was set, marks that one a second time and expects the
+# refusal, and stops the other, whose handle must raise afterwards but for a
+# second stop, which does nothing; a mark held in a to-be-closed variable is gone
+# once its scope ends. The shell then reads both files, so a mark that survived
+# its stop shows as an event and the remaining one proves the watch is still
+# delivering.
 # stopped.lua marks two files and stops the watch, which must leave neither the
 # marks nor a usable handle, and a mark's stop afterwards does nothing.
 #
@@ -58,9 +59,9 @@ for round in 1 2; do
 	lunatik stop "$STOPPED" 2>/dev/null
 
 	found=$(echo "$marked" | grep -cF "fsnotify marks test pass:")
-	[ "$found" -eq 7 ] || \
+	[ "$found" -eq 8 ] || \
 		fail "round $round: find: $(echo "$marked" | grep -F 'fsnotify marks test' | tr '\n' ';')"
-	ktap_pass "round $round: find returns the mark, nil where there is none, nil after stop; a second mark is refused; a stopped mark's handle raises, a second stop does nothing, and a to-be-closed mark is stopped"
+	ktap_pass "round $round: find returns the mark, also once its mask was set, nil where there is none, nil after stop; a second mark is refused; a stopped mark's handle raises, a second stop does nothing, and a to-be-closed mark is stopped"
 
 	kept=$(echo "$marked" | grep -cF "marks test: open $SCRATCH/kept")
 	[ "$kept" -eq 1 ] || fail "round $round: the kept mark delivered $kept events, expected 1"
