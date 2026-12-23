@@ -44,9 +44,6 @@ cleanup() {
 trap cleanup EXIT
 cleanup
 
-# wchan is 0 for a task preempted in the function; read before the stack, it may name an earlier sleep
-asleep() { grep -qsF " $2+" "/proc/$1/stack" && [ "$(cat "/proc/$1/wchan")" != 0 ]; }
-
 ktap_header
 ktap_plan 3
 

@@ -70,6 +70,9 @@ dmesg_reaches() { [ "$(dmesg_since | grep -cF "$1")" -ge "$2" ]; }
 listens() { [ -n "$(ss -Hln "$1" "sport = :$2" 2>/dev/null)" ]; }
 gone() { ! ip link show "$1" > /dev/null 2>&1; }
 wlan_listed() { ip -br link show 2>/dev/null | grep -q wlan; }
+# asleep <pid> <function>: the task sleeps in the kernel under <function>; wchan is 0 for a task
+# preempted there, and read before the stack it may name an earlier sleep
+asleep() { grep -qsF " $2+" "/proc/$1/stack" && [ "$(cat "/proc/$1/wchan")" != 0 ]; }
 
 # a netdevsim device of one port, for a case on an offload veth has not: nsim_add <id> creates it,
 # loading the module where it is not, nsim_port <id> names its port and nsim_del <id> undoes both
