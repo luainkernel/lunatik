@@ -54,7 +54,7 @@ test("rcu.foreach never hands the callback a value an entry lost under the walk"
 			t[o] = 2
 		end
 	end)
-	assert(#visits >= 1 and #visits <= 3, "expected 1 to 3 visits, got " .. #visits)
+	assert(#visits >= 1 and #visits <= #keys, "expected 1 to " .. #keys .. " visits, got " .. #visits)
 	assert(visits[1].value == 1, "the first visit saw " .. tostring(visits[1].value))
 	for i = 2, #visits do
 		assert(visits[i].value == 2, "visit " .. i .. " saw the value " .. visits[i].key .. " lost")
@@ -68,7 +68,7 @@ test("rcu.foreach does not visit an entry the callback added to its bucket", fun
 		visits = visits + 1
 		t.d = 1
 	end)
-	assert(visits == 3, "expected 3 visits, got " .. visits)
+	assert(visits == #keys, "expected " .. #keys .. " visits, got " .. visits)
 end)
 
 test("rcu.foreach hands the callback a key with an embedded NUL whole", function()
@@ -113,6 +113,6 @@ test("rcu.foreach keeps a table nothing else holds through the walk", function()
 		collectgarbage()
 		assert(held[1] ~= nil, "the table was collected under the walk")
 	end)
-	assert(visits == 3, "expected 3 visits, got " .. visits)
+	assert(visits == #keys, "expected " .. #keys .. " visits, got " .. visits)
 end)
 
