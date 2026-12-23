@@ -21,6 +21,7 @@
 #define ferror(f)		((errno = (f)->err) != 0)
 #define clearerr(f)		((f)->eof = 0, (f)->err = 0)
 #define fflush(f)		(0)
+#define haspos(f)		((f)->filp->f_mode & FMODE_LSEEK && (f)->pos > 0)
 #define bufempty(f)		((f)->bufpos >= (f)->buflen && unlikely(fill(f) == 0))
 
 #define l_getc(f)		getc(f)
@@ -151,11 +152,29 @@ static inline size_t fread(void *ptr, size_t sz, size_t nmemb, FILE *f)
 	return done / sz;
 }
 
+static inline loff_t tell(FILE *f)
+{
+	int unread = f->buflen - f->bufpos + (f->unget >= 0);
+
+	return max(0LL, f->pos - unread); /* a read may fill buf and not move pos, e.g. /dev/urandom's */
+}
+
+static inline void setpos(FILE *f, loff_t pos)
+{
+	f->pos = pos;
+	f->bufpos = 0;
+	f->buflen = 0;
+	f->unget = -1;
+}
+
 static inline size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, FILE *f, int *err)
 {
 	size_t total;
 	if (unlikely(sz == 0 || (total = sz * nmemb) == 0))
 		return 0;
+
+	if (f->filp->f_mode & FMODE_WRITE && haspos(f))
+		setpos(f, tell(f));
 
 	size_t done = 0;
 	while (done < total) {
@@ -170,13 +189,6 @@ static inline size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, FI
 	return done / sz;
 }
 
-static inline loff_t tell(FILE *f)
-{
-	int unread = f->buflen - f->bufpos + (f->unget >= 0);
-
-	return max(0LL, f->pos - unread); /* a read may fill buf and not move pos, e.g. /dev/urandom's */
-}
-
 static inline int seek(FILE *f, loff_t off, int whence, int *err)
 {
 	f->filp->f_pos = tell(f); /* SEEK_CUR counts from f_pos, which kernel_read and kernel_write leave */
@@ -188,10 +200,7 @@ static inline int seek(FILE *f, loff_t off, int whence, int *err)
 		return -1;
 	}
 
-	f->pos = ret;
-	f->bufpos = 0;
-	f->buflen = 0;
-	f->unget = -1;
+	setpos(f, ret);
 	return 0;
 }
 

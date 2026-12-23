@@ -14,7 +14,10 @@ local MISSING <const> = MOUNT .. "/missing"
 local DIR     <const> = MOUNT .. "/dir"
 local NODE    <const> = MOUNT .. "/node"
 local FIFO    <const> = MOUNT .. "/fifo"
+local PIPE    <const> = MOUNT .. "/pipe"
 local FILE    <const> = MOUNT .. "/file"
+local SPARSE  <const> = MOUNT .. "/sparse"
+local SYSCTL  <const> = "/proc/sys/kernel/cap_last_cap"
 local HEAD    <const> = "head"
 local LINE    <const> = "0123456789abcdef"
 local LINES   <const> = 32768
@@ -96,6 +99,24 @@ local function writefull()
 	assert(file:close() == true, "the close failed")
 end
 
+local function writeafterread()
+	local sparse <close> = assert(io.open(SPARSE, "r+"))
+	local zeros = ("\0"):rep(#HEAD)
+	assert(sparse:read(#HEAD) == zeros, "the sparse file holds other bytes")
+	writefails("ENOSPC", sparse)
+	assert(sparse:seek() == #HEAD, "the failed write moved the file")
+	assert(sparse:read(#HEAD) == zeros, "the failed write moved the read")
+
+	local file <close> = assert(io.open(FILE, "r+"))
+	local size = file:seek("end")
+	file:seek("end", -#LINE)
+	file:read(#HEAD)
+	local value, message, number, written = file:write(content)
+	result.failed("ENOSPC", nil, value, message, number)
+	assert(written == #LINE - #HEAD, "wrote " .. written .. " bytes")
+	assert(file:seek() == size, "the file is not where the bytes written end")
+end
+
 local function writereadonly()
 	local file <close> = assert(io.open(FILE))
 	for _, position in ipairs(positions) do
@@ -106,6 +127,13 @@ local function writereadonly()
 	assert(file:read("n") == 123456789, "the file holds another number")
 	writefails("EBADF", file)
 	assert(file:read(6) == "abcdef", "the failed write moved the read")
+
+	local sysctl <close> = assert(io.open(SYSCTL))
+	local value = sysctl:read("a")
+	sysctl:seek("set")
+	assert(sysctl:read(1) == value:sub(1, 1), "the sysctl holds another number")
+	writefails("EBADF", sysctl)
+	assert(sysctl:read("a") == value:sub(2), "the failed write dropped what was read ahead")
 end
 
 local function seeknegative()
@@ -127,6 +155,15 @@ local function seekfifo()
 	assert(file:read(#LINE) == LINE, "the failed seek dropped what was read ahead")
 end
 
+local function writefifo()
+	local file <close> = assert(io.open(PIPE, "r+"))
+	file:write("123x", LINE)
+	assert(file:read("n") == 123, "the fifo holds another number")
+	file:write(LINE, LINE) -- more than the read below asks for, which would wait for a writer if the buffer was lost
+	assert(file:read(1 + #LINE) == "x" .. LINE, "the write dropped what was read ahead")
+	assert(file:read(2 * #LINE) == LINE .. LINE, "the fifo lost what was written")
+end
+
 local function closedfile()
 	local file = assert(io.open(DIR))
 	assert(file:close() == true, "the close failed")
@@ -144,8 +181,10 @@ test("read directory", readdirectory)
 test("read write-only", readwriteonly)
 test("write part way", writepartway)
 test("write full", writefull)
+test("write after read", writeafterread)
 test("write read-only", writereadonly)
 test("seek negative", seeknegative)
 test("seek fifo", seekfifo)
+test("write fifo", writefifo)
 test("closed file", closedfile)
 
