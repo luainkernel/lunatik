@@ -9,8 +9,15 @@ local systab = require("syscall.table")
 local data   = require("data")
 local sizes  = require("tests.runtime.vfree_sizes")
 local free   = require("tests.runtime.vfree_blocks")
+local own    = require("tests.probe.own")
 
 local buffer = data.new(sizes.vmalloc)
 
-probe.new(systab["personality"], {pre = function() free(buffer) end})
+local function pre()
+	if own.called() then
+		free(buffer)
+	end
+end
+
+probe.new(systab["personality"], {pre = pre})
 

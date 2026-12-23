@@ -2600,7 +2600,8 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   past `KMALLOC_MAX_SIZE`, which `kvmalloc` always takes from `vmalloc`, are
   freed by a hardirq runtime, the string collected and the data resized to a
   byte, which moves it: once resumed by a process runtime, under the hardirq
-  runtime's lock, and once from a handler on the personality syscall. The
+  runtime's lock, and once from a handler on the personality syscall, which
+  frees on the test's own call and not on another task's, told by its `comm`. The
   function tracer, filtered to `vfree`, reads no free on a task with interrupts
   off, a kprobe on `vfree` none inside the handler, which the kernel counts as
   a miss, and `/proc/vmallocinfo` reads every block back. A build that frees
