@@ -1793,12 +1793,17 @@ hooks it keeps off the object's lock).
   kilobytes is followed by one collector step after the lock is dropped; with the collector stopped the loop leaves it
   stopped and the heap holding all of it, and a loop of `getbyte`, which allocates nothing,
   runs the collector through fewer than 8 cycles.
-- **name**: a process runtime calls a `fifo`'s `pop` past the capacity and reads the raise
-  whole, `bad argument #2 to 'pop' (out of bounds)`: the method runs under a protected call
-  from C, where `luaL_argerror` writes `to '?'` for its name, and the monitor rewrites that
-  text into the name of the method it wraps. It then resumes a runtime whose body raises
-  `ready?` and reads the raise of `resume`, a monitored method, whole, `ready?` and the
-  newline `resume` appends: the monitor leaves any other `?` as the message wrote it.
+- **name**: a process runtime reads the raise of monitored methods whole. The method runs under a
+  protected call from C, where `luaL_argerror` finds neither its name, nor the colon, nor the
+  script's line, and the monitor raises the argument error again from the frame the script
+  called: a `fifo`'s `pop` past the capacity is `bad argument #1 to 'pop' (out of bounds)` after
+  the script's position when called with a colon, `#2` with a dot, `#2` with no position through
+  `pcall(queue.pop, queue, ...)`, and on a closed `fifo` `calling 'pop' on bad self (closed
+  object)`. Any other raise is left as it came: `getpeername` of an unconnected socket raises
+  `ENOTCONN`, with no position, and `resume` of a runtime whose body raises `ready?` or `bad
+  argument #2 to '?' (ready)` raises that and the newline `resume` appends. An argument `resume`
+  cannot carry in is `bad argument #1 to 'resume' (invalid object)` after the script's position, and a
+  value it cannot carry back reads the same with no position, counted among the values the body gave.
 - **hook**: a process runtime sets a call hook, a return hook and one of each with
   `debug.sethook`, pushes and pops a `fifo`, and reads what each hook saw of the C functions it
   called: the call and return of `push` and `pop`, the wrappers, and never the method the
