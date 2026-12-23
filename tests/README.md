@@ -2608,6 +2608,19 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   process-context class, handed to a softirq runtime, none of them running the
   body, which raises. The hardirq row skips on `CONFIG_PREEMPT_RT`.
 
+- **registerobject**: a registration that raises after it stored its callback
+  takes the callback out of the registry. The handle's store runs in a protected
+  call, which raises "C stack overflow" near the bound on nested C calls, and no
+  allocation is failed. The read of a device recurses through `pcall` from eight
+  starting depths, calling `fsnotify.watch` at each level, and answers how many
+  callbacks of the calls that raised a full collection leaves, which is none;
+  kprobes on `lunatik_lua_rawsetp` and `lunatik_lua_pcallk` show that a raise came
+  between the two stores. A `netfilter.register`, whose handle is stored under
+  the hook, writes one key, then the hook's in a protected call, and reaches
+  `nf_register_net_hook` with no other store; the order is read and nothing
+  raises, and the case skips without `luanetfilter`. Skips without `luafsnotify`
+  or where one of the functions cannot be probed.
+
 ### scx
 
 Regression tests for `luascx`: the attach guards, and the dispatch path
