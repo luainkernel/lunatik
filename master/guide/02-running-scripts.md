@@ -50,7 +50,8 @@ usage: lunatik [-h | -V]
   a line for each place it stopped at, `<n> <file>:<line>: <reason>`, failing on a script with
   nothing pinned under its root (see
   [When a program cannot be compiled or computed](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed))
-* `list`: show which runtime environments are currently running, one script a line, in order of name
+* `list`: show which runtime environments are currently running, one script a line, in order of name;
+  it loads no module, and prints nothing where none is loaded
 * `run [-c softirq | hardirq] [-p] [--dev=<ifname>] <script>`: create a new runtime environment to run the script `/lib/modules/lua/<script>.lua`; pass `--context=softirq` for hooks that fire in softirq context (netfilter, XDP), or `--context=hardirq` for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass `--percpu` to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with `lunatik.cpu()`; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see [Per-CPU scripts](03-percpu.md). Where `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, `run` also loads and attaches that program: see [Compiled programs](#compiled-programs)
 * `spawn <script>`: create a new runtime environment for the script `/lib/modules/lua/<script>.lua`,
   always in process context, and run the function it returns in a kernel thread; it takes no
@@ -71,7 +72,9 @@ The CLI reaches the kernel through `/dev/lunatik`, whose protocol is internal to
 Lunatik through the `lunatik` command, not through the device. A driver whose reply carries no
 status, as the one a release before 5.0 loads, fails every command that reaches it with
 `lunatik: couldn't read /dev/lunatik: loaded from another build`; unload that release with its own
-CLI before installing another over it, or reboot.
+CLI before installing another over it, or reboot. `run`, `stop` and `list` learn what runs by
+reading the driver, without writing to it, which the driver of a release from 5.0 to 5.2 does not
+answer: they fail with the same message until `lunatik reload` loads the installed one.
 
 ## Execution contexts
 
@@ -271,14 +274,18 @@ there to the kernel's trace ring and counts the stop at its line, which
 [When a program cannot be compiled or computed](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed)
 says. `lunatik stop <script>`
 runs it backwards: it detaches each link, stops the runtime and removes the pins, the root and each
-directory above it the root leaves empty. A root holds pins and nothing else, so a stop of a name
-that only parents other scripts' roots leaves them alone. `lunatik unload`, and `reload` and `test`
-with it, detaches every link under `/sys/fs/bpf/lunatik/` and removes the tree before it stops the
-runtimes, so no program outlives it, not even one with no runtime to stop.
+directory above it the root leaves empty. Whether there is a runtime to stop is the driver's answer
+and not the installed files', so a stop takes down the runtime of a script whose `<script>.lua` was
+removed under its run. A root holds pins and nothing else, so a stop of a name that only parents
+other scripts' roots leaves them alone. `lunatik unload`, and `reload` and `test` with it, detaches
+every link under `/sys/fs/bpf/lunatik/` and removes the tree before it stops the runtimes, so no
+program outlives it, not even one with no runtime to stop.
 
 A run of a script that is already running is refused before anything is touched. A script with an
 object and no `<script>.lua` runs the program alone, with no runtime: it takes no `--context` and no
-`--percpu`, and with no runtime to refuse it, a second run redeploys it. `--dev` is required where
+`--percpu`, and with no runtime to refuse it, a second run redeploys it. Its run and its stop write
+nothing to `/dev/lunatik` and load no module, so a program of it that calls the runtime loads only
+where `lunatik load` has loaded the module that registers the call. `--dev` is required where
 there is an object and refused where there is none, both exiting 2 with the usage. A name with a
 dot has no root, since bpffs refuses the dot, and neither has one with an empty component, a leading
 or a doubled `/`, which would spell the root of a run registered under the other spelling: its run

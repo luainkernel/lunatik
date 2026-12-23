@@ -243,7 +243,8 @@ BPF object (see <a href="#program-files">Program files</a>)</li>
 a line for each place it stopped at, <code>&lt;n&gt; &lt;file&gt;:&lt;line&gt;: &lt;reason&gt;</code>, failing on a script with
 nothing pinned under its root (see
 <a href="https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed">When a program cannot be compiled or computed</a>)</li>
-<li><code>list</code>: show which runtime environments are currently running, one script a line, in order of name</li>
+<li><code>list</code>: show which runtime environments are currently running, one script a line, in order of name;
+it loads no module, and prints nothing where none is loaded</li>
 <li><code>run [-c softirq | hardirq] [-p] [--dev=&lt;ifname&gt;] &lt;script&gt;</code>: create a new runtime environment to run the script <code>/lib/modules/lua/&lt;script&gt;.lua</code>; pass <code>--context=softirq</code> for hooks that fire in softirq context (netfilter, XDP), or <code>--context=hardirq</code> for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass <code>--percpu</code> to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with <code>lunatik.cpu()</code>; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see <a href="../topics/03-percpu.md.html">Per-CPU scripts</a>. Where <code>/usr/local/lib/bpf/luaebpf/&lt;script&gt;.bpf.o</code> exists, <code>run</code> also loads and attaches that program: see <a href="#compiled-programs">Compiled programs</a></li>
 <li><code>spawn &lt;script&gt;</code>: create a new runtime environment for the script <code>/lib/modules/lua/&lt;script&gt;.lua</code>,
 always in process context, and run the function it returns in a kernel thread; it takes no
@@ -266,7 +267,9 @@ and a wrong invocation exits 2 with the usage on stderr.</p>
 Lunatik through the <a href="../modules/lunatik.html#">lunatik</a> command, not through the device. A driver whose reply carries no
 status, as the one a release before 5.0 loads, fails every command that reaches it with
 <code>lunatik: couldn&apos;t read /dev/lunatik: loaded from another build</code>; unload that release with its own
-CLI before installing another over it, or reboot.</p>
+CLI before installing another over it, or reboot. <code>run</code>, <code>stop</code> and <code>list</code> learn what runs by
+reading the driver, without writing to it, which the driver of a release from 5.0 to 5.2 does not
+answer: they fail with the same message until <code>lunatik reload</code> loads the installed one.</p>
 
 <p><a name="Execution_contexts"></a></p>
 
@@ -516,14 +519,18 @@ there to the kernel&rsquo;s trace ring and counts the stop at its line, which
 <a href="https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed">When a program cannot be compiled or computed</a>
 says. <code>lunatik stop &lt;script&gt;</code>
 runs it backwards: it detaches each link, stops the runtime and removes the pins, the root and each
-directory above it the root leaves empty. A root holds pins and nothing else, so a stop of a name
-that only parents other scripts' roots leaves them alone. <code>lunatik unload</code>, and <code>reload</code> and <code>test</code>
-with it, detaches every link under <code>/sys/fs/bpf/lunatik/</code> and removes the tree before it stops the
-runtimes, so no program outlives it, not even one with no runtime to stop.</p>
+directory above it the root leaves empty. Whether there is a runtime to stop is the driver&rsquo;s answer
+and not the installed files', so a stop takes down the runtime of a script whose <code>&lt;script&gt;.lua</code> was
+removed under its run. A root holds pins and nothing else, so a stop of a name that only parents
+other scripts' roots leaves them alone. <code>lunatik unload</code>, and <code>reload</code> and <code>test</code> with it, detaches
+every link under <code>/sys/fs/bpf/lunatik/</code> and removes the tree before it stops the runtimes, so no
+program outlives it, not even one with no runtime to stop.</p>
 
 <p>A run of a script that is already running is refused before anything is touched. A script with an
 object and no <code>&lt;script&gt;.lua</code> runs the program alone, with no runtime: it takes no <code>--context</code> and no
-<code>--percpu</code>, and with no runtime to refuse it, a second run redeploys it. <code>--dev</code> is required where
+<code>--percpu</code>, and with no runtime to refuse it, a second run redeploys it. Its run and its stop write
+nothing to <code>/dev/lunatik</code> and load no module, so a program of it that calls the runtime loads only
+where <code>lunatik load</code> has loaded the module that registers the call. <code>--dev</code> is required where
 there is an object and refused where there is none, both exiting 2 with the usage. A name with a
 dot has no root, since bpffs refuses the dot, and neither has one with an empty component, a leading
 or a doubled <code>/</code>, which would spell the root of a run registered under the other spelling: its run
@@ -565,7 +572,7 @@ loads the object, and the kernel&rsquo;s <a href="https://www.lua.org/manual/5.5
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:36:47</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:42:03</span>
 </div>
 </footer>
 </body>

@@ -250,6 +250,10 @@ print(events:pop())
 	<td class="summary">Returns the map properties, as <a href="../modules/bpf.html#">bpf</a> map <a href="../modules/bpf.map.html#info">info</a>.</td>
 	</tr>
 	<tr>
+	<td class="name"><a href="#lpm_trie">lpm_trie (pathname, keyspec, valuespec)</a></td>
+	<td class="summary">Opens a pinned longest-prefix-match map as a table.</td>
+	</tr>
+	<tr>
 	<td class="name"><a href="#lru_hash">lru_hash (pathname, keyspec, valuespec)</a></td>
 	<td class="summary">Opens a pinned LRU hash map as a table.</td>
 	</tr>
@@ -404,6 +408,50 @@ print(events:pop())
 
 
 
+
+</dd>
+    <dt id="lpm_trie"><a name="lpm_trie"></a><strong>lpm_trie (pathname, keyspec, valuespec)</strong></dt>
+    <dd>
+    Opens a pinned longest-prefix-match map as a table.
+ A key is a prefix, its length in bits in the host&rsquo;s byte order followed by the address in
+ network byte order, as <a href="../modules/bpf.html#lpm_trie">bpf.lpm_trie</a> says. Indexing answers the value of the longest prefix
+ holding the key&rsquo;s address, within the key&rsquo;s own length; assignment and <code>nil</code> take the prefix
+ itself, and <a href="https://www.lua.org/manual/5.5/manual.html#pdf-pairs">pairs</a> raises <code>EOPNOTSUPP</code>, as <a href="https://www.lua.org/manual/5.5/manual.html#pdf-next">next</a> of <a href="../modules/bpf.html#lpm_trie">bpf.lpm_trie</a> does. Assigning a prefix
+ the map does not hold raises <code>E2BIG</code> once it is full.
+
+
+    <h3>Parameters</h3>
+    <ul>
+        <li><span class="parameter">pathname</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a></span>
+         Path to the pinned map.
+        </li>
+        <li><span class="parameter">keyspec</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the key.
+        </li>
+        <li><span class="parameter">valuespec</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the value.
+        </li>
+    </ul>
+
+    <h3>Returns</h3>
+    <ol>
+
+           <span class="types"><span class="type">map_hash</span></span>
+        the table proxy
+    </ol>
+
+    <h3>Raises</h3>
+    Error if the map cannot be opened or a spec does not match its sizes.
+
+
+    <h3>Usage</h3>
+        <pre class="example"><span class="keyword">local</span> networks &lt;close&gt; = map.<span class="function-name">lpm_trie</span>(<span class="string">"/sys/fs/bpf/networks"</span>, <span class="string">"I4&gt;I4"</span>, <span class="string">"I4"</span>)
+networks[{<span class="number">16</span>, <span class="number">0xc0000000</span>}] = <span class="number">1</span>    <span class="comment">-- 192.0.0.0/16
+</span>networks[{<span class="number">24</span>, <span class="number">0xc0000200</span>}] = <span class="number">2</span>    <span class="comment">-- 192.0.2.0/24
+</span><span class="global">print</span>(networks[{<span class="number">32</span>, <span class="number">0xc0000201</span>}]) <span class="comment">-- 2, the longer of the two</span></pre>
 
 </dd>
     <dt id="lru_hash"><a name="lru_hash"></a><strong>lru_hash (pathname, keyspec, valuespec)</strong></dt>
@@ -617,7 +665,7 @@ print(events:pop())
 <a href="../../5.1/modules/bpf.map.html">5.1 docs</a> ·
 <a href="../../5.0/modules/bpf.map.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:36:47</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:42:03</span>
 </div>
 </footer>
 </body>
