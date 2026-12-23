@@ -14,8 +14,9 @@
 # luadevice_free, read from kprobe_profile, counts the devices whose memory
 # went, and one on lunatik_releaseobject the Lunatik objects freed:
 #
-# - a live device reads and writes, and an open its callback refuses fails with
-#   ECANCELED and holds nothing: that device goes with its runtime;
+# - a live device reads and writes, and each close logs the line its release
+#   prints; an open its callback refuses fails with ECANCELED and holds nothing:
+#   that device goes with its runtime;
 # - a device stopped and collected while a file holds it leaves /dev and sysfs
 #   at once; the file reads and writes ENXIO, reopening it through /proc finds
 #   no device, and the memory goes at its close and not before;
@@ -28,7 +29,10 @@
 #   the new device, a reopen of it through /proc is refused with ENXIO when the
 #   new device took its number, and the memory goes at its close, the stopped
 #   runtime's object with it, once the driver runtime has collected the copy of
-#   its handle that lunatik stop left there.
+#   its handle that lunatik stop left there;
+# - a file held across either stop gets no release. The log is read once the
+#   device's memory went at that close, which luadevice_fop_release drops after
+#   the callback, so a release would be in the log by then.
 #
 # A build without the file's hold reads freed memory in each held case, so the
 # test skips unless the loaded luadevice lists luadevice_free in /proc/kallsyms.
@@ -43,6 +47,7 @@ TRACING="/sys/kernel/tracing"
 INSTANCE="$TRACING/instances/lunatik_device"
 PROBE="lunatik_device/luadevice_free"
 OBJECTS="lunatik_device/lunatik_releaseobject"
+RELEASED="device held: released"
 ENXIO="No such device or address"
 ECANCELED="Operation canceled"
 
@@ -76,6 +81,7 @@ echo 1 > "$INSTANCE/events/$OBJECTS/enable" || skip_script "couldn't enable the 
 
 hits() { awk -v event="${1#*/}" '$1 == event { print $2 }' "$TRACING/kprobe_profile"; }
 frees() { hits "$PROBE"; }
+released() { dmesg_since | grep -cF "$RELEASED"; }
 
 # fails unless the command fails with the error named
 refuses() {
@@ -88,7 +94,7 @@ refuses() {
 writeheld() { printf x >&"$1"; }
 
 ktap_header
-ktap_plan 12
+ktap_plan 14
 
 mark_dmesg
 run_script "$SCRIPT"
@@ -96,7 +102,8 @@ run_script "$SCRIPT"
 base=$(frees)
 
 [ "$(cat "/dev/$HELD")" = "held" ] && printf x > "/dev/$HELD" || fail "a live device failed to read or write"
-ktap_pass "a live device reads and writes"
+[ "$(released)" -eq 2 ] || fail "the two closes on a live device logged $(released) releases"
+ktap_pass "a live device reads and writes, and each close runs its release"
 
 refuses "$ECANCELED" cat "/dev/$REFUSED" || fail "an open its callback refuses did not fail with ECANCELED"
 ktap_pass "an open its callback refuses fails with ECANCELED"
@@ -115,6 +122,9 @@ ktap_pass "a file held across its device's stop reads, writes and reopens ENXIO"
 exec 3<&-
 [ "$(frees)" -eq $((base + 1)) ] || fail "a device's memory did not go at the close of the file that held it"
 ktap_pass "a device's memory goes at the close of the file held across its stop, and not before"
+
+[ "$(released)" -eq 2 ] || fail "a file held across its device's stop got a release"
+ktap_pass "a file held across its device's stop gets no release"
 
 exec 5<> "/dev/$SELFSTOP" || fail "an open whose callback stops the device did not succeed"
 [ ! -e "/dev/$SELFSTOP" ] || fail "a device stopped from its own open is still in /dev"
@@ -158,6 +168,9 @@ exec 4<&-
 [ "$(frees)" -eq $((base + 3)) ] || fail "a device's memory did not go at the close of the file held across its runtime's stop"
 [ "$(hits "$OBJECTS")" -eq $((objects + 1)) ] || fail "the runtime stopped while a file held its device was not freed at that file's close"
 ktap_pass "a device's memory, and its stopped runtime's object, go at the close of the file held across the stop, and not before"
+
+[ "$(released)" -eq 3 ] || fail "the log carries $(released) releases, not the 3 of the live devices' closes"
+ktap_pass "a file held across its runtime's stop gets no release"
 
 lunatik stop "$SCRIPT" > /dev/null
 check_dmesg && ktap_pass "no Lua errors, kernel warnings or oopses"

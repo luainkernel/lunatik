@@ -458,9 +458,10 @@ each script allocates before its cases, and where its configuration lacks
   `dev:stop()` or with the runtime, whatever is open. A kprobe on
   `luadevice_free`, read from `kprobe_profile`, counts the devices whose
   memory went, and one on `lunatik_releaseobject` the Lunatik objects freed.
-  A live device reads and writes, and an open its callback
-  refuses fails with `ECANCELED` and holds nothing, so its device goes with
-  its runtime. A device stopped and collected from its own write while a
+  A live device reads and writes, and each close logs the line its `release`
+  prints; an open its callback refuses fails with `ECANCELED` and holds
+  nothing, so its device goes with its runtime. A device stopped and collected
+  from its own write while a
   file holds it leaves `/dev` and sysfs at once; the file reads and writes
   `ENXIO`, reopening it through `/proc` finds no device, and the memory goes
   at its close and not before. A device stopped and collected from its own
@@ -472,7 +473,9 @@ each script allocates before its cases, and where its configuration lacks
   the new device, a reopen of it through `/proc` is refused with `ENXIO`
   when the new device took its number, and the memory goes at its close,
   the stopped runtime's object with it, once the driver runtime has collected
-  the copy of its handle that `lunatik stop` left there.
+  the copy of its handle that `lunatik stop` left there. A file held across
+  either stop gets no `release`, read from the log once the device's memory
+  went at that close.
   A build without the
   file's hold reads freed memory in each held case, so the test skips unless
   the loaded `luadevice` lists `luadevice_free` in `/proc/kallsyms`.

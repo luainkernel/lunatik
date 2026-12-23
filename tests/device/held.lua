@@ -26,6 +26,10 @@ function held:write(buf)
 	end
 end
 
+function held:release()
+	print("device held: released")
+end
+
 function refused:open()
 	error("refused", 0)
 end
