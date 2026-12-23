@@ -10,12 +10,13 @@ local test = require("tests.lib").test
 local PAGE    <const> = 4096
 local MAXSIZE <const> = 0x7fffffff -- INT_MAX, the largest size data.new and data:resize serve
 local MARK    <const> = 0x5a
+local FILL    <const> = ("\xa5"):rep(16) -- longer than the widest accessor, so no last offset is 0
 
 local accepted <const> = {1, 8, PAGE, PAGE + 1, 1 << 20}
 local refused  <const> = {0, -1, MAXSIZE + 1, math.maxinteger, math.mininteger}
 
 local widths <const> = {
-	{bits = 8,  set = {"setint8", "setuint8", "setbyte"}, signed = "getint8",  unsigned = "getuint8"},
+	{bits = 8,  set = {"setint8", "setuint8", "setbyte"}, signed = "getint8",  unsigned = "getuint8", byte = "getbyte"},
 	{bits = 16, set = {"setint16", "setuint16"},           signed = "getint16", unsigned = "getuint16"},
 	{bits = 32, set = {"setint32", "setuint32"},           signed = "getint32", unsigned = "getuint32"},
 }
@@ -31,6 +32,35 @@ local function takes(d, width, setter, value, signed, unsigned)
 	local gotsigned, gotunsigned = d[width.signed](d, 0), d[width.unsigned](d, 0)
 	local read = ("%s(%d) reads back %d and %d"):format(setter, value, gotsigned, gotunsigned)
 	assert(gotsigned == signed and gotunsigned == unsigned, read)
+end
+
+local function refusesat(buffer, offset, methods)
+	for _, method in ipairs(methods) do
+		refuses(("%s at %d"):format(method, offset), buffer[method], buffer, offset, MARK) -- a getter ignores MARK
+	end
+end
+
+local function readsmark(buffer, offset, setter, getters)
+	buffer:setstring(0, FILL)
+	buffer[setter](buffer, offset, MARK)
+	for _, getter in ipairs(getters) do
+		local got = buffer[getter](buffer, offset)
+		assert(got == MARK, ("%s at %d reads back %d by %s"):format(setter, offset, got, getter))
+	end
+end
+
+local function bounded(size, getters, setters)
+	local buffer = data.new(#FILL)
+	local last = #buffer - size
+	buffer:setstring(0, FILL)
+	for _, offset in ipairs({-1, last + 1}) do
+		refusesat(buffer, offset, getters)
+		refusesat(buffer, offset, setters)
+	end
+	assert(buffer:getstring(0) == FILL, "a refused offset changed the bytes")
+	for _, setter in ipairs(setters) do
+		readsmark(buffer, last, setter, getters)
+	end
 end
 
 test("data.new accepts a size it serves", function()
@@ -125,5 +155,12 @@ test("setint64 takes every integer", function()
 		local got = d:getint64(0)
 		assert(got == value, "setint64(" .. value .. ") reads back " .. got)
 	end
+end)
+
+test("an integer accessor takes its last offset in bounds and refuses the next one and -1", function()
+	for _, width in ipairs(widths) do
+		bounded(width.bits // 8, {width.signed, width.unsigned, width.byte}, width.set)
+	end
+	bounded(8, {"getint64"}, {"setint64"})
 end)
 

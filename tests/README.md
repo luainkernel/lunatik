@@ -416,7 +416,10 @@ each script allocates before its cases, and where its configuration lacks
   on its old buffer. Each integer setter of 8, 16 and 32 bits takes its width
   read signed or unsigned, from the signed minimum to the unsigned maximum,
   which both getters read back, and refuses a value past it as out of bounds,
-  leaving the bytes; `setint64` takes every integer. A zero length at any offset
+  leaving the bytes; `setint64` takes every integer. Each integer accessor,
+  `getbyte` and `setbyte` included, takes its last offset in bounds, where a
+  write reads back, and raises `out of bounds` at the next offset and at -1, the
+  bytes unchanged after a refused setter. A zero length at any offset
   up to the size, the end included, reads an empty string and writes nothing,
   and one past the end raises `out of bounds`.
 - **load**: `data.load` over files the suite writes: a buffer of the file's
