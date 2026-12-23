@@ -329,6 +329,11 @@ static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *w
 * `mask` carries `linux.fsnotify.EVENT_ON_CHILD`, and never on anything deeper; a
 * mount or superblock mark reports every file it covers without it.
 *
+* A mount's mark only reports a file or directory being opened, read, written or
+* closed. No `CREATE` or `ATTRIB` reaches it, nor the `MODIFY` of a truncate: for
+* those, mark the filesystem, or the directory, with `EVENT_ON_CHILD` for a change
+* to a file in it.
+*
 * `EVENT_ON_CHILD` reaches a file through its parent in the directory cache. A
 * file reached through a disconnected dentry, opened by handle with
 * `open_by_handle_at` after the cache dropped its entry, has no parent there:
