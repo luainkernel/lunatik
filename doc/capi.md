@@ -1085,7 +1085,13 @@ Defined as a macro.
 void lunatik_detach(lunatik_object_t *runtime, obj, field);
 ```
 Unregisters `obj->field` from the registry and sets `obj->field = NULL`. Safe to call when
-the Lua state may already be closed (e.g., from `release` after `lunatik_stop`). Defined as a macro.
+the Lua state may already be closed (e.g., from `release` after `lunatik_stop`). It writes the
+registry only on a task that holds the lock of `runtime` or runs its script's body: in a `release`
+deferred to a kernel worker, since the last reference dropped in atomic context, it sets
+`obj->field = NULL` alone, and the object stays in the registry until `runtime` closes. The caller
+holds a reference to `runtime`, and a `release` calls it only for a class with
+`LUNATIK_OPT_SINGLE`, whose object is released by its own state's task or by a deferred release.
+Defined as a macro.
 
 ---
 

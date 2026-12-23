@@ -21,7 +21,7 @@ Optional tools, without which the suites that need them skip:
 - `genl`: netlink
 - `iw` and the `mac80211_hwsim` module: netlink
 - `nsenter`: netlink, notifier, socket, tc
-- `nft`: skb, socket
+- `nft`: netfilter, skb, socket
 - `setarch`: probe, rcu, signal
 - `taskset`: netfilter, probe, scx, xdp
 - `lunatic`: luac
@@ -945,6 +945,19 @@ after the watch is stopped.
   bus. A `probe`, `report_fixup`, `raw_event` or `remove` that holds a string
   or a boolean is refused with `function expected` and the field's name.
   Skips when the kernel has no HID bus.
+- **refused**: a driver the kernel refuses with `EBUSY`, collected once its
+  runtime is armed, is released on a kernel worker, which leaves the runtime's
+  Lua state alone. A softirq runtime collects one refused driver in its body,
+  where a probe on `luadata_release` reads its data object freed at the next
+  collection, catches the raise of another with its collector
+  stopped and is resumed twice to run a full collection under its lock, the
+  second time once the release has returned; a probe on `luahid_release` reads
+  that release on a kworker, and the one on `luadata_release` reads that
+  driver's data object freed when the runtime stops, by the task that stops it,
+  and not on a kworker at the second collection. Skips where the two functions
+  cannot be probed, and unless the loaded `luahid` is the installed one and
+  calls `lunatik_ownsstate`, since a build without that check writes the state
+  from the worker with no lock.
 - **idtable_leak**: an `id_table` whose entries raise from `__index` leaves
   nothing allocated behind. The refusal is repeated until what a leak would
   hold is tens of MiB in `SUnreclaim`, and the script then holds as many
@@ -1793,6 +1806,25 @@ hooks it keeps off the object's lock).
   hook past its family's table, the kernel's WARN in `nf_hook_entry_head`,
   naming `hooknum`; a `mark` at the top of its range, a `mask` at either end of
   its range and a `priority` at either end of an `int` are accepted.
+- **order**: `netfilter.register()` gives the kernel its hook last, so that one
+  that raises for lack of memory leaves no hook there with no callback. A script
+  registers two hooks, one call after the other, and kprobes on
+  `luanetfilter_lregister`, `nf_register_net_hook` and `lunatik_lua_rawsetp`,
+  the core's symbol for `lua_rawsetp`, are read in the order they ran: nothing
+  writes the registry, a write that may raise, from the kernel taking the first
+  hook to the second call. It runs on a plain runtime and on a percpu set, whose
+  first runtime registers the hooks the others share. Skips where one of the
+  three cannot be probed.
+- **refused**: a hook the kernel refuses leaves nothing behind. `nft` fills the
+  IPv6 output table to the 1024 hooks the kernel takes, so an `INET` hook on
+  `LOCAL_OUT` is refused with `E2BIG` once it is on IPv4. A script catches the
+  refusal and collects; its stop must then free no `skb`, which a probe on
+  `luaskb_release` reads, and unregister no hook, which one on
+  `nf_unregister_net_hook` does. A second script registers until it is accepted,
+  the chains removed once it reports the first refusal, and its stop unregisters
+  one hook. The cases run on a plain runtime and on a percpu set, whose runtimes
+  try the set's refused hook again. Skips without `nft`, where it cannot fill the
+  table, and where the two functions cannot be probed.
 - **mark**: which packets a hook's mark and mask let reach its callback, and
   which bits a mark it returns sets. `LOCAL_OUT` hooks, one registered without a
   mark and one with a mark of 0, and two pings to a loopback address, one marked

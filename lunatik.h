@@ -167,6 +167,7 @@ extern const lunatik_class_t lunatik_runtime_class;
 #define lunatik_argchecknull(L, o, i)	luaL_argcheck((L), (o) != NULL, (i), LUNATIK_ERR_CLOSED)
 
 void lunatik_releaseobject(struct kref *kref);
+bool lunatik_ownsstate(lunatik_object_t *runtime);
 void lunatik_monitorobject(lua_State *L, const lunatik_class_t *class);
 
 static inline bool lunatik_hasindex(lua_State *L, int index)
@@ -701,7 +702,8 @@ do {							\
 #define lunatik_detach(runtime, obj, field)			\
 do {								\
 	lua_State *L = lunatik_getstate(runtime);		\
-	if (L != NULL) /* might be called on lunatik_stop */	\
+	/* might be called on lunatik_stop, or on a worker while a callback runs in the state */	\
+	if (L != NULL && lunatik_ownsstate(runtime))		\
 		lunatik_unregister(L, obj->field);		\
 	obj->field = NULL;					\
 } while (0)
