@@ -385,7 +385,8 @@ static const char *const luahid_callbacks[] = {"probe", "report_fixup", "raw_eve
 *     `ECANCELED`.
 *   - `remove(driver, hdev)`: the device left the driver, or the HID core failed its probe
 *     after `probe` returned, so each `probe` that returned gets one `remove`; a device the
-*     driver still holds when its runtime stops gets none.
+*     driver still holds when its runtime stops gets none, and a `remove` that cannot start for
+*     lack of memory is logged and never runs.
 *
 *   `hdev` carries `bus`, `group`, `vendor`, `product`, `version` and `name`, and keeps what
 *   the callbacks store in it; `report` carries `id`, `type`, `size`, `application` and
