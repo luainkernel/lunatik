@@ -3105,9 +3105,10 @@ pid, what a valid call does, and where it refuses to run.
   `nil` and `"EINPROGRESS"`, a connect called again while the handshake runs
   answers `nil` and `"EALREADY"`, under the timeout as under `O_NONBLOCK`, and a
   send on the same socket, which waits for the handshake before it queues
-  anything, answers `false`. It skips without `nft`, `nsenter` or a namespace,
-  outside the initial pid namespace, and where the kernel refuses a task's
-  namespace.
+  anything, answers `false`. The stop of a spawned thread that calls the connect
+  again ends its wait for the handshake, which raises `EINTR` under a timeout past
+  the stop. It skips without `nft`, `nsenter` or a namespace, outside the initial
+  pid namespace, and where the kernel refuses a task's namespace.
 
 - **orphan**: a socket holds its network namespace for as long as the kernel
   keeps the socket, not only for as long as the script does. A TCP socket closed
