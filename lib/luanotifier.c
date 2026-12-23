@@ -213,14 +213,32 @@ static int luanotifier_keyboard_handler(lua_State *L, unsigned long event, void 
 * @function keyboard
 * @tparam function callback invoked as `callback(event, down, shift, value)`
 *   — `event` is a `linux.kbd` code, `down` is a boolean (key pressed),
-*   `shift` is a boolean (modifier held), and `value` is the keycode or
-*   keysym depending on `event`. Returns a `linux.notify` status code.
+*   `shift` is a boolean (modifier held), and `value` is the keycode for
+*   `KEYCODE` and `UNBOUND_KEYCODE`, the Unicode code point for `UNICODE` and
+*   the keysym for `KEYSYM` and `POST_KEYSYM`. A keysym holds a `linux.kbd.type`
+*   code in bits 8 to 11 and an index within that type in its low byte, which is
+*   the character itself only for `LATIN`, `LETTER` and `META`. Bits 12 to
+*   15 are set, so `value & 0xFFF` is what compares with a `linux.kbd.key`,
+*   except under Caps Lock: a letter whose other case the keymap holds as a code
+*   point, as the Turkish `İ`, gives that code point, below 0xF000.
+*   Returns a `linux.notify` status code.
 * @treturn notifier the notifier, which this call keeps for its runtime: dropping it
 *   stops nothing, and the callback runs until `stop` or the end of the runtime
 * @raise `EOPNOTSUPP` on a kernel built without `CONFIG_VT`;
 *   if called from a percpu runtime; `runtime context mismatch` outside a hardirq runtime;
 *   `not allowed while the runtime closes` from a finalizer that runs at its close;
 *   the kernel's errno when it refuses the registration
+* @usage
+*   local kbd = require("linux.kbd")
+*
+*   notifier.keyboard(function(event, down, shift, value)
+*     if down and event == kbd.KEYSYM then
+*       local kind, index = value >> 8 & 0xF, value & 0xFF
+*       if kind == kbd.type.LATIN or kind == kbd.type.LETTER then
+*         print(string.char(index))
+*       end
+*     end
+*   end)
 * @within notifier
 */
 LUANOTIFIER_NEWCHAIN(keyboard,  &luanotifier_hardirq_class);
