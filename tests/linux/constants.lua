@@ -6,6 +6,8 @@
 --
 
 local linux     = require("linux")
+local bpf       = require("linux.bpf")
+local btf       = require("linux.btf")
 local errno     = require("linux.errno")
 local eth       = require("linux.eth")
 local limits    = require("linux.limits")
@@ -25,6 +27,9 @@ local S16_MAX <const> = 0x7FFF
 -- asm-generic/unistd.h defines each as the name of its __NR3264_ number
 local aliases = { "fcntl", "statfs", "fstatfs", "truncate", "ftruncate", "lseek", "sendfile", "newfstatat", "fstat",
 	"mmap", "fadvise64" }
+
+local kinds = { "INT", "PTR", "ARRAY", "STRUCT", "UNION", "ENUM", "TYPEDEF", "VOLATILE", "CONST", "RESTRICT",
+	"FUNC", "FUNC_PROTO", "VAR", "DATASEC", "DECL_TAG", "TYPE_TAG", "ENUM64" }
 
 test("an unsigned 32-bit constant past INT_MAX keeps its unsigned value", function()
 	check.carries("tc.h", tc.h, { ROOT = 0xFFFFFFFF, INGRESS = 0xFFFFFFF1, MAJ_MASK = 0xFFFF0000 })
@@ -70,5 +75,25 @@ end)
 
 test("linux.tls.record carries the TLS record types", function()
 	check.carries("tls.record", tls.record, { HANDSHAKE = 22 })
+end)
+
+test("linux.bpf carries the map helpers, the argument limit and the name length", function()
+	check.carries("bpf.func", bpf.func, { map_lookup_elem = 1, map_update_elem = 2, map_delete_elem = 3 })
+	check.carries("bpf.max", bpf.max, { FUNC_REG_ARGS = 5 })
+	check.carries("bpf.obj", bpf.obj, { NAME_LEN = 16 })
+	check.holds("bpf.obj", bpf.obj, { "NAME_LEN" })
+end)
+
+test("linux.btf carries the names its specs list and no other", function()
+	check.carries("btf", btf, { MAGIC = 0xEB9F, VERSION = 1 })
+	check.carries("btf.kind", btf.kind, { INT = 1, ENUM64 = 19 })
+	check.carries("btf.int", btf.int, { SIGNED = 1 })
+	check.carries("btf.var", btf.var, { GLOBAL_ALLOCATED = 1 })
+	check.carries("btf.func", btf.func, { STATIC = 0, GLOBAL = 1, EXTERN = 2 })
+	check.holds("btf", btf, { "MAGIC", "VERSION", "kind", "int", "var", "func" })
+	check.holds("btf.kind", btf.kind, kinds)
+	check.holds("btf.int", btf.int, { "SIGNED" })
+	check.holds("btf.var", btf.var, { "GLOBAL_ALLOCATED" })
+	check.holds("btf.func", btf.func, { "STATIC", "GLOBAL", "EXTERN" })
 end)
 
