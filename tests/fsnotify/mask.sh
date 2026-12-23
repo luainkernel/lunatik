@@ -17,6 +17,11 @@
 # kernel clears a mark's ignore mask on every FS_MODIFY unless the mark asks
 # to keep it, and only the read that follows the write tells the two apart.
 #
+# The third mark ignores FS_OPEN and is then set from FS_OPEN to both events: it
+# reads its ignore mask back, a read of its file is silent, and a write arrives,
+# so the silence is the ignore mask's and not that of a mark left without an
+# event.
+#
 # watch:mark, mark:mask and mark:ignore each refuse a mask that is negative or
 # past 32 bits with "out of bounds", and a refused mask leaves the mark's as it
 # was; the one past 32 bits carries an event in its low bits, which a truncating
@@ -40,20 +45,23 @@ cleanup
 mkdir -p -m 0700 "$SCRATCH"
 : > "$SCRATCH/widened"
 : > "$SCRATCH/ignored"
+: > "$SCRATCH/kept"
 
 ktap_header
-ktap_plan 7
+ktap_plan 9
 
 mark_dmesg
 run_script "$SCRIPT"
 
 cat "$SCRATCH/widened" > /dev/null
 cat "$SCRATCH/ignored" > /dev/null
+cat "$SCRATCH/kept" > /dev/null
 opened=$(dmesg_since)
 
 mark_dmesg
 echo written > "$SCRATCH/widened"
 echo written > "$SCRATCH/ignored"
+echo written > "$SCRATCH/kept"
 written=$(dmesg_since)
 
 mark_dmesg
@@ -63,7 +71,7 @@ reopened=$(dmesg_since)
 lunatik stop "$SCRIPT" 2>/dev/null
 
 checks=$(echo "$opened" | grep -cF "fsnotify mask test pass:")
-[ "$checks" -eq 15 ] || \
+[ "$checks" -eq 16 ] || \
 	fail "the mask accessors: $(echo "$opened" | grep -F 'fsnotify mask test' | tr '\n' ';')"
 ktap_pass "mask and ignore read back what they were set to, and refuse a mask past 32 bits"
 
@@ -86,6 +94,14 @@ ktap_pass "an ignore mask suppresses what it names and nothing else"
 echo "$reopened" | grep -qF "mask test: $SCRATCH/ignored" && \
 	fail "a write cleared the ignore mask"
 ktap_pass "an ignore mask survives a write to the object"
+
+echo "$opened" | grep -qF "mask test: $SCRATCH/kept" && \
+	fail "setting a mark's mask cleared its ignore mask"
+ktap_pass "an event a mark ignores is not reported once its mask was set"
+
+echo "$written" | grep -qF "mask test: $SCRATCH/kept mask 2" || \
+	fail "no FS_MODIFY for the mark set to it: $(echo "$written" | grep -F 'fsnotify mask test')"
+ktap_pass "an ignoring mark whose mask was set reports what it does not ignore"
 
 errs=$(printf '%s\n%s\n%s\n' "$opened" "$written" "$reopened" | grep -E "$KTAP_ERRORS" || true)
 [ -n "$errs" ] && fail "Lua error in kernel: $errs"

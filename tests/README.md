@@ -795,7 +795,9 @@ permission mark allows and only asks whether the mask is taken.
   separates a recalculated object mask from a field written on the mark alone;
   a second mark carrying both events and ignoring `FS_OPEN` reports only the
   write, so the ignore mask suppresses what it names and nothing else, and a
-  read after that write is silent too, so a write does not clear it.
+  read after that write is silent too, so a write does not clear it. A third mark
+  ignores `FS_OPEN` and is then set to both events: its ignore mask reads back,
+  the read stays silent and the write arrives.
   `watch:mark`, `mark:mask` and `mark:ignore` refuse a mask negative or past 32
   bits as out of bounds, leaving the mark's mask as it was; both masks read back
   0 once set to it, and the ignore mask all 32 bits.
