@@ -7,8 +7,10 @@
 # protected call, so a raise anywhere in it is logged with the handler's name
 # and the runtime answers the next hit.
 #
-# raise.lua registers two probes on the personality syscall, which nothing else
-# on an idle host calls, and two setarch call it once each:
+# raise.lua registers two probes on the personality syscall, and common.sh's
+# own_call, run twice, calls it once each, between two calls of another task. Those
+# find no handler, as any other process's do, so they are neither the first nor the
+# second hit below, and do not clear the regs kept on the second:
 #
 # - a pre handler that raises on its first hit and a post handler that raises on
 #   its second: each error is logged once, followed by the handler's name, and the
@@ -35,6 +37,7 @@ DISPATCH="luaprobe_dohandler"
 PREFIX="probe raise test: "
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
+source "$(dirname "$(readlink -f "$0")")/common.sh"
 
 cleanup() { lunatik stop "$SCRIPT" > /dev/null 2>&1; }
 trap cleanup EXIT
@@ -62,8 +65,8 @@ reported() { dmesg_since | grep -cF "$1"; }
 
 mark_dmesg
 run_script --context=hardirq "$SCRIPT"
-setarch "$(uname -m)" -R true > /dev/null 2>&1
-setarch "$(uname -m)" -R true > /dev/null 2>&1
+own_call
+own_call
 sleep 1
 lunatik stop "$SCRIPT" > /dev/null 2>&1
 

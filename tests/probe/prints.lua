@@ -4,14 +4,16 @@
 --
 -- The handlers the probe handlers scripts register, each printing the line handlers.sh counts.
 
+local own = require("tests.probe.own")
+
 local prints = {}
 
 function prints.pre()
-	print("probe handlers: pre")
+	own.print("probe handlers: pre")
 end
 
 function prints.post()
-	print("probe handlers: post")
+	own.print("probe handlers: post")
 end
 
 return prints
