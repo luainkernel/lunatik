@@ -2653,6 +2653,18 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   one. A build without the budget overflows the kernel stack instead, so the
   test skips unless the loaded core has `lunatik_maxccalls`.
 
+- **registerobject**: a registration takes its handle's entry in the registry
+  before it stores the callback, so the handle's store, the last one, writes over
+  an entry that is there and cannot raise for lack of memory with the callback
+  kept. The read of one device registers another, and kprobes on
+  `lunatik_lua_rawsetp` and `lunatik_lua_pushboolean` record the key of each
+  write and which ones store a flag: the handle's with a flag, the driver's and
+  the handle's again. A `netfilter.register`, which stores its handle under the
+  hook as well, writes the hook's and the handle's with a flag, the options
+  table's, the handle's and the hook's; that case skips without `luanetfilter`.
+  The order is read and no allocation is failed. Skips where one of the two
+  functions cannot be probed.
+
 ### scx
 
 Regression tests for `luascx`: the attach guards, and the dispatch path

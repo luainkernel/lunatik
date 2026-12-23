@@ -651,6 +651,12 @@ static inline void lunatik_unregister(lua_State *L, const void *key)
 	lua_rawsetp(L, LUA_REGISTRYINDEX, key); /* pop nil */
 }
 
+static inline void lunatik_setflag(lua_State *L, const void *key, bool on)
+{
+	lua_pushboolean(L, on);
+	lua_rawsetp(L, LUA_REGISTRYINDEX, key);
+}
+
 #define lunatik_callregistered(L, f, ctx, key)						\
 do {											\
 	lunatik_register(L, -1, key); /* may fail to allocate, the unregister cannot */	\
@@ -663,6 +669,7 @@ do {											\
 
 static inline void lunatik_registerobject(lua_State *L, int ix, lunatik_object_t *object)
 {
+	lunatik_setflag(L, object, false); /* takes the slot: storing object there cannot raise and leave private */
 	lunatik_register(L, ix, object->private); /* private */
 	lunatik_register(L, -1, object); /* prevent object from being GC'ed (unless stopped) */
 }
@@ -679,12 +686,6 @@ static inline void lunatik_stopobject(lua_State *L, lunatik_object_t *object)
 		lunatik_unregisterobject(L, object);
 		lunatik_closeprivate(object);
 	}
-}
-
-static inline void lunatik_setflag(lua_State *L, const void *key, bool on)
-{
-	lua_pushboolean(L, on);
-	lua_rawsetp(L, LUA_REGISTRYINDEX, key);
 }
 
 static inline bool lunatik_getflag(lua_State *L, const void *key)
