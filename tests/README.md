@@ -578,7 +578,13 @@ loader loaded.
   loaded module as not the installed build and `reload` exits 1, couldn't
   replace, naming the core; with the modules unloaded, `status` against another
   build exits 0, names the core not loaded and no module as another build, and
-  `unload` exits 0 with nothing printed.
+  `unload` exits 0 with nothing printed. With a `luadevice` loaded that carries
+  no `srcversion`, a copy of the installed file whose `.modinfo` key is spelled
+  in capitals, `status` names it alone as not the installed build, `reload`
+  exits 1, couldn't replace, naming it alone, while a file open on
+  `/dev/lunatik` holds it, and a `reload` after the close loads the installed
+  one; skipped where the installed file is compressed or the kernel refuses a
+  module without a valid signature.
 - **modprobe**: `modprobe` makes `/dev/lunatik` from `lunatik`, `luarcu`,
   `luadevice` and `lunatik_run` alone and starts no runner; `list` then exits 0
   with nothing printed, a read of the driver answering `true` and no script,

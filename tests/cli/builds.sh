@@ -14,7 +14,16 @@
 #   couldn't replace, naming the core;
 # - with the modules unloaded, status against another build exits 0, names the
 #   core not loaded and no module as another build, and unload exits 0 with
-#   nothing printed; the modules are loaded again after it.
+#   nothing printed; the modules are loaded again after it;
+# - with a luadevice loaded that carries no srcversion, status names it alone as
+#   not the installed build, and reload, while a file open on /dev/lunatik holds
+#   it, exits 1, couldn't replace, naming it alone; once the file is closed,
+#   reload loads the installed one. It is a copy of the installed file with that
+#   .modinfo key spelled in capitals, which the kernel does not look up, so
+#   /sys/module/luadevice has no srcversion. No other module links to luadevice,
+#   so a held one keeps only the core from being replaced.
+#   Skips where the installed file is compressed, and where the kernel refuses
+#   a module without a valid signature.
 #
 # Usage: sudo bash tests/cli/builds.sh
 
@@ -24,7 +33,7 @@ REFUSAL="loaded from another build"
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
 cleanup() {
-	lunatik load 2>/dev/null
+	lunatik reload 2>/dev/null
 	[ -z "$ANOTHER" ] || rm -rf "$ANOTHER"
 }
 trap cleanup EXIT
@@ -49,7 +58,7 @@ reported() {
 }
 
 ktap_header
-ktap_plan 4
+ktap_plan 5
 
 mark_dmesg
 
@@ -74,6 +83,31 @@ cli unload
 	fail "unload with the modules unloaded exited $status with '$out' on stdout and '$err' on stderr"
 lunatik load || fail "the modules did not load again"
 ktap_pass "with the modules unloaded, status names the core not loaded and none as another build, unload exits 0"
+
+UNREADABLE="status names a loaded module that carries no srcversion, and reload exits 1, couldn't replace, while it is held"
+installed=$(modinfo -n luadevice)
+if [[ "$installed" != *.ko ]]; then
+	ktap_skip "$UNREADABLE: $installed is compressed"
+else
+	LC_ALL=C sed 's/srcversion=/SRCVERSION=/' "$installed" > "$ANOTHER/luadevice.ko"
+	lunatik unload && modprobe lunatik || fail "the core did not load alone"
+	if ! refusal=$(LC_ALL=C insmod "$ANOTHER/luadevice.ko" 2>&1); then
+		[[ "$refusal" == *"Key was rejected by service"* || "$refusal" == *"Operation not permitted"* ]] ||
+			fail "the copy of luadevice did not load: $refusal"
+		ktap_skip "$UNREADABLE: the kernel refuses a module without a valid signature"
+	else
+		lunatik load || fail "the modules did not load over the copy of luadevice"
+		[ ! -e /sys/module/luadevice/srcversion ] || fail "the copy of luadevice carries a srcversion"
+		cli status
+		[ "$status" -eq 0 ] && [ "$(grep "$STALE" <<< "$out")" = "luadevice $STALE" ] ||
+			fail "status over the copy of luadevice exited $status with '$out' and '$err'"
+		cli reload 3< /dev/lunatik
+		[ "$status" -eq 1 ] && [ "$err" = "lunatik: couldn't replace luadevice: $REFUSAL" ] ||
+			fail "reload over the held copy of luadevice exited $status with '$err' on stderr"
+		lunatik reload || fail "reload did not replace the copy of luadevice"
+		ktap_pass "$UNREADABLE"
+	fi
+fi
 
 check_dmesg && ktap_pass "no Lua errors, kernel warnings or oopses"
 
