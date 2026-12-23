@@ -46,7 +46,7 @@ test("completion:wait answers false when the timeout elapses first", function()
 end)
 
 for _, context in ipairs({"softirq", "hardirq"}) do
-	test("completion:wait is refused in a " .. context .. " runtime", function()
+	test("completion:wait and mailbox:receive are refused in a " .. context .. " runtime", function()
 		lunatik.runtime(SCRIPT, context):stop() -- raises what the script's body does
 	end)
 end

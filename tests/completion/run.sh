@@ -15,6 +15,9 @@
 # from a script body with timeout 0, where a build without the refusal answers false
 # and fails the case, and never from a callback, where it would sleep in atomic
 # context. The same refusal as such a runtime stops is tests/runtime/closing.sh's.
+# mailbox:receive raises it in that script body too, with a message queued, which stays
+# in the queue: a receive that reads the queue before it waits answers the message or
+# loses it.
 #
 # mailbox: mailbox:receive answers nil, alone, when its wait elapses, timeout 0
 # included, and the message a send queued before it, and refuses a timeout
