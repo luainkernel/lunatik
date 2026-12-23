@@ -145,14 +145,22 @@ static int luadevice_fop(lua_State *L, luadevice_ctx_t *ctx, int nargs, int nres
 	return 0;
 }
 
+static int luadevice_callopen(lua_State *L)
+{
+	luadevice_ctx_t *ctx = lua_touserdata(L, 1);
+
+	lunatik_getregistry(L, ctx->f); /* file */
+	if ((ctx->ret = luadevice_fop(L, ctx, 1, 1)) == 0)
+		ctx->ret = lunatik_opterrno(L, -1);
+	return 0;
+}
+
 static int luadevice_doopen(lua_State *L)
 {
 	luadevice_ctx_t *ctx = lua_touserdata(L, 1);
 
 	lua_newtable(L); /* file */
-	lua_pushvalue(L, -1);
-	if ((ctx->ret = luadevice_fop(L, ctx, 1, 1)) == 0 && (ctx->ret = lunatik_opterrno(L, -1)) == 0)
-		lunatik_register(L, -2, ctx->f); /* a failed open gets no release to drop it */
+	lunatik_callregistered(L, luadevice_callopen, ctx, ctx->f); /* a failed open gets no release to drop it */
 	return 0;
 }
 

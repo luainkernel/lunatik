@@ -28,11 +28,15 @@
 #   device goes;
 # - a probe that raises fails the bind with ECANCELED and logs the error, and
 #   gets no remove;
+# - a probe that returns a negative errno fails the bind with that errno and
+#   gets no remove;
+# - the table of a device whose probe raised, or returned an errno, is released:
+#   the finalizer probe set on it runs in the full collection a later remove
+#   makes, which a table left in the registry would escape;
 # - a device whose probe returned and whose descriptor the HID core then fails
 #   to parse gets the remove, with the table report_fixup saw;
 # - that device's remove raises, which is logged, and its table is released all
-#   the same: the finalizer probe set on it runs in the full collection a later
-#   remove makes, which a table left in the registry would escape;
+#   the same, which its finalizer shows too;
 # - the report raw_event is handed is closed once the callback returns, also
 #   after the last report of the seven, which it raises on: remove reads the
 #   view raw_event kept and finds it closed, where a view left on the kernel's
@@ -82,6 +86,7 @@ BREAK="0004"   # its report_fixup breaks the descriptor
 PRESENT="0005" # on the bus before the script, its probe calls hid.register and stop
 HANDED="0006"  # on the bus before the script, held by the driver the body stops
 UNBOUND="0007" # on the bus before the script, released from hid-generic so that no driver holds it
+REFUSE="0008"  # its probe returns a negative errno
 HANDED_DATA=7
 HANDED_SEEN=3  # probe, report_fixup and remove, by the driver the body stops
 GENERIC="hid-generic"
@@ -93,6 +98,7 @@ PASSED="report 00 00|report 01 01"
 SEEN=10        # probe, report_fixup, seven raw_events and remove
 BROKEN=3       # probe, report_fixup and remove
 ECANCELED=-125
+EPROTO=-71
 RAISED="raised"
 DIR="$(dirname "$(readlink -f "$0")")"
 PEER_BIN="$(mktemp)"
@@ -151,12 +157,12 @@ bound() {
 ready() { grep -qx ready "$OUT"; }
 
 ktap_header
-ktap_plan 17
+ktap_plan 19
 
 mark_dmesg
 run_script --context=softirq "$SCRIPT"
 
-peer_start -r 1 "$SOUND" "$SECOND" "$RAISE" "$BREAK" || fail "the peer did not report: $(cat "$OUT")"
+peer_start -r 1 "$SOUND" "$SECOND" "$RAISE" "$REFUSE" "$BREAK" || fail "the peer did not report: $(cat "$OUT")"
 
 for product in "$SOUND" "$SECOND"; do
 	logged "hid/device: probe lunatik_hid_$product f055 42" || fail "device $product was not probed with its table and id"
@@ -191,6 +197,15 @@ grep -qx "$RAISE unbound" "$OUT" && callback "$RAISED" probe &&
 	probefailed "$RAISE" "$ECANCELED" || fail "a probe that raised did not fail with ECANCELED and log"
 logged "hid/device: remove lunatik_hid_$RAISE" && fail "a probe that raised got a remove"
 ktap_pass "a probe that raises fails the bind with ECANCELED, logs the error and gets no remove"
+
+grep -qx "$REFUSE unbound" "$OUT" && probefailed "$REFUSE" "$EPROTO" || fail "a probe that returned -EPROTO did not fail with EPROTO"
+logged "hid/device: remove lunatik_hid_$REFUSE" && fail "a probe that returned a negative errno got a remove"
+ktap_pass "a probe that returns a negative errno fails the bind with it and gets no remove"
+
+for product in "$RAISE" "$REFUSE"; do
+	logged "hid/device: released lunatik_hid_$product" || fail "device $product's failed probe left the device's table referenced"
+done
+ktap_pass "a probe that raises or returns a negative errno leaves the device's table released"
 
 grep -qx "$BREAK unbound" "$OUT" && logged "hid/device: remove lunatik_hid_$BREAK $BROKEN" ||
 	fail "a probe the HID core failed after it returned did not get its remove"

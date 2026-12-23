@@ -651,6 +651,16 @@ static inline void lunatik_unregister(lua_State *L, const void *key)
 	lua_rawsetp(L, LUA_REGISTRYINDEX, key); /* pop nil */
 }
 
+#define lunatik_callregistered(L, f, ctx, key)						\
+do {											\
+	lunatik_register(L, -1, key); /* may fail to allocate, the unregister cannot */	\
+	int status = lunatik_cpcall(L, f, ctx);						\
+	if (status != LUA_OK || (ctx)->ret != 0)					\
+		lunatik_unregister(L, key);						\
+	if (status != LUA_OK)								\
+		lua_error(L);								\
+} while (0)
+
 static inline void lunatik_registerobject(lua_State *L, int ix, lunatik_object_t *object)
 {
 	lunatik_register(L, ix, object->private); /* private */

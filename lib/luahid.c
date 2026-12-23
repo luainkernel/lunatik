@@ -262,17 +262,23 @@ static void luahid_op(lua_State *L, luahid_ctx_t *ctx, int nargs, int nresults)
 		lua_error(L);
 }
 
+static int luahid_callprobe(lua_State *L)
+{
+	luahid_ctx_t *ctx = lua_touserdata(L, 1);
+
+	lunatik_getregistry(L, ctx->hdev); /* hdev */
+	luahid_pushid(L, ctx->id, driver_data);
+	luahid_op(L, ctx, 2, 1);
+	ctx->ret = lunatik_opterrno(L, -1);
+	return 0;
+}
+
 static int luahid_doprobe(lua_State *L)
 {
 	luahid_ctx_t *ctx = lua_touserdata(L, 1);
 
 	luahid_pushhdev(L, ctx->hdev);
-	lua_pushvalue(L, -1);
-	luahid_pushid(L, ctx->id, driver_data);
-	luahid_op(L, ctx, 2, 1);
-	ctx->ret = lunatik_opterrno(L, -1);
-	if (ctx->ret == 0)
-		lunatik_register(L, -2, ctx->hdev); /* a probe that fails gets no remove to drop it */
+	lunatik_callregistered(L, luahid_callprobe, ctx, ctx->hdev); /* a failed probe gets no remove to drop it */
 	return 0;
 }
 
