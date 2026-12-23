@@ -234,13 +234,14 @@ skip without `cryptd` and `ansi_cprng`, which select the APIs they reach.
   each transform's key there, computes A.2's mask from the sample, removes the
   header protection in place to packet number 2, and deciphers the 1162-byte
   payload with `ctr(aes)` from GCM's second counter into the CRYPTO frame and
-  its PADDING, the tag unchecked. Skipped where the kernel serves no
-  `hmac(sha256)`, `ecb(aes)` or `ctr(aes)`, which the script allocates before
-  its cases. A second softirq runtime's body creates two `hmac(sha256)`, and
-  its hook keys both with RFC 9001's initial salt and hashes A.1's connection
-  ID in two parts, through `init`, `update` and `final`, through `finup`, and
-  through `export` into the second's `import`, each to what `digest` gives of
-  the whole, A.1's initial secret.
+  its PADDING, the tag unchecked. Another runtime's body does the same, before
+  the runtime is armed, with a packet the script shares through `lunatik._ENV`.
+  Skipped where the kernel serves no `hmac(sha256)`, `ecb(aes)` or `ctr(aes)`,
+  which the script allocates before its cases. A last softirq runtime creates
+  two `hmac(sha256)`, and its body and its hook key both with RFC 9001's
+  initial salt and hash A.1's connection ID in two parts, through `init`,
+  `update` and `final`, through `finup`, and through `export` into the second's
+  `import`, each to what `digest` gives of the whole, A.1's initial secret.
 - **hardirq**: `shash` and `skcipher` raise `not allowed in a hardirq runtime`
   in a hardirq runtime's body and past it. A `crypto.shash` and a
   `crypto.skcipher` the script shares through `lunatik._ENV` run their methods
