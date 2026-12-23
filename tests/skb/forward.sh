@@ -104,7 +104,7 @@ send_paged() {
 	timeout 10 socat -u "TCP-LISTEN:$PORT,reuseaddr" STDOUT > "$TMP/received" 2>/dev/null &
 	local peer=$!
 	TRIES=20 awaited listens -t "$PORT"
-	timeout 5 socat -u STDIN "TCP:$LOCAL:$PORT,priority=$PRIORITY" < "$TMP/sent" 2>/dev/null
+	timeout 5 socat -u STDIN "TCP4:$LOCAL:$PORT,priority=$PRIORITY" < "$TMP/sent" 2>/dev/null
 	wait "$peer"
 }
 

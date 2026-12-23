@@ -8,9 +8,9 @@
 #
 # Three UDP flows to a local listener send two datagrams each, every flow at a priority of its own,
 # which a LOCAL_OUT netfilter hook reads to tell them apart and print skb:hash. Flow 1 comes from an
-# unconnected socket (socat UDP-SENDTO), whose sk_txhash connect() never set, so nothing has hashed
+# unconnected socket (socat UDP4-SENDTO), whose sk_txhash connect() never set, so nothing has hashed
 # its datagrams on the way out and both read 0, where a build that computes the hash, as
-# skb_get_hash does, answers a nonzero one. Flows 2 and 3 come from connected sockets (socat UDP),
+# skb_get_hash does, answers a nonzero one. Flows 2 and 3 come from connected sockets (socat UDP4),
 # whose datagrams carry the random sk_txhash connect() drew: each reads one nonzero hash on both of
 # its datagrams, and the two flows read two different ones. The hook prints the hash of the
 # datagram's skb:copy() beside it, which reads the original's on every datagram of every flow,
@@ -22,7 +22,7 @@
 SCRIPT="tests/skb/hash"
 PORT=5570
 PRIORITY=$((0x12380000)) # PRIORITY in hash.lua
-FLOWS="UDP-SENDTO UDP UDP" # flow i is sent at PRIORITY + i
+FLOWS="UDP4-SENDTO UDP4 UDP4" # flow i is sent at PRIORITY + i
 DATAGRAMS=2
 NFLOWS=$(echo $FLOWS | wc -w)
 
