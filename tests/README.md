@@ -1014,10 +1014,12 @@ Tests for Lunatik's installed modules among the host's.
   counts from what the script has read and written, not from what `io` has read
   ahead: after a partial read, a `read("n")` that pushed a character back, a
   write and an append, forward and back across the buffer's edge, between a read
-  and a write, in a seq_file and in `/dev/urandom`, which keeps no position and
-  answers 0. A `file:write` after a `file:read` with no seek between them lands
-  where the script is, or at the end of a file opened to append, and the read
-  after it goes on from the end of what was written.
+  and a write, in a seq_file, whose content `file:seek()` does not make again,
+  in a sysctl of an integer, whose rest only the bytes read ahead hold, and in
+  `/dev/urandom`, which keeps no position and answers 0. A `file:write` after a
+  `file:read` with no seek between them lands where the script is, or at the end
+  of a file opened to append, and the read after it goes on from the end of what
+  was written.
 - **errno**: a failed operation returns nil, the errno's name and the errno,
   positive as `linux.errno` holds it, on a tmpfs of the test's own: `ENOENT`
   for a missing file, which `io.lines` raises, `EACCES` for a device node on a
@@ -1040,9 +1042,11 @@ Tests for Lunatik's installed modules among the host's.
   of a device that takes one at a time stopped at, `file:seek` answers the bytes
   written though the device's `noop_llseek` reads no offset, and `file:write`
   answers `(no extra info)` and 0 once the device takes nothing and gives no
-  errno; `file:close` answers the errno of the device's flush; and `file:write`
-  keeps what was read ahead on a device whose reads move no position and on one
-  that does not seek. Skipped where the kernel has no build tree.
+  errno; `file:seek()` answers 0 on a device whose reads move no position and
+  keeps what was read ahead, a pushed-back character included; `file:close`
+  answers the errno of the device's flush; and `file:write` keeps what was read
+  ahead on a device whose reads move no position and on one that does not seek.
+  Skipped where the kernel has no build tree.
 - **owner**: the errno is the calling runtime's. Two runtimes on two threads
   fail at once, one opening a missing file and the other a directory to write,
   and each open answers its own errno; one the two shared would hand over the

@@ -12,6 +12,9 @@
 #   succeeds where it goes on from the byte the last write stopped at, and file:seek answers the
 #   bytes written though the device's noop_llseek reads no offset; once the device takes
 #   nothing and gives no errno, file:write answers "(no extra info)", 0 and no byte written;
+# - seek: file:seek(), which asks for the position alone, answers 0 on a device that seeks and whose
+#   reads move no position, and keeps what was read ahead, a pushed-back character included, for the
+#   next read, which the device could not give again;
 # - close: the device fails its flush with EDQUOT, which file:close answers, the file closed;
 # - positionless and unseekable: file:write keeps what was read ahead for the next read, where the
 #   file could not give it again: on a device that seeks and whose reads move no position, as a CUSE
@@ -22,7 +25,7 @@
 
 SCRIPT="tests/io/fault"
 MODULE="io_fault"
-CASES=(read write close positionless unseekable)
+CASES=(read write seek close positionless unseekable)
 DIR="$(dirname "$(readlink -f "$0")")"
 TMP=""
 
