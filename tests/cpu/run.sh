@@ -28,6 +28,12 @@
 # extremes. A step that yields one id twice fails at the second yield rather
 # than looping. cpu.maxid() is the last possible CPU.
 #
+# irq: the checks of ids, and that cpu.stats() answers every online CPU, pass in
+# a softirq and in a hardirq runtime past its body, the state a hook calls from.
+# A resume from a process script reaches it: it runs irq_recv.lua's function
+# under the runtime's lock, with bottom halves off in the one and IRQs off in the
+# other, where the refusal's error and the table of cpu.stats() are allocated too.
+#
 # Usage: sudo bash tests/cpu/run.sh
 
 DIR="$(dirname "$(readlink -f "$0")")"
@@ -37,7 +43,7 @@ REFUSAL="out of bounds"
 
 source "$DIR/../lib.sh"
 
-TESTS="stats ids offline"
+TESTS="stats ids offline irq"
 POSSIBLE=/sys/devices/system/cpu/possible
 ONLINE=/sys/devices/system/cpu/online
 TOTAL=$(echo $TESTS | wc -w)
