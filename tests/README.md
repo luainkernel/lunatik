@@ -1016,7 +1016,9 @@ Tests for Lunatik's installed modules among the host's.
   for a missing file, which `io.lines` raises, `EACCES` for a device node on a
   `nodev` mount, `EISDIR` for a directory opened to write, `EINVAL` for a read
   of one in each format, raised by the iterators of `io.lines` and
-  `file:lines`, `ENOSPC` for a write past the end of the mount, stopped part way
+  `file:lines`, `EBADF` for a read of a file opened to write or to append and
+  for a write to one opened to read, neither reaching the kernel's `WARNING`,
+  `ENOSPC` for a write past the end of the mount, stopped part way
   and at its first byte, with the bytes the file then holds, and `EINVAL` and
   `ESPIPE` for a seek to a negative position and in a FIFO. `file:flush` and
   `file:close` succeed after the failed writes, and each method on a closed file

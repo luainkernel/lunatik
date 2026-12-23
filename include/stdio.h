@@ -89,7 +89,8 @@ static inline int lunatik_fclose(FILE *f, int *err)
 
 static inline int fill(FILE *f)
 {
-	ssize_t n = kernel_read(f->filp, f->buf, BUFSIZE, &f->pos);
+	ssize_t n = f->filp->f_mode & FMODE_READ ?
+		kernel_read(f->filp, f->buf, BUFSIZE, &f->pos) : -EBADF;
 
 	f->bufpos = 0;
 	if (unlikely(n <= 0)) {
@@ -158,7 +159,8 @@ static inline size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, FI
 
 	size_t done = 0;
 	while (done < total) {
-		ssize_t n = kernel_write(f->filp, (const char *)ptr + done, total - done, &f->pos);
+		ssize_t n = f->filp->f_mode & FMODE_WRITE ?
+			kernel_write(f->filp, (const char *)ptr + done, total - done, &f->pos) : -EBADF;
 		if (unlikely(n <= 0)) {
 			*err = (int)-n;
 			break;
