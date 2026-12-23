@@ -3,6 +3,8 @@
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
+-- Kernel-side script for the rcu.foreach value types test (see run.sh).
+
 local rcu = require "rcu"
 local data = require "data"
 local test = require("tests.lib").test

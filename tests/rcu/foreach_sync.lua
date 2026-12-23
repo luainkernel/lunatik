@@ -3,13 +3,7 @@
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
--- Usage:
--- > lunatik spawn tests/rcu/foreach_sync
---
--- It should output a random number about every second.
---
--- To stop it:
--- > lunatik stop tests/rcu/foreach_sync ; lunatik stop tests/rcu/foreach_sync_clean
+-- The thread that reads by index in the rcu.foreach concurrency test (see foreach_sync.sh).
 
 local lunatik = require "lunatik"
 local linux = require "linux"

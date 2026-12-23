@@ -3,8 +3,16 @@
 # SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
-# Concurrency test: verifies rcu.foreach() is safe when called while another
-# kthread simultaneously modifies the table.
+# rcu.foreach() walks a table, its callback removing entries, while another kthread
+# reads the table by index. foreach_sync creates the table and spawns
+# foreach_sync_clean, which on every turn stores a data object holding the current
+# millisecond, under that millisecond as the key, and walks the table, removing each
+# entry more than 500 ms old. foreach_sync looks up a random millisecond of the last
+# second, so an entry it finds may be one the walk is removing, and at most once a
+# second reads the object it found and prints its age. The two run for a few seconds: an
+# error raised in either, a kernel warning or an oops in dmesg fails the case, and the
+# ages printed are not checked. A walk against a writer on another kthread is
+# object_grace.sh's.
 #
 # Usage: sudo bash tests/rcu/foreach_sync.sh
 

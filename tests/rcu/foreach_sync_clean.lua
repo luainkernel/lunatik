@@ -3,6 +3,8 @@
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
+-- The thread that writes and walks the table in the rcu.foreach concurrency test (see foreach_sync.sh).
+
 local lunatik = require "lunatik"
 local rcu = require "rcu"
 local data = require "data"
