@@ -507,6 +507,17 @@ each script allocates before its cases, and where its configuration lacks
   the driver's lookup, where one that finds the device already stopped fails
   with the same errno before it, and that the file was written before the lookup
   and dropped after it. Skips where one of the two cannot be probed.
+- **closing**: an open that waits for the runtime's lock behind the `lunatik
+  stop` that closes the runtime fails with `ENXIO`, runs no callback and gives
+  back its share of the device. The read of a second device sleeps in
+  `linux.schedule` under the lock; `/proc/<pid>/stack` shows `lunatik stop`
+  asleep in `lunatik_closekillable` before the first device is opened, and the
+  open asleep in `luadevice_fop_open` before the reader is signalled. The mutex
+  wakes its waiters in the order they queued, so the stop takes the lock first.
+  A kprobe on `luadevice_callopen` counts no hit past the CLI's own opens of
+  `/dev/lunatik`, where an open that ran ahead of the stop counts one, and one on
+  `luadevice_free` counts the device's memory going once both have returned.
+  Skips where one of the two cannot be probed.
 - **mode**: `device.new()` reads the driver's optional `mode` into the node it
   creates. A device without one gets devtmpfs's default, 0600, one with
   `linux.stat`'s `IRUGO` a node of 0444, and one with the setuid, setgid and
