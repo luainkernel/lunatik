@@ -60,11 +60,12 @@ skip_all() {
 }
 
 # sent <case> <address> [<command>...]: sends, through the command, a datagram to the address whose
-# payload names the case, and answers whether a hook read one
+# payload names the case, and answers whether a hook read one; UDP4, since UDP refuses 127.0.0.1
+# where a device has IPv6 and the loopback alone has IPv4
 sent() {
 	local case="$1" address="$2"
 	shift 2
-	printf '%s' "$TAG$case" | "$@" socat -u - "UDP:$address:$UDP_PORT" 2> /dev/null
+	printf '%s' "$TAG$case" | "$@" socat -u - "UDP4:$address:$UDP_PORT" 2> /dev/null
 	dmesg_since | grep -q "skb ifname: $case "
 }
 
