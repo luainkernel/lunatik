@@ -2741,6 +2741,12 @@ pid, what a valid call does, and where it refuses to run.
   without the refusal answers in the handler and fails the case rather than
   spinning (skips without `CONFIG_KPROBES` or `setarch`).
 
+- **signal/absent**: `kill(pid_max, TERM)` answers `nil` and `ESRCH`, with
+  `pid_max` read from `/proc/sys/kernel/pid_max`: the kernel gives a new task
+  only a pid below it, so the signal reaches none (skips where a task created
+  before `pid_max` was lowered still holds that pid, and from a pid namespace
+  other than the initial one).
+
 ### set
 
 - **data**: `set.fromdata` over a `data` the script writes, the members first

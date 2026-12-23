@@ -34,19 +34,28 @@
 # refusal answers in the handler and fails the case rather than spinning on a
 # siglock the CPU holds. Skips without CONFIG_KPROBES or setarch.
 #
+# signal/absent: kill(pid_max, TERM) answers nil and ESRCH. The signal is a real
+# one, so the pid is one no new task can take, the value of
+# /proc/sys/kernel/pid_max, below which alloc_pid allocates, and never a reaped
+# one, which a stranger may hold by then. A task created before pid_max was
+# lowered can still hold it: /proc/<pid_max> then exists, a thread's too, and the
+# case skips. It skips outside the initial pid namespace as well, where /proc may
+# show another namespace than the one kill reads the pid in.
+#
 # Usage: sudo bash tests/signal/run.sh
 
 DIR="$(dirname "$(readlink -f "$0")")"
 SCRIPT_KILL="tests/signal/kill"
 SCRIPT_SOFTIRQ="tests/signal/softirq"
 SCRIPT_PROBE="tests/signal/probe"
+SCRIPT_ABSENT="tests/signal/absent"
 PIDMOD="/lib/modules/lua/tests/signal/pids.lua"
 PREFIX="signal probe: "
 
 source "$DIR/../lib.sh"
 
 cleanup() {
-	for script in "$SCRIPT_KILL" "$SCRIPT_SOFTIRQ" "$SCRIPT_PROBE"; do
+	for script in "$SCRIPT_KILL" "$SCRIPT_SOFTIRQ" "$SCRIPT_PROBE" "$SCRIPT_ABSENT"; do
 		lunatik stop "$script" 2>/dev/null
 	done
 	rm -f "$PIDMOD"
@@ -56,7 +65,7 @@ trap cleanup EXIT
 cleanup
 
 ktap_header
-ktap_plan 4
+ktap_plan 5
 
 if run_test "$SCRIPT_SOFTIRQ"; then
 	ktap_pass "signal/softirq"
@@ -65,6 +74,19 @@ else
 fi
 
 probe_refusal "signal/probe" "$SCRIPT_PROBE" "$PREFIX"
+
+PID_MAX=$(cat /proc/sys/kernel/pid_max)
+echo "return {absent = $PID_MAX}" > "$PIDMOD"
+
+if ! initpidns; then
+	ktap_skip "signal/absent: needs to run in the initial pid namespace"
+elif [ -e "/proc/$PID_MAX" ]; then
+	ktap_skip "signal/absent: a task holds pid $PID_MAX, the value of pid_max"
+elif run_test "$SCRIPT_ABSENT"; then
+	ktap_pass "signal/absent"
+else
+	ktap_fail "signal/absent"
+fi
 
 if ! initpidns || ! unshare --pid --fork true 2>/dev/null; then
 	ktap_skip "signal/kill: needs to run in the initial pid namespace and to create another"
