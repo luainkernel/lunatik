@@ -23,7 +23,7 @@ KLIBC_USR := klibc/usr
 KLIBC_INC := $(KLIBC_USR)/include/arch/$(KLIBC_ARCH)
 KLIBC_LIBGCC := $(KLIBC_USR)/klibc/libgcc
 
-LUNATIK_FLAGS := -D_LUNATIK -D_KERNEL -I$(src)/$(KLIBC_INC)
+LUNATIK_FLAGS := -D_KERNEL -I$(src)/$(KLIBC_INC)
 
 asflags-y += $(LUNATIK_FLAGS)
 # setjmp.S picks its half by __thumb__, and a Thumb-2 kernel sets the mode of the assembler alone
