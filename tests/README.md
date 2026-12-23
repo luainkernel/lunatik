@@ -2452,7 +2452,8 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   retrievable from another runtime.
 
 - **opt_guards**: `lunatik_opt_t` guards reject `SINGLE` objects in
-  `resume()` / `_ENV[key] = obj` and accept `MONITOR`/`NONE`.
+  `resume()` / `_ENV[key] = obj` and accept `MONITOR`/`NONE`; the runtime
+  that refused the `SINGLE` object is the one that then takes the others.
 
 - **opt_skb_single**: `skb`, `skb:data()` and `skb:copy():data()` are
   `SINGLE`, cannot be stored in `_ENV`; exercised through a `LOCAL_OUT`

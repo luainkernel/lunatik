@@ -5,7 +5,8 @@
 #
 # Tests lunatik_opt_t guards:
 #   - SINGLE objects are rejected by resume() and _ENV["key"] = obj
-#   - MONITOR/NONE objects pass through resume() without error
+#   - MONITOR/NONE objects pass through resume() without error, into the
+#     runtime whose resume() refused the SINGLE object
 #
 # Usage: sudo bash tests/runtime/opt_guards.sh
 

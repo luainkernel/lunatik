@@ -16,10 +16,9 @@ end
 
 local recv = lunatik.runtime("tests/runtime/opt_guards_recv")
 
--- SINGLE via resume: must be rejected (use a disposable runtime — SINGLE error kills the coroutine)
+-- SINGLE via resume: must be rejected
 check.raises(function()
-	local tmp = lunatik.runtime("tests/runtime/opt_guards_recv")
-	tmp:resume(data.new(4, "single"))
+	recv:resume(data.new(4, "single"))
 end, "cannot share SINGLE object")
 
 -- SINGLE via _ENV: must be rejected
