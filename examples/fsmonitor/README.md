@@ -15,19 +15,19 @@ with `open_by_handle_at` after the cache dropped its entry, or a change to its a
 sudo make install                          # installs Lunatik and the examples
 mkdir -p /tmp/lunatik-fsmonitor             # the directory it watches
 sudo lunatik run examples/fsmonitor/monitor # runs fsmonitor
-touch /tmp/lunatik-fsmonitor/file
 echo data > /tmp/lunatik-fsmonitor/file
+touch /tmp/lunatik-fsmonitor/file
 rm /tmp/lunatik-fsmonitor/file
 sudo lunatik stop examples/fsmonitor/monitor # stops fsmonitor
 sudo dmesg -t                               # prints what it logged
-fsmonitor: created file ino 13862 pid 2222346
-fsmonitor: attributes file ino 13862 pid 2222346
-fsmonitor: modified file ino 13862 pid 2222341
-fsmonitor: modified file ino 13862 pid 2222341
-fsmonitor: deleted file ino 13862 pid 2222347
+fsmonitor: created file ino 29188808 pid 2983821
+fsmonitor: modified file ino 29188808 pid 2983821
+fsmonitor: attributes file ino 29188808 pid 3003974
+fsmonitor: deleted file ino 29188808 pid 3003975
 ```
 
-The shell's redirection truncates the file on open and then writes it, so one command logs two
-modifications; an event on the directory itself, its own `chmod` or `touch`, carries no entry name and
-prints `?`, and a control byte in an entry name, a newline among them, prints as `?` too.
+The shell's redirection creates the file and then writes it, so one command logs two lines; over a file
+that exists, it truncates the file on open and then writes it, and logs two modifications. An event on
+the directory itself, its own `chmod` or `touch`, carries no entry name and prints `?`, and a control byte
+in an entry name, a newline among them, prints as `?` too.
 
