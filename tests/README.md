@@ -2311,8 +2311,11 @@ from a pid namespace other than the initial one, whose pids are not the ones
   table's last reference releases it on a kernel worker once the handler
   returns.
 
-- **foreach_sync**: `rcu.foreach()` remains safe when called while another
-  kthread is modifying the table.
+- **foreach_sync**: `rcu.foreach()` walks a table while another kthread reads it
+  by index. The walking thread is the one that changes the table: it stores an entry on
+  every turn and removes the old ones from the walk's callback. An error raised in
+  either thread, a kernel warning or an oops fails the case. A walk against a writer
+  on another kthread is **object_grace**'s.
 
 - **newobject_oom**: a failed private allocation in `lunatik_newobject()`
   surfaces as a graceful error without the `__gc` finalizer running on
