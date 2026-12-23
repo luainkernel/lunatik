@@ -282,13 +282,16 @@ skip without `cryptd` and `ansi_cprng`, which select the APIs they reach.
   pages and a byte, go through it whole: `cbc(aes)` matches its pages chained by
   their last block, `gcm(aes)` seals into what `ctr(aes)` gives from the second
   counter and opens back, and a byte flipped in the last page of either answers
-  nil and `EBADMSG`; `lz4` compresses data of a page and a block, and of 128 KiB,
-  to fewer bytes and decompresses it back whole. Past 128 KiB, 131073 bytes `lz4`
-  shrinks, and 131072 bytes of `cbc(aes)` ciphertext it cannot, given an output
-  of `LZ4_COMPRESSBOUND`, raise `EINVAL` on 6.14 and earlier, where scomp bounds
-  input and output by its 128 KiB scratch, and round-trip on 6.15 and later;
-  `large.sh` writes which the running release is. Each call of the cases of
-  128 KiB and past it asks for a kmalloc block past 128 KiB, and each of
+  nil and `EBADMSG`; `lz4` compresses data of a page and a block, and `lz4` and
+  `deflate` data of 128 KiB, to fewer bytes and decompress it back whole. Past
+  128 KiB, 131073 bytes both shrink, and 131072 bytes of `cbc(aes)` ciphertext
+  neither can, given an output of the codec's worst case, `LZ4_COMPRESSBOUND` or
+  `deflateBound`, raise `EINVAL` on 6.14 and earlier, where scomp bounds
+  input and output by its 128 KiB scratch, and round-trip on 6.15 and later. The
+  `EINVAL` is asked of `lz4-scomp` and `deflate-scomp`, since a hardware engine's
+  `deflate` outranks scomp's and has no such bound.
+  The case reads which of the two applies from `linux.crypto`. Each call of the
+  cases of 128 KiB and past it asks for a kmalloc block past 128 KiB, and each of
   `skcipher`'s over two pages and a block, in its own case and in `aead`'s, asks
   for one of order 2 without sleeping. The page allocator gives up on either
   where memory is fragmented: the call raises "not enough memory", as the
@@ -300,7 +303,8 @@ skip without `cryptd` and `ansi_cprng`, which select the APIs they reach.
   `compress` and `decompress`, whose block holds the output too, with no warning
   in `dmesg`. Skips unless the loaded `luacrypto` lists `luacrypto_newbuffer` in
   `/proc/kallsyms`, since a build that maps the string oopses on arm64, and
-  where the kernel serves no `cbc(aes)`, `gcm(aes)`, `ctr(aes)` or `lz4`.
+  where the kernel serves no `cbc(aes)`, `gcm(aes)`, `ctr(aes)` or `lz4`; without
+  `deflate`, its cases alone report a skip, printed the same way.
 - **deferred**: `comp` waits for an asynchronous implementation. No software
   acomp answers asynchronously and no test host carries an engine, so the test
   builds `deferred.c` against the running kernel and loads it:

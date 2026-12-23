@@ -17,6 +17,7 @@ local CBC <const> = "cbc(aes)"
 local GCM <const> = "gcm(aes)"
 local CTR <const> = "ctr(aes)"
 local LZ4 <const> = "lz4"
+local DEFLATE <const> = "deflate"
 local KEY <const> = "0123456789abcdef"
 local IV <const> = "fedcba9876543210"
 local NONCE <const> = "abcdefghijkl"
@@ -27,7 +28,9 @@ local EBADMSG <const> = "EBADMSG"
 local EINVAL <const> = "EINVAL"
 local SCRATCH <const> = scomp.SCRATCH_SIZE or (128 * 1024) -- 6.15 and later bound none; the cases straddle that size
 local LZ4_BOUND <const> = SCRATCH + SCRATCH // 255 + 16 -- LZ4_COMPRESSBOUND(SCRATCH), lz4's worst output
+local DEFLATE_BOUND <const> = SCRATCH + SCRATCH // 8 + SCRATCH // 64 + 11 -- deflateBound(SCRATCH), deflate's worst
 local UNSERVED <const> = "the kernel could not serve a kmalloc block of several pages"
+local UNPROVIDED <const> = "^the kernel serves no .+" -- what lib.alloc raises
 
 local page = sizes.page
 local spanning = rep("a", page) .. rep("b", page) .. rep("c", BLOCK)
@@ -37,7 +40,12 @@ local paged = sub(spanning, 1, page + BLOCK) -- within the 128 KiB 6.14 and earl
 local bounded = scomp.SCRATCH_SIZE ~= nil
 local past = bounded and "raises " .. EINVAL or "round-trips"
 
--- the algorithms the cases allocate, before they run, so large.sh skips the test where the kernel lacks one
+local codecs = {
+	{name = LZ4, bound = LZ4_BOUND},
+	{name = DEFLATE, bound = DEFLATE_BOUND},
+}
+
+-- allocated before the cases run, so large.sh skips the test where the kernel lacks one; without deflate its cases skip
 lib.alloc(crypto.skcipher, CBC)
 lib.alloc(crypto.aead, GCM)
 lib.alloc(crypto.skcipher, CTR)
@@ -90,7 +98,7 @@ end
 
 -- in fragmented memory the page allocator gives up on an order past 3, and on skcipher's GFP_ATOMIC block at any order
 local function unserved(err)
-	return err:find(ENOMEM, 1, true) and UNSERVED
+	return err:find(ENOMEM, 1, true) and UNSERVED or err:match(UNPROVIDED)
 end
 
 test("SKCIPHER AES-128-CBC data spanning pages matches its pages chained", function()
@@ -132,30 +140,35 @@ test("COMP lz4 data past a page round-trips", function()
 	assert(roundtrip(c, paged, 2 * #paged) < #paged, "compressed data is not shorter than the original")
 end)
 
-test("COMP lz4 data of 128 KiB round-trips", function()
-	local c = crypto.comp(LZ4)
-	roundtrip(c, rep("z", SCRATCH), page)
-end, unserved)
+for _, codec in ipairs(codecs) do
+	-- 6.14 and earlier: only scomp bounds, and a hardware engine's deflate outranks it under the algorithm's name
+	local driver = bounded and codec.name .. "-scomp" or codec.name
 
-test("COMP lz4 data past 128 KiB " .. past, function()
-	local c = crypto.comp(LZ4)
-	local data = rep("z", SCRATCH + 1)
-	if bounded then
-		refused(EINVAL, "compress", c.compress, c, data, page)
-	else
-		roundtrip(c, data, page)
-	end
-end, unserved)
+	test("COMP " .. codec.name .. " data of 128 KiB round-trips", function()
+		local comp = lib.alloc(crypto.comp, codec.name) -- loads the module, which no alias gives for driver
+		roundtrip(comp, rep("z", SCRATCH), page)
+	end, unserved)
 
-test("COMP lz4 output past 128 KiB " .. past, function()
-	local c = crypto.comp(LZ4)
-	local data = cbc():encrypt(IV, rep("z", SCRATCH)) -- what lz4 cannot shrink
-	if bounded then
-		refused(EINVAL, "compress", c.compress, c, data, LZ4_BOUND)
-	else
-		assert(roundtrip(c, data, LZ4_BOUND) > SCRATCH, "compressed data is not past 128 KiB")
-	end
-end, unserved)
+	test("COMP " .. codec.name .. " data past 128 KiB " .. past, function()
+		local comp = lib.alloc(crypto.comp, driver)
+		local data = rep("z", SCRATCH + 1)
+		if bounded then
+			refused(EINVAL, "compress", comp.compress, comp, data, page)
+		else
+			roundtrip(comp, data, page)
+		end
+	end, unserved)
+
+	test("COMP " .. codec.name .. " output past 128 KiB " .. past, function()
+		local comp = lib.alloc(crypto.comp, driver)
+		local data = cbc():encrypt(IV, rep("z", SCRATCH)) -- what no codec shrinks
+		if bounded then
+			refused(EINVAL, "compress", comp.compress, comp, data, codec.bound)
+		else
+			assert(roundtrip(comp, data, codec.bound) > SCRATCH, "compressed data is not past 128 KiB")
+		end
+	end, unserved)
+end
 
 test("COMP lz4 data or output past KMALLOC_MAX_SIZE", function()
 	local c = crypto.comp(LZ4)

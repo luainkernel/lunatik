@@ -11,17 +11,20 @@
 # whole: cbc(aes) over the data matches cbc(aes) over each page chained by its last block, gcm(aes)
 # seals the data into what ctr(aes) gives from the second counter and opens it back under the
 # associated data, and a byte flipped in the last page of either fails the tag. lz4 compresses data
-# of a page and a block, and of 128 KiB, to fewer bytes and decompresses it back whole. Past 128 KiB,
-# 131073 bytes lz4 shrinks, and 131072 bytes of cbc(aes) ciphertext it cannot, given an output of
-# LZ4_COMPRESSBOUND, raise EINVAL on 6.14 and earlier, where scomp bounds the input and the output by
-# its 128 KiB scratch, which the case reads as SCOMP_SCRATCH_SIZE from linux.crypto, generated from the
-# kernel's headers, and round-trip on 6.15 and later, whose headers declare none, the ciphertext's output
-# past 128 KiB as well. Each call of the cases of 128 KiB and past it asks for a kmalloc block past
+# of a page and a block, and lz4 and deflate data of 128 KiB, to fewer bytes and decompress it back
+# whole. Past 128 KiB, 131073 bytes both shrink, and 131072 bytes of cbc(aes) ciphertext neither can,
+# given an output of the codec's worst case, LZ4_COMPRESSBOUND or zlib.h's deflateBound, raise EINVAL
+# on 6.14 and earlier, where scomp bounds the input and the output by its 128 KiB scratch, which the
+# case reads as SCOMP_SCRATCH_SIZE from linux.crypto, generated from the kernel's headers, and
+# round-trip on 6.15 and later, whose headers declare none, the ciphertext's output past 128 KiB as
+# well. The EINVAL is asked of lz4-scomp and deflate-scomp, since a hardware engine's deflate outranks
+# scomp's and has no such bound. Each call of the cases of 128 KiB and past it asks for a kmalloc block past
 # 128 KiB, of order 6 or 7 on 4 KiB pages, and each of skcipher's over two pages and a block, in its
 # own case and in aead's, asks for one of order 2 with GFP_ATOMIC, which reclaims nothing. The page
 # allocator gives up on either where memory is fragmented: the call then raises "not enough memory",
 # as the classes document below KMALLOC_MAX_SIZE too, and the case reports a skip naming the block,
-# which this script prints under its verdict, rather than a failure. A string past KMALLOC_MAX_SIZE,
+# which this script prints under its verdict, rather than a failure. Where the kernel serves no
+# deflate, deflate's cases alone report a skip, which names it. A string past KMALLOC_MAX_SIZE,
 # which kvmalloc always takes from
 # vmalloc, is refused with "not enough memory" as the data of skcipher's encrypt and decrypt, of
 # aead's and of comp's compress and decompress, as aead's associated data and as the output size of
