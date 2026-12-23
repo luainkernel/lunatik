@@ -52,6 +52,9 @@ headers the modules build against. It serves the running release alone, and refu
 the kernel log and leave their kfunc unregistered, so an eBPF program that calls one, such as
 `bpf_luaxdp_run`, fails to load.
 
+The `netfilter` module does not compile for a kernel built without `CONFIG_NETFILTER`. For one, set
+`CONFIG_LUNATIK_NETFILTER := n` in the `Makefile` before `make`, which leaves that module out.
+
 ## Check the install
 
 ```sh
