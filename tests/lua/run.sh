@@ -6,8 +6,9 @@
 # Holds the vendored Lua to the contract the README documents, which the kernel
 # patch produces and no other suite asserts: a lost guard compiles and the rest
 # of the suite stays green, so a bump of lua/ is read against these. util holds
-# the util module to its documentation on that Lua's stack, and report and
-# report_cut hold run_test to failing on a case that failed and naming it.
+# the util module to its documentation on that Lua's stack, report and
+# report_cut hold run_test to failing on a case that failed and naming it, and
+# raise holds test to naming the line that raised.
 #
 # floats:      no float literal, no '^', integer '/' on constants, registers
 #              and coerced strings, no __div or __pow, no libm, no float
@@ -73,6 +74,13 @@
 #              A line KTAP_ERRORS matches, as the traceback's do where the
 #              record is not cut, fails the case, which then proves nothing of
 #              the FAIL line.
+# raise:       a case of test raises ELOOP at level 0, and the traceback under
+#              its FAIL line names the line of that raise, where one taken
+#              after pcall names the call of test alone. A raise of true fails
+#              its case with "true" as the error, and a memory error, for which
+#              Lua calls no message handler, fails its own with no traceback of
+#              an earlier raise. The skip function gets the error as raised,
+#              with no traceback behind it.
 #
 # Usage: sudo bash tests/lua/run.sh
 
@@ -82,11 +90,11 @@ source "$DIR/../lib.sh"
 
 TESTS="floats identifiers require loadfile patterns util"
 REPORTS="report report_cut"
-TOTAL=$(echo $TESTS $REPORTS | wc -w)
+TOTAL=$(echo $TESTS $REPORTS raise | wc -w)
 
 cleanup()
 {
-	for t in $TESTS $REPORTS; do
+	for t in $TESTS $REPORTS raise; do
 		lunatik stop "tests/lua/$t" > /dev/null 2>&1
 	done
 }
@@ -116,6 +124,17 @@ for t in $REPORTS; do
 		ktap_pass "lua/$t"
 	fi
 done
+
+line=$(grep -nF 'error("ELOOP", 0)' /lib/modules/lua/tests/lua/raise.lua | cut -d: -f1)
+expected=$'a raise of true\ttrue\na raise with no position\tELOOP\na memory error\tnot enough memory'
+if ! output=$(run_test tests/lua/raise) &&
+	[ "$(grep -o $'FAIL\t.*' <<< "$output" | cut -f2,3)" = "$expected" ] &&
+	[ "$(grep -cF "tests/lua/raise.lua:$line:" <<< "$output")" -eq 1 ]; then
+	ktap_pass "lua/raise"
+else
+	[ -n "$output" ] && echo "$output"
+	ktap_fail "lua/raise"
+fi
 
 ktap_totals
 
