@@ -4,6 +4,7 @@
 --
 -- Softirq runtime for the crypto quic test (see run.sh).
 
+local lunatik = require("lunatik")
 local crypto  = require("crypto")
 local hkdf    = require("crypto.hkdf").new("sha256")
 local hex2bin = require("util").hex2bin
@@ -99,6 +100,11 @@ local function open(packet)
 	local frames = length - pnlen - TAG
 	local plaintext = payload:decrypt(nonce .. COUNTER, packet:getstring(offset + pnlen, frames))
 	expect("payload", plaintext, FRAME .. rep("\0", frames - #FRAME))
+end
+
+local packet = lunatik._ENV["tests/crypto/quic.packet"] -- shared by the case of the body alone
+if packet then
+	open(packet)
 end
 
 return open

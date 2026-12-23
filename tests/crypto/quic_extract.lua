@@ -39,5 +39,7 @@ local function extract()
 	assert(importer:final() == digest, "import mismatch")
 end
 
+extract() -- in the body, before the runtime is armed
+
 return extract
 

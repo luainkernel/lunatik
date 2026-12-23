@@ -13,6 +13,7 @@ local test    = lib.test
 
 local INITIAL <const> = "tests/crypto/quic_initial"
 local EXTRACT <const> = "tests/crypto/quic_extract"
+local SHARED  <const> = "tests/crypto/quic.packet"
 
 -- RFC 9001 A.2, the client Initial as it goes on the wire
 local PACKET <const> = hex2bin(
@@ -61,14 +62,27 @@ lib.alloc(crypto.shash, "hmac(sha256)")
 lib.alloc(crypto.skcipher, "ecb(aes)")
 lib.alloc(crypto.skcipher, "ctr(aes)")
 
-test("a softirq runtime's hook opens RFC 9001's client Initial with keys derived from its bytes", function()
-	local runtime <close> = lunatik.runtime(INITIAL, "softirq")
+local function initial() -- a packet of its own for each case, since opening it writes it in place
 	local packet = data.new(#PACKET)
 	packet:setstring(0, PACKET)
-	runtime:resume(packet)
+	return packet
+end
+
+local env = lunatik._ENV
+env[SHARED] = initial()
+
+test("a softirq runtime's body opens RFC 9001's client Initial with keys derived from its bytes", function()
+	local runtime <close> = lunatik.runtime(INITIAL, "softirq")
 end)
 
-test("a softirq runtime's hook hashes RFC 9001's extract input in parts to the digest of the whole", function()
+env[SHARED] = nil
+
+test("a softirq runtime's hook opens RFC 9001's client Initial with keys derived from its bytes", function()
+	local runtime <close> = lunatik.runtime(INITIAL, "softirq")
+	runtime:resume(initial())
+end)
+
+test("a softirq runtime's body and hook hash RFC 9001's extract input in parts to the digest of the whole", function()
 	local runtime <close> = lunatik.runtime(EXTRACT, "softirq")
 	runtime:resume()
 end)
