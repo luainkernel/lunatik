@@ -1966,7 +1966,9 @@ higher-level `netlink.*` modules built on top of it.
   starts at the body's first byte. An attribute body cut inside its last
   attribute's header or payload, or whose last `nla_len` is shorter than the
   header or runs past the body, parses to the attribute before it alone and
-  never raises, from the first byte and from a position past it.
+  never raises, from the first byte and from a position past it. A whole message
+  followed by one whose `nlmsg_len` is shorter than the header parses to the
+  first alone and never raises.
 - **session**: over a fake socket, `dump()` terminates (does not hang) on an
   empty read; `talk()` drains the reply up to the kernel acknowledgment,
   keeping a data reply and passing a zero error code; `talk()` raises the

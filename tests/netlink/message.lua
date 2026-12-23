@@ -33,7 +33,7 @@ assert(message.parseattrs(payload)[U32ATTR] == attrs[U32ATTR], "an omitted posit
 print("netlink message: default position ok")
 
 local PREFIX <const> = "family header..." -- 16 bytes, so an attribute after it is aligned
-local SHORT <const>  = 2 -- below the attribute header, and nonzero so a parse with no guard still advances
+local SHORT <const>  = 2 -- below either header, and nonzero so a parse with no guard still advances
 
 local whole = message.attrs{[U32ATTR] = 0x01020304}
 local last  = message.attrs{[STRATTR] = "eth0"} -- its first two bytes are its nla_len, its first four its header
@@ -58,4 +58,10 @@ for name, tail in pairs(malformed) do
 		checkwhole(PREFIX .. whole .. tail, #PREFIX + 1)
 	end)
 end
+
+test("an nlmsg_len shorter than the message header", function()
+	local parsed = message.parse(buf .. string.pack("=I4", SHORT) .. buf:sub(5))
+	assert(parsed[1] and parsed[1].body == payload, "the message before the malformed one is missing")
+	assert(#parsed == 1, "the malformed message was parsed")
+end)
 
