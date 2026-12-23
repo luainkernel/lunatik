@@ -1937,7 +1937,10 @@ higher-level `netlink.*` modules built on top of it.
   the round-trip preserves the type and attribute values; and the edges:
   malformed wire data parses to nothing, empty attribute sets round-trip
   empty, and a non-u32 number value raises; and that a parse given no position
-  starts at the body's first byte.
+  starts at the body's first byte. An attribute body cut inside its last
+  attribute's header or payload, or whose last `nla_len` is shorter than the
+  header or runs past the body, parses to the attribute before it alone and
+  never raises, from the first byte and from a position past it.
 - **session**: over a fake socket, `dump()` terminates (does not hang) on an
   empty read; `talk()` drains the reply up to the kernel acknowledgment,
   keeping a data reply and passing a zero error code; `talk()` raises the
