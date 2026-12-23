@@ -326,13 +326,14 @@ static int luaprobe_disable(lua_State *L)
 * @function dump
 * @raise `closed object` outside a handler
 */
-static int luaprobe_dump(lua_State *L)
+static int __nocfi luaprobe_dump(lua_State *L)
 {
 	struct pt_regs *regs = luaprobe_checkregs(L, 1); /* raises: inside lunatik_cfi_call that leaves IBT off */
 
 	(void)lunatik_cfi_call((luaprobe_showregs(regs), 0)); /* show_regs is void, and the macro keeps a value */
 	return 0;
 }
+ANNOTATE_NOCFI_SYM(luaprobe_dump);
 
 #ifdef CONFIG_HAVE_FUNCTION_ARG_ACCESS_API
 #define luaprobe_getargument(L, regs, n)	regs_get_kernel_argument((regs), (n))

@@ -10,6 +10,13 @@
 #ifndef lunatik_cfi_h
 #define lunatik_cfi_h
 
+#include <linux/objtool.h>
+
+/* v6.17 and earlier, whose objtool lets an indirect call without a hash check pass */
+#ifndef ANNOTATE_NOCFI_SYM
+#define ANNOTATE_NOCFI_SYM(func)
+#endif
+
 #ifdef CONFIG_X86_KERNEL_IBT
 #include <asm/ibt.h>
 #include <asm/msr.h>
