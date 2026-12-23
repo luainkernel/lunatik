@@ -301,7 +301,8 @@ netfilter.register{
          the hook, which <a href="../modules/netfilter.html#register">netfilter.register</a> keeps for its runtime: dropping it
    stops nothing, and the callback runs until <a href="../modules/netfilter.html#netfilter_hook:stop">stop</a> or the end of the runtime. The hook stays
    registered until the runtime closes, and the one hook a percpu script&rsquo;s runtimes share until
-   the percpu set stops.
+   the percpu set stops. That close and that stop return once no callback of the hook is in
+   progress, which takes an RCU grace period for each hook.
     </ol>
 
     <h3>Raises</h3>
@@ -355,7 +356,7 @@ netfilter.<span class="function-name">register</span>{
 <a href="../../5.1/modules/netfilter.html">5.1 docs</a> ·
 <a href="../../5.0/modules/netfilter.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-22 23:30:29</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:22:09</span>
 </div>
 </footer>
 </body>
