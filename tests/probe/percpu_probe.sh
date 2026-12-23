@@ -4,11 +4,12 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Regression test for a kprobe in a percpu script: the runtimes share one
-# kprobe on the personality syscall, so a pinned setarch, which calls it once,
-# is handled exactly once and by the runtime of the CPU it ran on, which for a
-# kprobe is where the syscall executed, with no runtime reached through a kprobe
-# it did not register; the set arms that one kprobe however many runtimes it
-# has, and unregisters it when it stops; a call reaching the shared kprobe while
+# kprobe on the personality syscall, so a pinned call, which common.sh's own_call
+# makes between two of another task that the handlers do not count, is handled
+# exactly once and by the runtime of the CPU it ran on, which for a kprobe is
+# where the syscall executed, with no runtime reached through a kprobe it did not
+# register; the set arms that one kprobe however many runtimes it has, and
+# unregisters it when it stops; a call reaching the shared kprobe while
 # the runtimes are still being created, pinned to the CPU whose runtime is
 # published last, is dropped, and the same call is counted once they are up; the
 # same script run as a plain runtime drops a call that reaches its kprobe before
@@ -42,6 +43,7 @@ COUNT=3
 TRIES=100
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
+source "$(dirname "$(readlink -f "$0")")/common.sh"
 
 cleanup()
 {
@@ -60,13 +62,12 @@ kprobes()
 	[ -r "$KPROBES" ] && grep -c "" "$KPROBES"
 }
 
-# COUNT calls to the probed syscall; a pinned one waits out a script body holding that CPU
+# COUNT calls of the test's own to the probed syscall; a pinned one waits out a script body holding that CPU
 trigger()
 {
-	local pin i
-	[ -n "$1" ] && pin="taskset -c $1"
+	local i
 	for ((i = 0; i < COUNT; i++)); do
-		$pin setarch "$(uname -m)" -R true > /dev/null 2>&1
+		own_call "$1"
 	done
 }
 
@@ -186,9 +187,9 @@ run_script --context=hardirq --percpu "$LATE"
 trigger "$cpu"
 check_dmesg || { ktap_totals; exit 1; }
 lunatik stop "$LATE" > /dev/null 2>&1
-dmesg_since | grep -qF "percpu probe late: " || fail "the handler did not run"
-dmesg_since | grep -q "percpu probe late: not allowed once the runtime is armed" || \
-	fail "the late probe was not refused: $(dmesg_since | grep 'percpu probe late')"
+refused=$(dmesg_since | grep -c "percpu probe late: not allowed once the runtime is armed")
+[ "$refused" = "$COUNT" ] || \
+	fail "the late probe was refused $refused times on $COUNT calls: $(dmesg_since | grep 'percpu probe late')"
 ktap_pass "a probe from a handler, after load, is refused"
 
 mark_dmesg

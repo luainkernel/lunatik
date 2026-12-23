@@ -7,21 +7,15 @@
 local lunatik = require("lunatik")
 local probe   = require("probe")
 local systab  = require("syscall.table")
-
-local LIMIT <const> = 16
+local own     = require("tests.probe.own")
 
 local target = systab["personality"]
 
 local cpu = lunatik.cpu() or "plain"
-local hits = 0
 
 local function count(address)
-	if address ~= target then -- the handler is handed the address the script gave, not the one the kernel resolved
-		return
-	end
-	hits = hits + 1
-	if hits <= LIMIT then
-		print("percpu probe: cpu " .. tostring(cpu))
+	if address == target then -- the handler is handed the address the script gave, not the one the kernel resolved
+		own.print("percpu probe: cpu " .. tostring(cpu))
 	end
 end
 

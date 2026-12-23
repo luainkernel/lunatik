@@ -2225,10 +2225,11 @@ from a pid namespace other than the initial one, whose pids are not the ones
   kernel errors under concurrent handler firings.
 
 - **percpu_probe**: the runtimes of a percpu script share one kprobe on
-  the `personality` syscall, which nothing else on an idle host calls: a
-  pinned `setarch` is handled exactly once, by the runtime of the CPU it
-  ran on, with the address the script gave, and no runtime is reached
-  through a kprobe it did not register;
+  the `personality` syscall: a pinned call of the test's, made between two of
+  another task that the handlers, reading the task's `comm`, do not count, is
+  handled exactly once, by the runtime of the CPU it ran on, with the address
+  the script gave, and no runtime is reached through a kprobe it did not
+  register;
   the set arms that one kprobe however many runtimes it has, and unregisters
   it when it stops; a call pinned to the CPU whose runtime is published last
   is dropped while the runtimes are still being created, and counted once they
