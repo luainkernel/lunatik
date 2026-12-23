@@ -14,8 +14,9 @@
 # whose body builds a string of it, and resumes it: under that runtime's lock, with interrupts off,
 # the function its body returns drops and collects the string and resizes the data to a byte, which
 # moves it. vfree_probe.lua, a hardirq script, builds both in its body and runs the same frees from
-# a handler on the personality syscall, which nothing else on an idle host calls and one setarch
-# calls once.
+# a handler on the personality syscall, on the call tests/probe/common.sh's own_call makes and on no
+# other: a call of another task before the blocks are counted, as any process of the host may make,
+# leaves both allocated.
 #
 # A trace instance of the test's own says where the frees ran: the function tracer, filtered to
 # vfree, sees none on a task with interrupts off, which the first flag of its line reads, and a
@@ -37,6 +38,7 @@ EVENT="lunatik_vfree/vfree"
 BLOCKS=2 # a string and a data's buffer, in each case
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
+source "$(dirname "$(readlink -f "$0")")/../probe/common.sh"
 
 INSTANCE="$TRACING/instances/${EVENT%%/*}"
 
@@ -89,12 +91,14 @@ else
 fi
 
 run_script --context=hardirq "$PROBE"
+foreign_call
+TRIES=5 awaited freed # a handler that acted on it frees on a worker, after the call returned
 built=$(held)
-[ "$built" -eq "$BLOCKS" ] || fail "the probe script's body holds $built vmalloc'd blocks, not $BLOCKS"
+[ "$built" -eq "$BLOCKS" ] || fail "the probe script holds $built vmalloc'd blocks after another task's call, not $BLOCKS"
 ktap_pass "a hardirq runtime's body takes a block past KMALLOC_MAX_SIZE from vmalloc"
 
 before=$(misses)
-setarch "$(uname -m)" -R true > /dev/null 2>&1
+own_call
 awaited freed
 left=$(held)
 inside=$(($(misses) - before))
