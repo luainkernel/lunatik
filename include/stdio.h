@@ -29,7 +29,7 @@
 #define l_lockfile(f)		((void)(f))
 #define l_unlockfile(f)		((void)(f))
 #define l_fseek(f, o, w)	lunatik_fseek((f), (o), (w), &errno)
-#define l_ftell(f)		((f)->pos)
+#define l_ftell(f)		lunatik_ftell(f)
 #define l_seeknum		loff_t
 
 typedef lunatik_file_t FILE;

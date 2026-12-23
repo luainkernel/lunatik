@@ -58,7 +58,7 @@ int lunatik_fclose(lunatik_file_t *f, int *err)
 	return ret ? -1 : 0; /* EOF, as fclose answers */
 }
 
-static loff_t lunatik_ftell(lunatik_file_t *f)
+loff_t lunatik_ftell(lunatik_file_t *f)
 {
 	int unread = f->buflen - f->bufpos + (f->unget >= 0);
 
@@ -97,7 +97,10 @@ size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, lunatik_file_t *
 
 int lunatik_fseek(lunatik_file_t *f, loff_t off, int whence, int *err)
 {
-	f->filp->f_pos = lunatik_ftell(f); /* SEEK_CUR counts from f_pos, which kernel_read and kernel_write leave */
+	bool moves = off || whence != SEEK_CUR; /* file:seek() asks for the position alone */
+
+	/* SEEK_CUR counts from f_pos, which reads leave; a seq_file asked where they ended keeps its content */
+	f->filp->f_pos = moves ? lunatik_ftell(f) : f->pos;
 
 	loff_t ret = vfs_llseek(f->filp, off, whence);
 
@@ -106,7 +109,8 @@ int lunatik_fseek(lunatik_file_t *f, loff_t off, int whence, int *err)
 		return -1;
 	}
 
-	lunatik_fsetpos(f, ret);
+	if (moves)
+		lunatik_fsetpos(f, ret);
 	return 0;
 }
 
