@@ -15,12 +15,17 @@
 #   read is EINVAL and the write EBADF, both beside a WARNING printed once a boot, so in a boot that
 #   printed it check_dmesg proves nothing of them. The write at the largest position is EINVAL
 #   there, with no WARNING, so in every boot its errno fails the case where that write reaches the
-#   kernel;
+#   kernel. One of the files is a sysctl of an integer, which reads as ended past its first byte, so
+#   a write that dropped what was read ahead would lose the rest;
 # - file:write past the end of the mount, ENOSPC and the count of the bytes the file then holds, of
 #   a write that stops part way and of one that finds no room for its first byte, after which
-#   file:flush and file:close succeed;
+#   file:flush and file:close succeed. After a read, the position is where the bytes written end:
+#   where the script was, for a write into the hole of a sparse file, and the end of the file, for one
+#   that finds room for its first bytes alone;
 # - file:seek to a negative position, from the start and from where the script is, and past the
 #   largest one, EINVAL, and in a FIFO, ESPIPE, after which the read goes on from where it was;
+# - file:write to a FIFO, which succeeds and leaves what was read ahead, a pushed-back character
+#   included, for the next read, ahead of what was written;
 # - each method on a closed file raises "attempt to use a closed file", with no errno.
 #
 # Usage: sudo bash tests/io/errno.sh
@@ -29,7 +34,8 @@ SCRIPT="tests/io/errno"
 SCRATCH="/tmp/lunatik-io-errno"
 MOUNT="$SCRATCH/mnt"
 CASES=("open missing" "open denied" "open directory" "lines missing" "lines directory" "read directory"
-	"read write-only" "write part way" "write full" "write read-only" "seek negative" "seek fifo" "closed file")
+	"read write-only" "write part way" "write full" "write after read" "write read-only" "seek negative"
+	"seek fifo" "write fifo" "closed file")
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
@@ -47,7 +53,9 @@ ktap_plan $((${#CASES[@]} + 1))
 mkdir -p -m 0700 "$MOUNT"
 mount -t tmpfs -o size=256K,nodev,mode=0700 lunatik-io "$MOUNT" 2>/dev/null || skip_script "io/errno: no tmpfs to fill"
 mkdir "$MOUNT/dir"
-mkfifo "$MOUNT/fifo"
+# a FIFO for each case: the script's closes release no file before it returns, and a FIFO still open keeps its bytes
+mkfifo "$MOUNT/fifo" "$MOUNT/pipe"
+truncate -s 64K "$MOUNT/sparse"
 mknod "$MOUNT/node" c 1 3 || fail "io/errno: couldn't make a device node"
 
 mark_dmesg

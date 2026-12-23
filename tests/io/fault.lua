@@ -7,11 +7,13 @@
 local test   = require("tests.lib").test
 local result = require("tests.io.result")
 
-local DEVICE  <const> = "/dev/lunatik-io-fault"
+local DEVICES <const> = "/dev/lunatik-io-"
 local LETTERS <const> = "abcdefghijklmnopqrstuvwxyz"
 
-local function open()
-	return assert(io.open(DEVICE, "r+"))
+local streams = {"positionless", "unseekable"}
+
+local function open(name)
+	return assert(io.open(DEVICES .. (name or "fault"), "r+"))
 end
 
 local function read()
@@ -36,7 +38,19 @@ local function close()
 	assert(io.type(file) == "closed file", "the file stayed open")
 end
 
+local function keepsunread(name)
+	local file <close> = open(name)
+	assert(file:read(5) == LETTERS:sub(1, 5), "the device gave other bytes")
+	assert(file:write(LETTERS) == file, "the write failed")
+	assert(file:read(5) == LETTERS:sub(6, 10), "the write dropped what was read ahead")
+end
+
 test("read", read)
 test("write", write)
 test("close", close)
+for _, name in ipairs(streams) do
+	test(name, function()
+		keepsunread(name)
+	end)
+end
 
