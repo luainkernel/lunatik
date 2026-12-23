@@ -3252,9 +3252,9 @@ BTF, or `bpftool`, `clang` or `tc` is unavailable. Before the first case, with
 no program attached, the namespace pings the host for up to 5 s; a host that
 answers none fails the suite there, printing its ICMP echo counters before and
 after the ping, the route a reply would take, the nft ruleset and `lunatik list`,
-so a ping case that fails after it points at the tc path. The pass, drop and reattach
-cases also fail on a "no callback attached" line: `tc.attach` detaches whatever
-was bound before, and a first attach, which finds nothing, logs nothing.
+so a ping case that fails after it points at the tc path. The pass, drop, reattach
+and kept cases also fail on a "no callback attached" line: `tc.attach` detaches
+whatever was bound before, and a first attach, which finds nothing, logs nothing.
 
 - **tc pass**: the callback inspects `ctx:skb()` (IPv4 ethertype and the
   ICMP protocol byte of the ping) and `ctx:argument()` (a magic word the
@@ -3284,6 +3284,12 @@ was bound before, and a first attach, which finds nothing, logs nothing.
   its context only in a weak table, drops its parameter and collects: the
   dispatcher clears that context after the callback returns, so it must survive
   the collection, and the case fails when the weak table lost it.
+
+- **tc kept**: the program on the ingress of the host's veth end, where the callback
+  keeps its ctx in an upvalue and passes the ping's echo request, which then reaches
+  a netfilter hook the same script registers. There `ctx:skb()` and `ctx:argument()`
+  must each raise "ctx is not set". The hook reports the pass, so the case fails when
+  the echo request never reaches it.
 
 - **tc attach**: `tc.attach` refuses a sleepable runtime with "runtime
   context mismatch: tc.ctx needs softirq".
