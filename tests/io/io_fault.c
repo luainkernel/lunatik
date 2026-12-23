@@ -5,7 +5,8 @@
 
 /*
 * /dev/lunatik-io-fault, which fault.sh builds and loads for io to meet what no file system of the
-* test host answers: a read that fails and then ends, writes of one byte each and a failed flush.
+* test host answers: a read that fails and then ends, writes of one byte each, a seek that moves nothing
+* and a failed flush.
 */
 
 #include <linux/fs.h>
@@ -57,6 +58,7 @@ static const struct file_operations fault_fops = {
 	.open = fault_open,
 	.read_iter = fault_read,
 	.write_iter = fault_write,
+	.llseek = noop_llseek,
 	.flush = fault_flush,
 };
 
