@@ -25,7 +25,7 @@ test("crypto.shash and crypto.skcipher methods run in a hardirq runtime's body, 
 	local runtime <close> = lunatik.runtime(RECEIVER, "hardirq")
 end)
 
-test("crypto.shash and crypto.skcipher refuse a hardirq runtime, and their methods one handed over there", function()
+test("the constructors refuse a hardirq runtime, and the methods of an object handed over there", function()
 	local runtime <close> = lunatik.runtime(RECEIVER, "hardirq")
 	runtime:resume(shash, skcipher)
 end)

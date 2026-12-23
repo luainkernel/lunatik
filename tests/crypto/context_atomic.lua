@@ -5,6 +5,7 @@
 -- Atomic-context body for the crypto context test (see context.sh).
 
 local crypto = require("crypto")
+local hkdf   = require("crypto.hkdf")
 
 local ATTEMPTS <const> = 16
 local ARMED    <const> = "not allowed once the runtime is armed"
@@ -14,6 +15,7 @@ local CLASS    <const> = "'crypto%.%l+': process%-context class in interrupt%-co
 local constructors = {
 	sha256 = {new = crypto.shash, refusal = ARMED},
 	["ctr(aes)"] = {new = crypto.skcipher, refusal = ARMED},
+	sha512 = {new = hkdf.new, refusal = ARMED}, -- sha256 is crypto.shash's key
 	["ecdsa-nist-p256"] = {new = crypto.sig, refusal = CLASS},
 	lz4 = {new = crypto.comp, refusal = CLASS},
 }

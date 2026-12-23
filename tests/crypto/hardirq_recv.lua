@@ -6,6 +6,7 @@
 
 local lunatik = require("lunatik")
 local crypto  = require("crypto")
+local hkdf    = require("crypto.hkdf")
 local hex2bin = require("util").hex2bin
 
 local HARDIRQ <const> = "not allowed in a hardirq runtime"
@@ -27,6 +28,7 @@ end
 local function construct(when)
 	refused(HARDIRQ, "crypto.shash " .. when, crypto.shash, "sha256")
 	refused(HARDIRQ, "crypto.skcipher " .. when, crypto.skcipher, "ctr(aes)")
+	refused(HARDIRQ, "crypto.hkdf " .. when, hkdf.new, "sha256")
 end
 
 construct("in its body")
