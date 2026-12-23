@@ -190,7 +190,7 @@
 
 <div class="crumbs"><a href="../index.html#api-reference">Lua API</a> · <a href="../index.html#api-data">Data</a></div>
 <h1>rcu<span class="kind">Module</span></h1>
-<p class="lead">RCU-synchronized hash table.</p>
+<p class="lead">RCU-synchronized hash table, and the wait for an RCU grace period.</p>
  Provides a concurrent hash table using Read-Copy-Update (RCU) synchronization.
  Reads are lockless; writes are serialized. Keys are strings, and a number key is its
  decimal string, so <code>t[1]</code> and <code>t[&quot;1&quot;]</code> are one entry; values can be
@@ -231,6 +231,10 @@
 	<tr>
 	<td class="name"><a href="#foreach">foreach (t, callback)</a></td>
 	<td class="summary">Iterates over the table calling <code>callback(key, value)</code> for each entry.</td>
+	</tr>
+	<tr>
+	<td class="name"><a href="#synchronize">synchronize ()</a></td>
+	<td class="summary">Waits until every RCU read-side critical section that began before the call has ended.</td>
 	</tr>
 	<tr>
 	<td class="name"><a href="#table">table ([size=256])</a></td>
@@ -340,6 +344,52 @@ t[<span class="string">"key"</span>] = <span class="keyword">true</span>        
         <pre class="example">rcu.<span class="function-name">foreach</span>(t, <span class="keyword">function</span> (key, value) <span class="global">print</span>(key, value) <span class="keyword">end</span>)</pre>
 
 </dd>
+    <dt id="synchronize"><a name="synchronize"></a><strong>synchronize ()</strong></dt>
+    <dd>
+    Waits until every RCU read-side critical section that began before the call has ended.
+ A packet&rsquo;s walk of the hooks <a href="../modules/netfilter.html#register">netfilter.register</a> adds to is one such section, from its first
+ hook to its last: once the wait returns, each walk in progress meets every hook registered
+ before the wait and reads what was written before it. A packet between two walks, in a backlog,
+ in a reassembly queue or handed to user space by a <code>QUEUE</code> verdict, is in no section, so a
+ number a callback writes in a packet&rsquo;s mark is free again after the wait only where the walk
+ that writes it is the one that reads it.</p>
+
+<p> It corresponds to the kernel&rsquo;s <code>synchronize_rcu()</code> and sleeps for a grace period, which neither
+ a signal nor the stop of the thread that waits cuts short. The callback of <a href="../modules/rcu.html#foreach">rcu.foreach</a> may
+ wait: its walk is an SRCU section, which this does not wait for.
+
+
+
+    <h3>Returns</h3>
+    <ol>
+
+           <span class="types"><span class="type">nil</span></span>
+
+    </ol>
+
+    <h3>Raises</h3>
+    <code>runtime context mismatch: rcu.synchronize needs process</code> from a softirq or hardirq
+   runtime, its script body included
+
+
+    <h3>Usage</h3>
+        <pre class="example"><span class="comment">-- replaces a filter and lets no packet by unfiltered: a hook ahead of the filters marks each
+</span><span class="comment">-- packet with lunatik._ENV.filter, and each filter registers its hook on a mark of its own
+</span><span class="keyword">local</span> lunatik = <span class="global">require</span>(<span class="string">"lunatik"</span>)
+<span class="keyword">local</span> rcu     = <span class="global">require</span>(<span class="string">"rcu"</span>)
+
+<span class="keyword">local</span> NEW &lt;const&gt; = <span class="number">2</span> <span class="comment">-- the mark newfilter.lua registers its hook on
+</span>
+<span class="keyword">local</span> <span class="keyword">function</span> <span class="function-name">replace</span>(old)
+  <span class="keyword">local</span> new = lunatik.<span class="function-name">runtime</span>(<span class="string">"newfilter"</span>, <span class="string">"softirq"</span>)
+  rcu.<span class="function-name">synchronize</span>() <span class="comment">-- no walk is left that misses the new hook
+</span>  lunatik._ENV.filter = NEW
+  rcu.<span class="function-name">synchronize</span>() <span class="comment">-- no packet is left on its way to the old one
+</span>  old:<span class="function-name">stop</span>()
+  <span class="keyword">return</span> new
+<span class="keyword">end</span></pre>
+
+</dd>
     <dt id="table"><a name="table"></a><strong>table ([size=256])</strong></dt>
     <dd>
     Creates a new RCU hash table.
@@ -389,7 +439,7 @@ t[<span class="string">"key"</span>] = <span class="keyword">true</span>        
 <a href="../../5.1/modules/rcu.html">5.1 docs</a> ·
 <a href="../../5.0/modules/rcu.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:22:09</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:36:47</span>
 </div>
 </footer>
 </body>

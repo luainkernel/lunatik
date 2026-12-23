@@ -270,6 +270,9 @@ netfilter.register{
     Registers a Netfilter hook.
  In a percpu script the runtimes share one hook: the first registration installs it, the
  others attach their callbacks, and a packet reaches the runtime of the CPU it arrived on.
+ A packet already on its way through the hooks may miss one registered meanwhile, and one yet to
+ reach a hook that is stopped or released is accepted there with no callback: <a href="../modules/rcu.html#synchronize">rcu.synchronize</a>,
+ from a process runtime, waits for those packets, and its usage replaces one hook by another.
 
 
     <h3>Parameters</h3>
@@ -356,7 +359,7 @@ netfilter.<span class="function-name">register</span>{
 <a href="../../5.1/modules/netfilter.html">5.1 docs</a> ·
 <a href="../../5.0/modules/netfilter.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:22:09</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 00:36:47</span>
 </div>
 </footer>
 </body>
