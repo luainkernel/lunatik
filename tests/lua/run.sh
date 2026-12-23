@@ -6,9 +6,9 @@
 # Holds the vendored Lua to the contract the README documents, which the kernel
 # patch produces and no other suite asserts: a lost guard compiles and the rest
 # of the suite stays green, so a bump of lua/ is read against these. util holds
-# the util module to its documentation on that Lua's stack, report and
-# report_cut hold run_test to failing on a case that failed and naming it, and
-# raise holds test to naming the line that raised.
+# the util module to its documentation on that Lua's stack, report,
+# report_cut and report_unskipped hold run_test to failing on a case that
+# failed and naming it, and raise holds test to naming the line that raised.
 #
 # floats:      no float literal, no '^', integer '/' on constants, registers
 #              and coerced strings, no __div or __pow, no libm, no float
@@ -81,6 +81,11 @@
 #              Lua calls no message handler, fails its own with no traceback of
 #              an earlier raise. The skip function gets the error as raised,
 #              with no traceback behind it.
+# report_unskipped: the same as report with a skip function, the third argument
+#              of test, that answers nothing for the error: test still prints
+#              the FAIL line. A test that reports every error of a case with a
+#              skip function as skipped prints SKIP, and run_test passes the
+#              script.
 #
 # Usage: sudo bash tests/lua/run.sh
 
@@ -89,7 +94,7 @@ DIR="$(dirname "$(readlink -f "$0")")"
 source "$DIR/../lib.sh"
 
 TESTS="floats identifiers require loadfile patterns util"
-REPORTS="report report_cut"
+REPORTS="report report_cut report_unskipped"
 TOTAL=$(echo $TESTS $REPORTS raise | wc -w)
 
 cleanup()
