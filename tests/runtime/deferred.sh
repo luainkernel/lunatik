@@ -50,6 +50,11 @@ refcnt() { cat "/sys/module/$MODULE/refcnt" 2>/dev/null; }
 releases() { awk -v event="${RELEASES#*/}:" '$5 == event' "$TRACING/instances/${RELEASES%%/*}/trace"; }
 # a kworker's hits read by the comm the probe records: the task leading a line comes from the trace's name cache, which can miss a pid
 deferred() { releases | grep -F 'comm="kworker/'; }
+# the last hit is the driver's own close, under no spinlock; on arm64 a kprobe's trap turns IRQs off, so only the preempt depth shows a hardirq writer
+locked() {
+	releases | grep -vF 'comm="kworker/' | awk '{ state[NR] = substr($3, 1, 1) substr($3, 4, 1) }
+		END { for (hit in state) count += state[hit] != state[NR]; print count + 0 }'
+}
 slept() { dmesg_since | grep -c "deferred test: slept on kworker/"; }
 
 closed() { [ "$(deferred | wc -l)" -ge "$CHILDREN" ]; }
@@ -75,7 +80,8 @@ hits=$(deferred | wc -l)
 [ "$hits" -eq "$CHILDREN" ] || {
 	comment "$(releases)"
 	comment "$(grep -w "${RELEASES#*/}" "$TRACING/kprobe_profile")"
-	fail "$hits of the $CHILDREN children closed on a kworker, the rest under the writer's lock"
+	under=$(locked)
+	fail "closes of the $CHILDREN children: $hits on a kworker, $under under the writer's lock, $((CHILDREN - hits - under)) not seen"
 }
 off=$(deferred | awk '{ print substr($3, 1, 1) }' | grep -c '^[bD]$')
 [ "$off" -eq 0 ] || fail "$off of the children closed on a kworker with bottom halves off"
