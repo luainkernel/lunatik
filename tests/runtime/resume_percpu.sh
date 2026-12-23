@@ -12,7 +12,8 @@
 # what it is given and raises when it is given nothing; the error a runtime
 # raises comes back naming it and leaves that runtime dead, so the next resume
 # fails on it again, while a value that cannot cross is refused before the
-# resume, leaving the runtimes where they yielded; and resume is refused on a
+# resume, leaving the runtimes where they yielded, and a SINGLE object after a
+# shareable one is refused as argument #2; and resume is refused on a
 # stopped object, whose runtimes have no state left, and on an object of
 # another class reached through the percpu metatable.
 #

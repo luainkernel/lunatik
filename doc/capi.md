@@ -261,8 +261,9 @@ int lunatik_copyobjects(lua_State *Lto, lua_State *Lfrom, int ixfrom, int nobjec
 ```
 Clones onto `Lto`, in order, the `nobjects` Lunatik objects `Lfrom` holds from `ixfrom`, which may
 be negative to count from `Lfrom`'s top. It carries objects and nothing else: a value that is not a
-Lunatik object fails it with `invalid object`; an object marked `SINGLE` with
-`'<class>': cannot share SINGLE object`; a process-context object copied into a softirq or
+Lunatik object fails it with `invalid object` and an object marked `SINGLE` with
+`cannot share SINGLE object`, each numbered from 1 at `ixfrom`, as in
+`bad argument #2 to 'resume' (invalid object)`; a process-context object copied into a softirq or
 hardirq runtime with `'<class>': process-context class in interrupt-context runtime`; and more
 objects than `Lto`'s stack takes with `too many objects`. On failure it returns the status of the
 [protected call](https://www.lua.org/manual/5.5/manual.html#lua_pcall) and leaves the message on

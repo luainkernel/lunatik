@@ -7,14 +7,25 @@
 local lunatik = require("lunatik")
 local data    = require("data")
 local check   = require("tests.runtime.check")
+local test    = require("tests.lib").test
 local values  = require("tests.runtime.resume_values")
 
 local ANSWER <const>, FIRST <const>, SECOND <const>, MANY <const> = values.ANSWER, values.FIRST, values.SECOND, values.MANY
+local REFUSED <const> = "bad argument #2 to 'resume' (cannot share SINGLE object)"
 
 local rt = lunatik.runtime("tests/runtime/resume_results_recv")
 
 -- a value that is not an object never crosses, and leaves the runtime untouched
 check.raises(function() rt:resume(ANSWER) end, "invalid object")
+
+-- a SINGLE object among the arguments, which leaves the runtime untouched too
+local single = data.new(FIRST, "single")
+test("resume numbers a SINGLE argument and gives the script's line", function()
+	-- error() gives the position of this line, empty in a stripped chunk
+	local line, ok, err = select(2, pcall(error, "", 2)), pcall(function() rt:resume(data.new(FIRST), single) end)
+	assert(not ok, "resume carried a SINGLE object in")
+	assert(err == line .. REFUSED, "resume raised " .. tostring(err))
+end)
 
 -- one object yielded, on a resume carrying two arguments: the value comes off the resumed stack
 local one = rt:resume(data.new(FIRST), data.new(SECOND))
@@ -38,8 +49,12 @@ end
 -- a yielded value that is not an object, with the runtime still suspended after it
 check.raises(function() rt:resume() end, "invalid object")
 
--- a yielded SINGLE object, with the runtime still suspended after it
-check.raises(function() rt:resume() end, "cannot share SINGLE object")
+-- a SINGLE object among the yielded ones, with the runtime still suspended after it
+test("resume numbers a SINGLE object among the yielded ones", function()
+	local ok, err = pcall(rt.resume, rt)
+	assert(not ok, "resume carried a SINGLE object back")
+	assert(err == REFUSED, "resume raised " .. tostring(err))
+end)
 
 -- the object the script returns
 local last = rt:resume()
