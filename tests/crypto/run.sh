@@ -20,13 +20,15 @@
 # hash A.1's connection ID in two parts, through init, update and final, through finup, and through export into
 # the second's import, to the digest of the whole, A.1's initial secret.
 #
-# hardirq: crypto.shash and crypto.skcipher refuse a hardirq runtime in its body and past it. A sha256 and a ctr(aes)
-# the script shares through lunatik._ENV digest and encrypt the vectors in the body, which runs with IRQs on before
-# the runtime is armed, and their methods refuse a callback they are handed over to, since it runs with IRQs disabled.
+# hardirq: crypto.shash, crypto.skcipher and crypto.hkdf refuse a hardirq runtime in its body and past it. A sha256 and
+# a ctr(aes) the script shares through lunatik._ENV digest and encrypt the vectors in the body, which runs with IRQs on
+# before the runtime is armed, and their methods refuse a callback they are handed over to, since it runs with IRQs
+# disabled.
 #
 # context: a crypto object refused for its execution context leaves nothing
 # allocated, measured on the reference a tfm holds on the module implementing
-# the algorithm, for shash, skcipher, comp and sig.
+# the algorithm, for shash, skcipher, comp and sig; crypto.hkdf's constructor
+# raises the refusal of the shash it is built over.
 #
 # async: skcipher and aead refuse an asynchronous implementation, cryptd's.
 #

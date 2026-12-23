@@ -5,7 +5,8 @@
 #
 # A crypto object refused in an armed softirq runtime leaves no tfm behind:
 # crypto.shash() and crypto.skcipher(), softirq classes, raise "not allowed once
-# the runtime is armed" before they allocate one, and crypto.comp() and
+# the runtime is armed" before they allocate one, crypto.hkdf's new() raises it
+# from the crypto.shash() it calls, and crypto.comp() and
 # crypto.sig() raise for their process-context class before lunatik_newobject()
 # returns the object that would hold it. A tfm left behind holds a reference on
 # the module implementing the algorithm for the rest of the boot.

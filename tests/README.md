@@ -237,8 +237,8 @@ skip without `cryptd` and `ansi_cprng`, which select the APIs they reach.
   initial salt and hash A.1's connection ID in two parts, through `init`,
   `update` and `final`, through `finup`, and through `export` into the second's
   `import`, each to what `digest` gives of the whole, A.1's initial secret.
-- **hardirq**: `shash` and `skcipher` raise `not allowed in a hardirq runtime`
-  in a hardirq runtime's body and past it. A `crypto.shash` and a
+- **hardirq**: `shash`, `skcipher` and `hkdf` raise `not allowed in a hardirq
+  runtime` in a hardirq runtime's body and past it. A `crypto.shash` and a
   `crypto.skcipher` the script shares through `lunatik._ENV` run their methods
   in the body, which runs with IRQs on: `sha256` digests the vector of
   **shash**, and `ctr(aes)` sets the key of SP 800-38A F.5.1 and encrypts its
@@ -253,7 +253,8 @@ skip without `cryptd` and `ansi_cprng`, which select the APIs they reach.
   with `ENOENT`. Skipped where the kernel serves no `lz4`, which the script
   allocates before its cases.
 - **context**: an object refused for its execution context leaves nothing
-  allocated. From an armed softirq runtime, `crypto.shash("sha256")` and
+  allocated, and `crypto.hkdf`'s `new` raises the refusal of the `crypto.shash`
+  it is built over. From an armed softirq runtime, `crypto.shash("sha256")` and
   `crypto.skcipher("ctr(aes)")` are refused with `not allowed once the runtime
   is armed`, and `crypto.comp("lz4")`, `crypto.sig("ecdsa-nist-p256")` and
   `crypto.kpp("ecdh-nist-p256")` naming their class, `crypto.comp`,
