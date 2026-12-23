@@ -97,6 +97,9 @@ echo ""
 bash "$DIR/device.sh" || RESULT=1
 
 echo ""
+bash "$DIR/order.sh" || RESULT=1
+
+echo ""
 bash "$DIR/stop.sh" || RESULT=1
 exit $RESULT
 
