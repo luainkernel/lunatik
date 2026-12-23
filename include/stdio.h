@@ -36,7 +36,8 @@ typedef lunatik_file_t FILE;
 
 static inline int fill(FILE *f)
 {
-	ssize_t n = kernel_read(f->filp, f->buf, sizeof(f->buf), &f->pos);
+	ssize_t n = f->filp->f_mode & FMODE_READ ?
+		kernel_read(f->filp, f->buf, sizeof(f->buf), &f->pos) : -EBADF;
 
 	f->bufpos = 0;
 	if (unlikely(n <= 0)) {

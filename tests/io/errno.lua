@@ -22,6 +22,7 @@ local CLOSED  <const> = "attempt to use a closed file"
 
 local content = LINE:rep(LINES) -- twice the size errno.sh gives the mount
 local formats = {"a", "l", "L", "n", 0, 1}
+local positions = {0, math.maxinteger} -- no byte fits past the last one
 local methods = {"read", "write", "lines", "flush", "seek", "close"}
 
 local function openmissing()
@@ -47,10 +48,22 @@ local function linesdirectory()
 	raises("EINVAL", file:lines())
 end
 
+local function readfails(code, file)
+	for _, format in ipairs(formats) do
+		result.failed(code, nil, file:read(format))
+	end
+end
+
 local function readdirectory()
 	local file <close> = assert(io.open(DIR))
-	for _, format in ipairs(formats) do
-		result.failed("EINVAL", nil, file:read(format))
+	readfails("EINVAL", file)
+end
+
+local function readwriteonly()
+	for _, mode in ipairs({"w", "a"}) do
+		local file <close> = assert(io.open(FILE, mode))
+		readfails("EBADF", file)
+		raises("EBADF", file:lines())
 	end
 end
 
@@ -64,14 +77,30 @@ local function writepartway()
 	assert(file:read("a") == (HEAD .. content):sub(1, written), "the file holds other bytes")
 end
 
+local function writefails(code, file)
+	local value, message, number, written = file:write(LINE)
+	result.failed(code, nil, value, message, number)
+	assert(written == 0, "wrote " .. written .. " bytes")
+end
+
 local function writefull()
 	local file <close> = assert(io.open(FILE, "r+"))
 	file:seek("end")
-	local value, message, number, written = file:write(LINE)
-	result.failed("ENOSPC", nil, value, message, number)
-	assert(written == 0, "wrote " .. written .. " bytes to a full device")
+	writefails("ENOSPC", file)
 	assert(file:flush() == true, "the flush failed")
 	assert(file:close() == true, "the close failed")
+end
+
+local function writereadonly()
+	local file <close> = assert(io.open(FILE))
+	for _, position in ipairs(positions) do
+		assert(file:seek("set", position) == position, "the seek stopped short of " .. position)
+		writefails("EBADF", file)
+	end
+	file:seek("set", #HEAD)
+	assert(file:read("n") == 123456789, "the file holds another number")
+	writefails("EBADF", file)
+	assert(file:read(6) == "abcdef", "the failed write moved the read")
 end
 
 local function seeknegative()
@@ -98,8 +127,10 @@ test("open directory", opendirectory)
 test("lines missing", linesmissing)
 test("lines directory", linesdirectory)
 test("read directory", readdirectory)
+test("read write-only", readwriteonly)
 test("write part way", writepartway)
 test("write full", writefull)
+test("write read-only", writereadonly)
 test("seek negative", seeknegative)
 test("seek fifo", seekfifo)
 test("closed file", closedfile)
