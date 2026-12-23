@@ -148,10 +148,11 @@ void lunatik_resolve(void)
 #endif /* CONFIG_KPROBES */
 }
 
-void *lunatik_lookup(const char *symbol)
+void *__nocfi lunatik_lookup(const char *symbol)
 {
 	return __lunatik_lookup == NULL ? NULL : (void *)lunatik_cfi_call(__lunatik_lookup(symbol));
 }
+ANNOTATE_NOCFI_SYM(lunatik_lookup);
 EXPORT_SYMBOL(lunatik_lookup);
 #endif /* MODULE */
 
