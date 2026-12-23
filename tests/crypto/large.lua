@@ -27,7 +27,7 @@ local EBADMSG <const> = "EBADMSG"
 local EINVAL <const> = "EINVAL"
 local SCRATCH <const> = scomp.SCRATCH_SIZE or (128 * 1024) -- 6.15 and later bound none; the cases straddle that size
 local LZ4_BOUND <const> = SCRATCH + SCRATCH // 255 + 16 -- LZ4_COMPRESSBOUND(SCRATCH), lz4's worst output
-local UNSERVED <const> = "the kernel could not serve a kmalloc block past 128 KiB"
+local UNSERVED <const> = "the kernel could not serve a kmalloc block of several pages"
 
 local page = sizes.page
 local spanning = rep("a", page) .. rep("b", page) .. rep("c", BLOCK)
@@ -88,7 +88,7 @@ local function roundtrip(c, data, max_len)
 	return #packed
 end
 
--- on 4 KiB pages a block past 128 KiB is of order 6 or 7, which the page allocator gives up on in fragmented memory
+-- in fragmented memory the page allocator gives up on an order past 3, and on skcipher's GFP_ATOMIC block at any order
 local function unserved(err)
 	return err:find(ENOMEM, 1, true) and UNSERVED
 end
@@ -98,7 +98,7 @@ test("SKCIPHER AES-128-CBC data spanning pages matches its pages chained", funct
 	local ciphertext = c:encrypt(IV, spanning)
 	assert(ciphertext == chained(c, spanning), "ciphertext differs from the chained pages")
 	assert(c:decrypt(IV, ciphertext) == spanning, "round-trip mismatch")
-end)
+end, unserved)
 
 test("AEAD AES-128-GCM data and associated data spanning pages", function()
 	local c = gcm()
@@ -111,7 +111,7 @@ test("AEAD AES-128-GCM data and associated data spanning pages", function()
 
 	unauthentic("a flip in the data's last page", c:decrypt(NONCE, flipped(sealed, 2 * page + 1), associated))
 	unauthentic("a flip in the associated data's last page", c:decrypt(NONCE, sealed, flipped(associated, #associated)))
-end)
+end, unserved)
 
 test("SKCIPHER AES-128-CBC data past KMALLOC_MAX_SIZE", function()
 	local c = cbc()
