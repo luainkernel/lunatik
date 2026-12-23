@@ -1276,6 +1276,10 @@ bump of `lua/` that drops a kernel guard fails here instead of compiling, the
   as the error, and a memory error, for which Lua calls no message handler,
   fails its own with no traceback of an earlier raise. The skip function gets
   the error as raised, with no traceback behind it.
+- **report_unskipped**: the same as `report` with a skip function, the third
+  argument of `test`, that answers nothing for the error: `test` still prints
+  the `FAIL` line. A `test` that reports every error of a case with a skip
+  function as skipped prints `SKIP`, and `run_test` passes the script.
 
 ### luac
 
