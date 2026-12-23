@@ -24,7 +24,7 @@ reach the notifier, not input over ssh or a pty.
 ```
 sudo make install                         # installs Lunatik and the examples
 sudo lunatik run examples/spyglass/device  # runs spyglass
-sudo tail -f /dev/spyglass                 # prints the key log
+while cat /dev/spyglass; do sleep 1; done  # prints the key log
 sudo lunatik stop examples/spyglass/device # stops spyglass
 ```
 
