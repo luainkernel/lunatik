@@ -24,6 +24,8 @@ local kept = watch:mark(KEPT, fs.OPEN)
 local dropped = watch:mark(DROPPED, fs.OPEN)
 
 check("find returns the mark the watch placed", watch:find(KEPT) == kept)
+kept:mask(fs.OPEN)
+check("find returns the same mark once its mask was set", watch:find(KEPT) == kept)
 check("find returns nil where the watch has no mark", watch:find(SCRATCH) == nil)
 
 local ok, err = pcall(watch.mark, watch, KEPT, fs.OPEN)
