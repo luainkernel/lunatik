@@ -17,6 +17,7 @@ local LOOPBACK   <const> = net.aton("127.0.0.1")
 local PORT       <const> = 6924
 local MESSAGE    <const> = "inprogress"
 local TIMEOUT_MS <const> = 100
+local BOUND_S    <const> = 10 -- past the stop inprogress.sh sends
 local NONBLOCK   <const> = sk.sock.NONBLOCK
 
 local timeval = struct(sk.layout.timeval)
@@ -30,10 +31,12 @@ local function pending(what, expected, connected, err)
 	say(what .. " answers nil and " .. expected)
 end
 
+local function idle() end
+
 local ok, client = pcall(socket.new, sk.af.INET, sk.sock.STREAM, 0, pids.holder)
 if not ok and client == "EOPNOTSUPP" then
 	say("a task's namespace is refused: EOPNOTSUPP")
-	return
+	return idle
 end
 assert(ok, "a socket in the holder's namespace was refused: " .. tostring(client))
 client:setsockopt(sk.sol.SOCKET, sk.so.SNDTIMEO_NEW, timeval:pack(0, TIMEOUT_MS * 1000))
@@ -45,5 +48,14 @@ pending("a nonblocking connect called again", "EALREADY", client:connect(LOOPBAC
 local sent, extra = client:send(MESSAGE)
 assert(sent == false and extra == nil, format("a timed send while connecting answered %s, %s", sent, extra))
 say("a timed send while connecting answers false")
-client:close()
+
+client:setsockopt(sk.sol.SOCKET, sk.so.SNDTIMEO_NEW, timeval:pack(BOUND_S, 0))
+
+local function body()
+	local ok, err = pcall(client.connect, client, LOOPBACK, PORT)
+	say("a stopped connect " .. (ok and "answers " .. tostring(err) or "raises " .. err))
+	client:close()
+end
+
+return body
 
