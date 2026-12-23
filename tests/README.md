@@ -1157,7 +1157,7 @@ Tests for Lunatik's installed modules among the host's.
 Holds the vendored Lua to the contract the top-level README documents, so a
 bump of `lua/` that drops a kernel guard fails here instead of compiling, the
 `util` module to its documentation on that Lua's stack, and `run_test`, in
-`tests/lib.sh`, to naming the case that failed.
+`tests/lib.sh`, to failing on a case that failed and naming it.
 
 - **floats**: no float literal, exponent, hexadecimal float or `^` compiles;
   `/` is integer division on a constant, a register and a coerced string,
@@ -1216,6 +1216,12 @@ bump of `lua/` that drops a kernel guard fails here instead of compiling, the
   `FAIL`, the case's name and `ELOOP`, a tab between them. Where `run_test`'s
   pattern misses that line, or `test` prints another, `run_test` prints the
   traceback alone, which names neither the case nor its error.
+- **report_cut**: the same with an error of 5120 bytes, past the 1021 a `print`
+  leaves in a record of the kernel's log: the traceback, which `test` prints
+  last, is cut, and the `FAIL` line alone fails the script, where a `run_test`
+  that fails on `KTAP_ERRORS` alone passes it. A line `KTAP_ERRORS` matches, as
+  the traceback's do where the record is not cut, fails the case, which then
+  proves nothing of the `FAIL` line.
 
 ### luac
 

@@ -6,8 +6,8 @@
 # Holds the vendored Lua to the contract the README documents, which the kernel
 # patch produces and no other suite asserts: a lost guard compiles and the rest
 # of the suite stays green, so a bump of lua/ is read against these. util holds
-# the util module to its documentation on that Lua's stack, and report holds
-# run_test to naming the case that failed.
+# the util module to its documentation on that Lua's stack, and report and
+# report_cut hold run_test to failing on a case that failed and naming it.
 #
 # floats:      no float literal, no '^', integer '/' on constants, registers
 #              and coerced strings, no __div or __pow, no libm, no float
@@ -65,6 +65,14 @@
 #              between them. Where run_test's pattern misses that line, or
 #              test prints another, run_test prints the traceback alone, which
 #              names neither the case nor its error.
+# report_cut:  the same with an error of 5120 bytes, past the 1021 a print
+#              leaves in a record of the kernel's log (PRINTKRB_RECORD_MAX, 1024,
+#              less the terminator and KERN_CONT's two bytes): the traceback
+#              test prints last is cut, and the FAIL line alone fails the
+#              script. A run_test that fails on KTAP_ERRORS alone passes it.
+#              A line KTAP_ERRORS matches, as the traceback's do where the
+#              record is not cut, fails the case, which then proves nothing of
+#              the FAIL line.
 #
 # Usage: sudo bash tests/lua/run.sh
 
@@ -73,11 +81,12 @@ DIR="$(dirname "$(readlink -f "$0")")"
 source "$DIR/../lib.sh"
 
 TESTS="floats identifiers require loadfile patterns util"
-TOTAL=$(($(echo $TESTS | wc -w) + 1))
+REPORTS="report report_cut"
+TOTAL=$(echo $TESTS $REPORTS | wc -w)
 
 cleanup()
 {
-	for t in $TESTS report; do
+	for t in $TESTS $REPORTS; do
 		lunatik stop "tests/lua/$t" > /dev/null 2>&1
 	done
 }
@@ -96,12 +105,17 @@ for t in $TESTS; do
 	fi
 done
 
-if ! output=$(run_test tests/lua/report) && grep -qF $'FAIL\ta case that fails on purpose\tELOOP' <<< "$output"; then
-	ktap_pass "lua/report"
-else
-	[ -n "$output" ] && echo "$output"
-	ktap_fail "lua/report"
-fi
+for t in $REPORTS; do
+	if output=$(run_test "tests/lua/$t") || ! grep -qF $'FAIL\ta case that fails on purpose\tELOOP' <<< "$output"; then
+		[ -n "$output" ] && echo "$output"
+		ktap_fail "lua/$t"
+	elif [ "$t" = report_cut ] && grep -qE "$KTAP_ERRORS" <<< "$output"; then
+		echo "$output"
+		ktap_fail "lua/$t: a line beside the FAIL one fails the script too"
+	else
+		ktap_pass "lua/$t"
+	fi
+done
 
 ktap_totals
 
