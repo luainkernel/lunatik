@@ -4,6 +4,8 @@
 --
 -- Kernel-side script for the io test (see run.sh).
 
+local linux = require("linux")
+
 local TMPFILE = "/tmp/lunatik_io_test"
 local CONTENT = "hello lunatik\n"
 
@@ -216,6 +218,34 @@ version:read(5)
 assertseek(5, version)
 assertread(all:sub(6), version, "a")
 version:close()
+
+-- nor does asking for the position make its content again: a counter past what io read ahead is the first read's
+local STAT = "/proc/stat"
+
+local function softirqs(file)
+	return tonumber(file:read("a"):match("\nsoftirq (%d+)"))
+end
+
+local stat = assert(io.open(STAT))
+stat:read(5)
+assertseek(5, stat)
+local later = assert(io.open(STAT))
+local latest = softirqs(later)
+later:close()
+linux.schedule(10) -- the timer that ends it is one more softirq
+local counted = softirqs(stat)
+assert(counted <= latest, "seek: expected at most " .. latest .. " softirqs, got " .. counted)
+stat:close()
+
+-- a sysctl of an integer reads as ended past its first byte: only what was read ahead holds the rest
+local SYSCTL = "/proc/sys/kernel/cap_last_cap"
+local sysctl = assert(io.open(SYSCTL))
+local value = sysctl:read("a")
+sysctl:seek("set")
+assertread(value:sub(1, 1), sysctl, 1)
+assertseek(1, sysctl)
+assertread(value:sub(2), sysctl, "a")
+sysctl:close()
 
 -- a device that keeps no position answers 0
 local random = assert(io.open("/dev/urandom"))

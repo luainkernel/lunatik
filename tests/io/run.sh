@@ -7,11 +7,12 @@
 # from softirq and hardirq runtimes, which open every library but io. file:seek("cur") counts from
 # what the script has read and written, not from what io has read ahead: after a partial read, a
 # read("n") that pushed a character back, a write and an append, forward and back across the
-# buffer's edge, between a read and a write, in a seq_file and in /dev/urandom, which keeps no
-# position. A file:write after a file:read with no seek between them lands where the script is, by a
-# count and by a read("n") that pushed a character back, or at the end of a file opened to append, and
-# the read after it goes on from the end of what was written. Then runs errno.sh, fault.sh and
-# owner.sh, on what a failed operation answers.
+# buffer's edge, between a read and a write, in a seq_file, whose content file:seek() does not make
+# again, in a sysctl of an integer, whose rest only the bytes read ahead hold, and in /dev/urandom,
+# which keeps no position. A file:write after a file:read with no seek between them lands where the
+# script is, by a count and by a read("n") that pushed a character back, or at the end of a file
+# opened to append, and the read after it goes on from the end of what was written. Then runs
+# errno.sh, fault.sh and owner.sh, on what a failed operation answers.
 #
 # Usage: sudo bash tests/io/run.sh
 

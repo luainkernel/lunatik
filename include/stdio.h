@@ -28,7 +28,7 @@
 #define l_lockfile(f)		((void)(f))
 #define l_unlockfile(f)		((void)(f))
 #define l_fseek(f, o, w)	seek((f), (o), (w), &errno)
-#define l_ftell(f)		((f)->pos)
+#define l_ftell(f)		tell(f)
 #define l_seeknum		loff_t
 
 typedef struct {
@@ -191,7 +191,10 @@ static inline size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, FI
 
 static inline int seek(FILE *f, loff_t off, int whence, int *err)
 {
-	f->filp->f_pos = tell(f); /* SEEK_CUR counts from f_pos, which kernel_read and kernel_write leave */
+	bool moves = off || whence != SEEK_CUR; /* file:seek() asks for the position alone */
+
+	/* SEEK_CUR counts from f_pos, which reads leave; a seq_file asked where they ended keeps its content */
+	f->filp->f_pos = moves ? tell(f) : f->pos;
 
 	loff_t ret = vfs_llseek(f->filp, off, whence);
 
@@ -200,7 +203,8 @@ static inline int seek(FILE *f, loff_t off, int whence, int *err)
 		return -1;
 	}
 
-	setpos(f, ret);
+	if (moves)
+		setpos(f, ret);
 	return 0;
 }
 
