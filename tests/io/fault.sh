@@ -9,7 +9,8 @@
 #   file:read("a", "a"), whose second format meets that end, still answers EIO; the read after it
 #   answers the end;
 # - write: the device takes one byte a write, and only the one its offset calls for, so file:write
-#   succeeds where it goes on from the byte the last write stopped at; once the device takes
+#   succeeds where it goes on from the byte the last write stopped at, and file:seek answers the
+#   bytes written though the device's noop_llseek reads no offset; once the device takes
 #   nothing and gives no errno, file:write answers "(no extra info)", 0 and no byte written;
 # - close: the device fails its flush with EDQUOT, which file:close answers, the file closed.
 # Skips where the running kernel has no build tree.

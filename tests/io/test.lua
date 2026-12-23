@@ -114,5 +114,83 @@ local rw = frw:read(5)
 assert(rw == "HELLO", "r+: read back got " .. tostring(rw))
 frw:close()
 
+-- seek("cur") counts from what the script read and wrote, whatever io has read ahead into its BUFSIZE bytes
+local BUFSIZE = 512
+local LINE = "0123456789abcdef"
+local DATA = LINE:rep(2 * BUFSIZE // #LINE)
+
+local function assertseek(expected, file, ...)
+	local position, message = file:seek(...)
+	assert(position == expected, "seek: expected " .. expected .. ", got " .. tostring(position or message))
+end
+
+local function assertread(expected, file, format)
+	local content = file:read(format)
+	assert(content == expected, "read after seek: expected " .. expected .. ", got " .. tostring(content))
+end
+
+local positioned = assert(io.open(TMPFILE, "w+"))
+positioned:write(DATA)
+assertseek(#DATA, positioned)
+positioned:seek("set")
+positioned:read(5)
+assertseek(5, positioned)
+assertread("56789", positioned, 5)
+
+-- read("n") reads the "a" that ends the number and pushes it back
+positioned:seek("set")
+assertread(123456789, positioned, "n")
+assertseek(10, positioned)
+assertread("a", positioned, 1)
+
+-- the manual's idiom: take the size and come back
+positioned:seek("set", 5)
+positioned:read(5)
+local current = positioned:seek()
+assertseek(#DATA, positioned, "end")
+assertseek(current, positioned, "set", current)
+assertread("abcdef", positioned, 6)
+
+-- bytes read from the start, then an offset from there: inside the buffer, up to its edge and past it
+local moves = {{5, 3}, {5, -5}, {5, BUFSIZE}, {BUFSIZE, 1}, {BUFSIZE, -1}, {BUFSIZE + 5, -BUFSIZE}}
+for _, move in ipairs(moves) do
+	local count, offset = move[1], move[2]
+	local target = count + offset
+	positioned:seek("set")
+	positioned:read(count)
+	assertseek(target, positioned, "cur", offset)
+	assertread(DATA:sub(target + 1, target + #LINE), positioned, #LINE)
+end
+positioned:close()
+
+-- a read, a seek and a write: the bytes land where the read stopped
+local updated = assert(io.open(TMPFILE, "r+"))
+updated:read(5)
+updated:seek("cur")
+updated:write("HELLO")
+assertseek(10, updated)
+updated:seek("set")
+assertread("01234HELLOabcdef", updated, #LINE)
+updated:close()
+
+-- a write to a file opened to append moves to the end
+local appended = assert(io.open(TMPFILE, "a"))
+appended:write(LINE)
+assertseek(#DATA + #LINE, appended)
+appended:close()
+
+-- a seq_file
+local version = assert(io.open("/proc/version"))
+version:read(5)
+assertseek(5, version)
+assertread(all:sub(6), version, "a")
+version:close()
+
+-- a device that keeps no position answers 0
+local random = assert(io.open("/dev/urandom"))
+random:read(5)
+assertseek(0, random)
+random:close()
+
 print("io: all tests passed")
 

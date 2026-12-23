@@ -23,6 +23,7 @@ end
 local function write()
 	local file <close> = open()
 	assert(file:write(LETTERS) == file, "a write the device took whole failed")
+	assert(file:seek() == #LETTERS, "the seek did not answer the bytes written")
 	local value, message, number, written = file:write(LETTERS)
 	assert(value == nil, "a write the device took nothing of succeeded")
 	assert(message == "(no extra info)" and number == 0, "answered " .. message .. ", " .. number)

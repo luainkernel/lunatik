@@ -23,6 +23,11 @@ local CLOSED  <const> = "attempt to use a closed file"
 local content = LINE:rep(LINES) -- twice the size errno.sh gives the mount
 local formats = {"a", "l", "L", "n", 0, 1}
 local positions = {0, math.maxinteger} -- no byte fits past the last one
+local seeks = {
+	{whence = "set", offset = -1},
+	{whence = "cur", offset = -#HEAD - 1},
+	{whence = "cur", offset = math.maxinteger}, -- past the largest position
+}
 local methods = {"read", "write", "lines", "flush", "seek", "close"}
 
 local function openmissing()
@@ -105,12 +110,21 @@ end
 
 local function seeknegative()
 	local file <close> = assert(io.open(FILE))
-	result.failed("EINVAL", nil, file:seek("set", -1))
+	assert(file:read(#HEAD) == HEAD, "the file holds other bytes")
+	for _, seek in ipairs(seeks) do
+		result.failed("EINVAL", nil, file:seek(seek.whence, seek.offset))
+	end
+	assert(file:read(#LINE) == LINE, "the failed seek moved the read")
 end
 
 local function seekfifo()
 	local file <close> = assert(io.open(FIFO, "r+")) -- a reader alone would wait for a writer
+	file:write(HEAD, LINE)
+	assert(file:read(#HEAD) == HEAD, "the fifo holds other bytes")
 	result.failed("ESPIPE", nil, file:seek("set"))
+	result.failed("ESPIPE", nil, file:seek())
+	file:write(LINE:reverse()) -- what a read that lost its buffer gets, in place of a wait for a writer
+	assert(file:read(#LINE) == LINE, "the failed seek dropped what was read ahead")
 end
 
 local function closedfile()

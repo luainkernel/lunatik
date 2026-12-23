@@ -75,8 +75,17 @@ size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, lunatik_file_t *
 	return done / sz;
 }
 
+static loff_t lunatik_ftell(lunatik_file_t *f)
+{
+	int unread = f->buflen - f->bufpos + (f->unget >= 0);
+
+	return max(0LL, f->pos - unread); /* a read may fill buf and not move pos, e.g. /dev/urandom's */
+}
+
 int lunatik_fseek(lunatik_file_t *f, loff_t off, int whence, int *err)
 {
+	f->filp->f_pos = lunatik_ftell(f); /* SEEK_CUR counts from f_pos, which kernel_read and kernel_write leave */
+
 	loff_t ret = vfs_llseek(f->filp, off, whence);
 
 	if (unlikely(ret < 0)) {
