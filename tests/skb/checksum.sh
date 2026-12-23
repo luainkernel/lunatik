@@ -100,14 +100,14 @@ send() {
 	for c in $CASES; do
 		i=$((i + 1))
 		case " $* " in *" $c "*) ;; *) continue ;; esac
-		target="TCP:127.0.0.1:$PORT"
+		target="TCP4:127.0.0.1:$PORT"
 		packet=payload
 		case $c in *6)
 			[ "$ipv6" = 1 ] || { skip[$c]="lo has no ::1"; continue; }
 			target="UDP6:[::1]:$PORT" ;;
 		esac
 		case $c in
-		fits4|short4) target="UDP:127.0.0.1:$PORT,setsockopt-int=$NOCHECK" ;;
+		fits4|short4) target="UDP4:127.0.0.1:$PORT,setsockopt-int=$NOCHECK" ;;
 		fits6|zero6) target="$target,setsockopt-int=$NOCHECK6" ;;
 		ext6) target="$target,setsockopt=$DSTOPTS" ;;
 		raw6) target="IP6-SENDTO:[::1]:255"; packet=raw6 ;;

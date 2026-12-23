@@ -71,8 +71,8 @@ TRIES=20 awaited listens -t "$PORT"
 
 i=1
 for c in $CASES; do
-	proto=TCP
-	case $c in linear|regrow) proto=UDP ;; esac
+	proto=TCP4
+	case $c in linear|regrow) proto=UDP4 ;; esac
 	head -c "$PAYLOAD" /dev/zero | tr '\0' x | timeout 5 socat -u - "$proto:127.0.0.1:$PORT,priority=$((PRIORITY + i))" 2>/dev/null
 	i=$((i + 1))
 done
