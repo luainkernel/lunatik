@@ -2356,10 +2356,13 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   object, and a yielded `SINGLE` one, are refused by name and leave the
   runtime suspended and resumable; a number given to `resume()` is refused
   the same way; and a runtime whose body has returned is dead to the next
-  `resume()`. The first `resume()` carries two objects the script checks it
-  got in order, so the values come back off the resumed stack rather than
-  from a slot indexed by the caller's argument count, and one round carries
-  more objects than `LUA_MINSTACK`, in both directions.
+  `resume()`. A `SINGLE` object after a shareable one is refused as
+  `bad argument #2 to 'resume' (cannot share SINGLE object)` in each
+  direction, after the script's position where it is an argument. The first
+  `resume()` carries two objects the script checks it got in order, so the
+  values come back off the resumed stack rather than from a slot indexed by
+  the caller's argument count, and one round carries more objects than
+  `LUA_MINSTACK`, in both directions.
 
 - **resume_foreign**: `runtime:resume()` refuses an object of another class
   instead of reading its private data as a Lua state.
@@ -2398,9 +2401,9 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   runtimes resume under `spin_lock_irqsave`, receives what it is given and
   raises when it is given nothing; the error a runtime raises comes back naming
   it and leaves that runtime dead, so the next `resume()` fails on it again,
-  while a value that cannot cross is refused without consuming the yield; and
-  it refuses a stopped object, whose runtimes have no state left, and an object
-  of another class.
+  while a value that cannot cross is refused without consuming the yield, a
+  `SINGLE` object by its place among the objects; and it refuses a stopped
+  object, whose runtimes have no state left, and an object of another class.
 
 - **resume_mailbox**: `completion` objects pass through `runtime:resume()`
   to enable the mailbox pattern. Sub-runtime sends via `fifo` +

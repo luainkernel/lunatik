@@ -23,7 +23,7 @@ local function recv(first, second)
 	assert(many.n == MANY, "resume delivered " .. many.n .. " of the " .. MANY .. " objects it was given")
 	coroutine.yield(table.unpack(many, 1, many.n))
 	coroutine.yield(ANSWER)
-	coroutine.yield(data.new(4, "single"))
+	coroutine.yield(byte(FIRST), data.new(4, "single"))
 	return byte(ANSWER)
 end
 

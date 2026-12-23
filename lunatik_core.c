@@ -141,8 +141,10 @@ static int lunatik_lcopyobjects(lua_State *L)
 	for (i = 0; i < nobjects; i++) {
 		lunatik_object_t **pobject = lunatik_testobject(Lfrom, ixfrom + i);
 
-		if (pobject == NULL) /* not luaL_argerror, whose number the monitor reads as counting self */
-			luaL_error(L, "bad argument #%d to 'resume' (invalid object)", i + 1);
+		/* not luaL_argerror, whose number the monitor reads as counting self */
+		if (pobject == NULL || lunatik_issingle((*pobject)->opt))
+			luaL_error(L, "bad argument #%d to 'resume' (%s)", i + 1,
+				pobject == NULL ? "invalid object" : LUNATIK_ERR_SINGLE);
 		lunatik_pushobject(L, *pobject);
 	}
 	return nobjects;
@@ -214,7 +216,7 @@ static int lunatik_lresume(lua_State *L)
 		lua_pushfstring(L, "%s\n", lunatik_errmsg(Lto));
 		lua_pop(Lto, 1); /* error message */
 		for (int ix = 2; ix <= nargs + 1; ix++)
-			lunatik_checkpobject(L, ix); /* an argument Lto refused, raised from here for the script's line */
+			lunatik_checkshareable(L, ix); /* an argument Lto refused, raised from here for the script's line */
 		lua_error(L);
 	}
 
