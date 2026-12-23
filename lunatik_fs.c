@@ -8,6 +8,8 @@
 
 #include "lunatik_fs.h"
 
+#define lunatik_fhaspos(f)	((f)->filp->f_mode & FMODE_LSEEK && (f)->pos > 0)
+
 lunatik_file_t *lunatik_fopen(const char *path, const char *mode, int *err)
 {
 	if (unlikely(!mode))
@@ -56,11 +58,29 @@ int lunatik_fclose(lunatik_file_t *f, int *err)
 	return ret ? -1 : 0; /* EOF, as fclose answers */
 }
 
+static loff_t lunatik_ftell(lunatik_file_t *f)
+{
+	int unread = f->buflen - f->bufpos + (f->unget >= 0);
+
+	return max(0LL, f->pos - unread); /* a read may fill buf and not move pos, e.g. /dev/urandom's */
+}
+
+static inline void lunatik_fsetpos(lunatik_file_t *f, loff_t pos)
+{
+	f->pos = pos;
+	f->bufpos = 0;
+	f->buflen = 0;
+	f->unget = -1;
+}
+
 size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, lunatik_file_t *f, int *err)
 {
 	size_t total;
 	if (unlikely(sz == 0 || (total = sz * nmemb) == 0))
 		return 0;
+
+	if (f->filp->f_mode & FMODE_WRITE && lunatik_fhaspos(f))
+		lunatik_fsetpos(f, lunatik_ftell(f));
 
 	size_t done = 0;
 	while (done < total) {
@@ -75,13 +95,6 @@ size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, lunatik_file_t *
 	return done / sz;
 }
 
-static loff_t lunatik_ftell(lunatik_file_t *f)
-{
-	int unread = f->buflen - f->bufpos + (f->unget >= 0);
-
-	return max(0LL, f->pos - unread); /* a read may fill buf and not move pos, e.g. /dev/urandom's */
-}
-
 int lunatik_fseek(lunatik_file_t *f, loff_t off, int whence, int *err)
 {
 	f->filp->f_pos = lunatik_ftell(f); /* SEEK_CUR counts from f_pos, which kernel_read and kernel_write leave */
@@ -93,10 +106,7 @@ int lunatik_fseek(lunatik_file_t *f, loff_t off, int whence, int *err)
 		return -1;
 	}
 
-	f->pos = ret;
-	f->bufpos = 0;
-	f->buflen = 0;
-	f->unget = -1;
+	lunatik_fsetpos(f, ret);
 	return 0;
 }
 

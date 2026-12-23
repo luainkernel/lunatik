@@ -126,7 +126,7 @@ end
 
 local function assertread(expected, file, format)
 	local content = file:read(format)
-	assert(content == expected, "read after seek: expected " .. expected .. ", got " .. tostring(content))
+	assert(content == expected, "read: expected " .. expected .. ", got " .. tostring(content))
 end
 
 local positioned = assert(io.open(TMPFILE, "w+"))
@@ -173,11 +173,42 @@ updated:seek("set")
 assertread("01234HELLOabcdef", updated, #LINE)
 updated:close()
 
+-- a read and a write with no seek between them: the bytes land where the read stopped, and the next read follows them
+local WORD = "HELLO"
+local reads = {{5, 5}, {"n", 10}, {BUFSIZE, BUFSIZE}, {BUFSIZE + 5, BUFSIZE + 5}}
+local mixed = assert(io.open(TMPFILE, "r+"))
+for _, read in ipairs(reads) do
+	local format, position = read[1], read[2]
+	local rest = DATA:sub(position + #WORD + 1)
+	mixed:seek("set")
+	mixed:write(DATA)
+	mixed:seek("set")
+	mixed:read(format)
+	mixed:write("", WORD)
+	assertread(rest:sub(1, #LINE), mixed, #LINE)
+	assertseek(position + #WORD + #LINE, mixed)
+	mixed:seek("set")
+	assertread(DATA:sub(1, position) .. WORD .. rest, mixed, "a")
+end
+mixed:close()
+
 -- a write to a file opened to append moves to the end
 local appended = assert(io.open(TMPFILE, "a"))
 appended:write(LINE)
 assertseek(#DATA + #LINE, appended)
 appended:close()
+
+-- after a read too: an empty write moves nothing, and past the bytes written nothing is left to read
+local extended = assert(io.open(TMPFILE, "a+"))
+extended:read(5)
+extended:write("")
+assertread("56789", extended, 5)
+extended:write(LINE)
+assertread("", extended, "a")
+assertseek(#DATA + 2 * #LINE, extended)
+extended:seek("end", -2 * #LINE)
+assertread(LINE .. LINE, extended, "a")
+extended:close()
 
 -- a seq_file
 local version = assert(io.open("/proc/version"))
