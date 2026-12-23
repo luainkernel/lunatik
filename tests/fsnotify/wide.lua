@@ -27,3 +27,10 @@ check("find returns the mount mark", watch:find(MOUNT, "mount") == mount)
 check("find returns the superblock mark", watch:find(MOUNT, "sb") == sb)
 check("find returns nil for a kind the watch did not mark", watch:find(MOUNT) == nil)
 
+for _, kind in ipairs{"mount", "sb"} do
+	local masked <close> = fsnotify.watch(report)
+	local mark = masked:mark(MOUNT, fs.MODIFY, kind)
+	mark:mask(fs.OPEN)
+	check("mask leaves the " .. kind .. " mark found by its kind", masked:find(MOUNT, kind) == mark)
+end
+

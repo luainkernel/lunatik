@@ -783,7 +783,9 @@ permission mark allows and only asks whether the mask is taken.
   another filesystem. `watch:find` then returns the mark of each kind by path
   and kind, and `nil` for a kind the watch did not mark, and the tmpfs is
   unmounted under all three, which is the path where the kernel clears a
-  group's marks on its own before the watch walks them.
+  group's marks on its own before the watch walks them. A mount and a
+  superblock mark, each on a watch of its own, are still found by their kind once
+  `mark:mask` has set their mask.
 
 - **mask**: a live mark's masks. A mark placed for `FS_OPEN` and set to
   `FS_MODIFY` stops reporting the open and starts reporting the write, which

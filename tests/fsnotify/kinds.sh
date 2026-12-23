@@ -19,7 +19,10 @@
 # wide.lua then asks the watch for each of its three marks back, by path and
 # kind, and leaves them installed when it returns; the shell unmounts under
 # them before stopping the script: the kernel clears the marks of a mount it
-# is destroying, and the watch's teardown has to walk them anyway.
+# is destroying, and the watch's teardown has to walk them anyway. Before it
+# returns, it sets the mask of a mount and of a superblock mark, each on a watch
+# of its own, and asks for the mark back by its kind: mark:mask adds the mark
+# again, and one added as an inode mark would be silent for the files below.
 #
 # Usage: sudo bash tests/fsnotify/kinds.sh
 
@@ -46,7 +49,7 @@ trap cleanup EXIT
 cleanup
 
 ktap_header
-ktap_plan 8
+ktap_plan 9
 
 mkdir -p -m 0700 "$MOUNT" "$BIND"
 : > "$SCRATCH/outside"
@@ -130,6 +133,11 @@ found=$(echo "$unmounted" | grep -cF "fsnotify kinds test pass: find")
 [ "$found" -eq 4 ] || \
 	fail "find by kind: $(echo "$unmounted" | grep -F 'fsnotify kinds test' | tr '\n' ';')"
 ktap_pass "find returns the mark of each kind, and nil for a kind not marked"
+
+found=$(echo "$unmounted" | grep -cF "fsnotify kinds test pass: mask")
+[ "$found" -eq 2 ] || \
+	fail "a wider mark is not found by its kind after mask: $(echo "$unmounted" | grep -F 'fsnotify kinds test' | tr '\n' ';')"
+ktap_pass "mark:mask keeps the kind of a mount and of a superblock mark"
 
 errs=$(printf '%s\n%s\n%s\n' "$mounted" "$super" "$unmounted" | grep -E "$KTAP_ERRORS" || true)
 [ -n "$errs" ] && fail "kernel error with mount and superblock marks: ${errs%%$'\n'*}"
