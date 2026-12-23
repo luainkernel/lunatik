@@ -15,4 +15,5 @@ end
 
 local watch = fsnotify.watch(report)
 watch:mark(MOUNT, fs.OPEN, "sb")
+watch:mark(MOUNT .. "/exempt", fs.MODIFY):ignore(fs.OPEN)
 
