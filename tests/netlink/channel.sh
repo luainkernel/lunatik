@@ -24,11 +24,12 @@
 # registered, which genl_register_family answers with EEXIST, and registers the
 # longest name. Once the script stops, neither family it registered is left.
 #
-# Two calls meet the hardirq refusal and an earlier one, and the case asserts
-# that the earlier one answers. The script run percpu in a hardirq runtime
-# raises the percpu refusal. channel_armed.lua creates a hardirq runtime and
-# resumes it past its body, where the call raises the armed refusal; that call
-# runs under the runtime's spinlock with IRQs off, so its name is empty too.
+# Three calls meet two of the refusals, and the case asserts that the earlier
+# one answers. The script run percpu in a hardirq runtime raises the percpu
+# refusal, not the hardirq one. channel_armed.lua resumes a hardirq runtime and a
+# percpu softirq set past their bodies, where the call raises the armed refusal,
+# not the hardirq or the percpu one; that call runs under the runtime's spinlock,
+# so its name is empty too.
 #
 # Usage: sudo bash tests/netlink/channel.sh
 
@@ -63,9 +64,9 @@ command -v genl > /dev/null 2>&1 || skip_script "channel: genl tool unavailable"
 build_peer "$DIR/channel_subscriber.c" "$SUB_BIN" || skip_script "channel: no subscriber, without gcc or failing to build"
 
 if run_test "$ARMED"; then
-	ktap_pass "channel: netlink.channel.new from an armed hardirq runtime raises"
+	ktap_pass "channel: netlink.channel.new from an armed hardirq or percpu softirq runtime raises"
 else
-	ktap_fail "channel: netlink.channel.new from an armed hardirq runtime raises"
+	ktap_fail "channel: netlink.channel.new from an armed hardirq or percpu softirq runtime raises"
 fi
 
 for context in softirq hardirq; do
