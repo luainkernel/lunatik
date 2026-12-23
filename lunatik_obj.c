@@ -244,12 +244,15 @@ static int lunatik_pcallobject(lua_State *L, lunatik_object_t *object, int n)
 	return ret;
 }
 
-static inline void lunatik_fixerror(lua_State *L)
+static void lunatik_fixerror(lua_State *L)
 {
-	const char *msg = lua_tostring(L, -1);
-	const char *method = lua_tostring(L, lua_upvalueindex(2));
-	const char *name = lua_pushfstring(L, "to '%s'", method);
-	luaL_gsub(L, msg, "to '?'", name);
+	const char *msg = lunatik_errmsg(L);
+	size_t last = strlen(msg) - 1;
+	int arg, extra = 0;
+
+	sscanf(msg, "bad argument #%d to '?' (%n", &arg, &extra);
+	if (extra != 0 && msg[last] == ')') /* resume ends in a newline what a body raised */
+		luaL_argerror(L, arg, lua_pushlstring(L, msg + extra, last - extra));
 }
 
 static int lunatik_monitor(lua_State *L)
@@ -274,8 +277,7 @@ void lunatik_monitorobject(lua_State *L, const lunatik_class_t *class)
 	for (reg = class->methods; reg->name != NULL; reg++) {
 		if (lunatik_iswrapped(reg)) {
 			lua_getfield(L, -1, reg->name);
-			lua_pushstring(L, reg->name);
-			lua_pushcclosure(L, lunatik_monitor, 2); /* stack: mt, method, method name*/
+			lua_pushcclosure(L, lunatik_monitor, 1); /* stack: mt, monitor */
 			lua_setfield(L, -2, reg->name);
 		}
 	}
