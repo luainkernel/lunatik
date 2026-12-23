@@ -663,19 +663,38 @@ static inline void lunatik_unregister(lua_State *L, const void *key)
 	lua_rawsetp(L, LUA_REGISTRYINDEX, key); /* pop nil */
 }
 
-static inline void lunatik_tryregister(lua_State *L, const void *key, lua_CFunction f, void *ctx)
+static inline void lunatik_checkregister(lua_State *L, const void *key, int status)
 {
-	lunatik_register(L, -1, key); /* may fail to allocate, the unregister cannot */
-	if (lunatik_cpcall(L, f, ctx) != LUA_OK) {
+	if (status != LUA_OK) {
 		lunatik_unregister(L, key);
 		lua_error(L);
 	}
 }
 
+static inline void lunatik_tryregister(lua_State *L, const void *key, lua_CFunction f, void *ctx)
+{
+	lunatik_register(L, -1, key); /* may fail to allocate, the unregister cannot */
+	lunatik_checkregister(L, key, lunatik_cpcall(L, f, ctx));
+}
+
+static inline int lunatik_storehandle(lua_State *L)
+{
+	lua_rawsetp(L, LUA_REGISTRYINDEX, lua_touserdata(L, 1));
+	return 0;
+}
+
+static inline void lunatik_registerhandle(lua_State *L, int ix, const void *private, const void *key)
+{
+	lunatik_register(L, ix, private);
+	lua_pushcfunction(L, lunatik_storehandle);
+	lua_pushlightuserdata(L, (void *)key);
+	lua_pushvalue(L, -3); /* handle */
+	lunatik_checkregister(L, private, lua_pcall(L, 2, 0, 0)); /* a raise leaves the script no handle to stop */
+}
+
 static inline void lunatik_registerobject(lua_State *L, int ix, lunatik_object_t *object)
 {
-	lunatik_register(L, ix, object->private); /* private */
-	lunatik_register(L, -1, object); /* prevent object from being GC'ed (unless stopped) */
+	lunatik_registerhandle(L, ix, object->private, object);
 }
 
 static inline void lunatik_unregisterobject(lua_State *L, lunatik_object_t *object)

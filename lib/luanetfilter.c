@@ -382,8 +382,7 @@ static int luanetfilter_lregister(lua_State *L)
 
 	luanetfilter_hook_t *hook = percpu != NULL ? luanetfilter_share(L, percpu, &spec) : luanetfilter_own(L, nf, &spec);
 	lunatik_attach(L, nf, skb, luaskb_attach, false);
-	lunatik_registerobject(L, 1, object);
-	lunatik_register(L, -1, hook); /* the callback finds this runtime's registration by the hook they share */
+	lunatik_registerhandle(L, 1, nf, hook); /* the callback finds the handle by the hook */
 	luanetfilter_register(L, object, hook); /* last: a raise past it would leave the hook with no callback */
 	return 1;
 }
