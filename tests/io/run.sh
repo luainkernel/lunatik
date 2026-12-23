@@ -4,8 +4,11 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Tests for the io library: open, read, write, seek, lines, type, edge cases, and its absence
-# from softirq and hardirq runtimes, which open every library but io. Then runs errno.sh, fault.sh
-# and owner.sh, on what a failed operation answers.
+# from softirq and hardirq runtimes, which open every library but io. file:seek("cur") counts from
+# what the script has read and written, not from what io has read ahead: after a partial read, a
+# read("n") that pushed a character back, a write and an append, forward and back across the
+# buffer's edge, between a read and a write, in a seq_file and in /dev/urandom, which keeps no
+# position. Then runs errno.sh, fault.sh and owner.sh, on what a failed operation answers.
 #
 # Usage: sudo bash tests/io/run.sh
 
