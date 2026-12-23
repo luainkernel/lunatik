@@ -33,7 +33,8 @@ LUNATIK_PRIVATECHECKER(luadata_check, luadata_t *, &luadata_class);
 
 static inline void *luadata_checkbounds(lua_State *L, int ix, luadata_t *data, lua_Integer offset, lua_Integer length)
 {
-	int bounds = offset >= 0 && length >= 0 && offset + length <= data->size;
+	/* unsigned: where size_t is 32 bits, a signed sum that wrapped to a negative would pass */
+	int bounds = offset >= 0 && length >= 0 && (lua_Unsigned)offset + length <= data->size;
 	luaL_argcheck(L, bounds, ix, "out of bounds");
 	return (data->ptr + offset);
 }
