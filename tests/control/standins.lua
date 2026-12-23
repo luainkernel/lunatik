@@ -5,6 +5,8 @@
 -- Kernel-side script for the control status test (see status.sh): a device for each driver it stands for.
 
 local device = require("device")
+local errno  = require("linux.errno")
+local core   = require("lunatik")
 
 local function read(driver, len, _, file)
 	local reply = file.reply or driver.unwritten or ""
@@ -27,6 +29,8 @@ end
 lunatik = {runner = {shutdown = shutdown}} -- the globals the chunks run with
 
 function chunks:write(buf, _, file)
+	-- make install installs this script, and signed with the rest it would load what root writes
+	if core.lockeddown() then return -errno.EPERM end
 	local chunk, err = load(buf)
 	if chunk then chunk() end
 	file.reply = chunk and "true\t" or "false\t" .. err

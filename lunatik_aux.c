@@ -3,8 +3,10 @@
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
-#include <linux/slab.h>
+#define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 #include <linux/fs.h>
+#include <linux/security.h>
+#include <linux/verification.h>
 #include <linux/version.h>
 #include <linux/sched/task_stack.h>
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 7, 0)
@@ -17,62 +19,109 @@
 #include <lunatik.h>
 #include "lunatik_core.h"
 
-typedef struct lunatik_file {
-	struct file *file;
-	char *buffer;
-	loff_t pos;
-} lunatik_file;
-
-static const char *lunatik_loader(lua_State *L, void *ud, size_t *size)
+static int lunatik_readfile(lua_State *L)
 {
-	lunatik_file *lf = (lunatik_file *)ud;
+	struct file *file = (struct file *)lua_touserdata(L, 1);
+	loff_t pos = 0;
+	luaL_Buffer B;
 	ssize_t ret;
 
-	lunatik_tryret(L, ret, kernel_read, lf->file, lf->buffer, PAGE_SIZE, &(lf->pos));
-	*size = (size_t)ret;
-	return lf->buffer;
+	luaL_buffinit(L, &B);
+	do {
+		lunatik_tryret(L, ret, kernel_read, file, luaL_prepbuffsize(&B, PAGE_SIZE), PAGE_SIZE, &pos);
+		luaL_addsize(&B, ret);
+	} while (ret > 0);
+	luaL_pushresult(&B);
+	return 1;
+}
+
+static int lunatik_pushfile(lua_State *L, struct file *file)
+{
+	lua_pushcfunction(L, lunatik_readfile);
+	lua_pushlightuserdata(L, file);
+
+	int status = lua_pcall(L, 1, 1, 0); /* a raise would leave the file open */
+
+	filp_close(file, NULL);
+	return status;
+}
+
+#ifdef CONFIG_SYSTEM_DATA_VERIFICATION
+static bool lunatik_verify(lua_State *L, const char *filename, int ix)
+{
+	struct file *file = filp_open(lua_pushfstring(L, "%s.p7s", filename), O_RDONLY, 0600);
+	int ret;
+
+	if (IS_ERR(file))
+		ret = PTR_ERR(file) == -ENOENT ? -ENODATA : PTR_ERR(file); /* as module_sig_check has it */
+	else if (lunatik_pushfile(L, file) != LUA_OK)
+		return false;
+	else {
+		size_t len, siglen;
+		const char *script = lua_tolstring(L, ix, &len);
+		const char *signature = lua_tolstring(L, -1, &siglen);
+
+		ret = verify_pkcs7_signature(script, len, signature, siglen, VERIFY_USE_SECONDARY_KEYRING,
+			VERIFYING_MODULE_SIGNATURE, NULL, NULL); /* mod_verify_sig's arguments */
+	}
+
+	if (ret != 0)
+		lunatik_pusherrname(L, ret);
+	return ret == 0;
+}
+#else
+static bool lunatik_verify(lua_State *L, const char *filename, int ix)
+{
+	lunatik_pusherrname(L, -EOPNOTSUPP);
+	return false;
+}
+#endif
+
+static int lunatik_loadscript(lua_State *L, const char *filename, int ix, const char *mode)
+{
+	if (!lunatik_verify(L, filename, ix) && lunatik_islockeddown()) {
+		const char *refusal = lua_pushfstring(L, "cannot verify %s: %s", filename, lua_tostring(L, -1));
+
+		pr_notice_ratelimited("%s\n", refusal);
+		return LUA_ERRFILE;
+	}
+
+	const char *chunkname = lua_pushfstring(L, "@%s", filename);
+	size_t len;
+	const char *script = lua_tolstring(L, ix, &len); /* the bytes verified, not the file again */
+
+	return luaL_loadbufferx(L, script, len, chunkname, mode);
 }
 
 int lunatik_loadfile(lua_State *L, const char *filename, const char *mode)
 {
-	lunatik_file lf = {NULL, NULL, 0};
-	int status = LUA_ERRFILE;
-	int fnameindex = lua_gettop(L) + 1;  /* index of filename on the stack */
+	int scriptix = lua_gettop(L) + 1;
+	struct file *file;
+	int status;
 
 	if (unlikely(lunatik_cannotsleep(L, lunatik_isready(lunatik_toruntime(L))))) {
 		lua_pushliteral(L, LUNATIK_ERR_ARMED);
-		goto error;
+		return LUA_ERRFILE;
 	}
 
 	if (unlikely(filename == NULL)) {
 		lua_pushfstring(L, "cannot open %s", filename);
-		goto error;
+		return LUA_ERRFILE;
 	}
 
-	lua_pushfstring(L, "@%s", filename); /* nothing to release is held while this can raise */
-
-	if (IS_ERR(lf.file = filp_open(filename, O_RDONLY, 0600))) {
+	if (IS_ERR(file = filp_open(filename, O_RDONLY, 0600))) {
 		lua_pushfstring(L, "cannot open %s: ", filename);
-		lunatik_pusherrname(L, PTR_ERR(lf.file));
+		lunatik_pusherrname(L, PTR_ERR(file));
 		lua_concat(L, 2);
-		goto remove;
+		return LUA_ERRFILE;
 	}
 
-	lf.buffer = kmalloc(PAGE_SIZE, GFP_KERNEL);
-	if (lf.buffer == NULL) {
-		filp_close(lf.file, NULL);
-		lua_pushliteral(L, "not enough memory");
-		status = LUA_ERRMEM;
-		goto remove;
-	}
+	if ((status = lunatik_pushfile(L, file)) != LUA_OK)
+		return status;
 
-	status = lua_load(L, lunatik_loader, &lf, lua_tostring(L, fnameindex), mode);
-
-	kfree(lf.buffer);
-	filp_close(lf.file, NULL);
-remove:
-	lua_remove(L, fnameindex); /* the chunk name */
-error:
+	status = lunatik_loadscript(L, filename, scriptix, mode);
+	lua_replace(L, scriptix);
+	lua_settop(L, scriptix);
 	return status;
 }
 EXPORT_SYMBOL(lunatik_loadfile);

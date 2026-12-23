@@ -114,8 +114,8 @@ hands `kernel_read_file` its caller's buffer the same way (drivers/base/firmware
 `struct device`, looks only under the firmware paths, bounds the size only through
 `request_firmware_into_buf` and a buffer allocated beforehand, and reads with
 `kernel_read_file_from_path_initns` underneath (drivers/base/firmware_loader/main.c:549), the same
-primitive one layer down. `lunatik_loadfile` streams a script into `lua_load` in page-sized chunks;
-a set needs the file whole, and the kernel's call already does that.
+primitive one layer down. `lunatik_loadfile` reads a script whole into a Lua string, a page at a time;
+a set needs its file in a block sized from it, and the kernel's call already does that.
 
 ## What is generic
 

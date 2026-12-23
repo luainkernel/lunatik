@@ -24,7 +24,8 @@ Optional tools, without which the suites that need them skip:
 - `nft`: skb, socket
 - `setarch`: probe, rcu, signal
 - `taskset`: netfilter, probe, scx, xdp
-- `lunatic`: luac
+- `lunatic`: lockdown, luac
+- `openssl`: lockdown
 
 The scx, tc and xdp suites also need the modules built with the kernel's
 BTF: run `sudo make btf_install` before `make`. The install suite builds a
@@ -1157,6 +1158,29 @@ Tests for Lunatik's installed modules among the host's.
   other `IP_` name: not the `IP_MTU_DISCOVER` values or the multicast
   defaults, nor `IP_ORIGDSTADDR`, the control message `IP_RECVORIGDSTADDR`
   asks for, or `IP_RECVRETOPTS`, BSD's name for `IP_RETOPTS`.
+
+### lockdown
+
+- **run**: what the kernel answers of a script's signature, `<script>.lua.p7s`,
+  and what Lua it did not verify does. The level is read from
+  `/sys/kernel/security/lockdown` and never written, since only a reboot lowers
+  it. On a locked-down kernel a chunk written to `/dev/lunatik`, by `-e` and by
+  the REPL, fails its write
+  with `EPERM`, a script with no signature, with a file that is none, with one
+  by a key the kernel does not hold and with a trusted one of other bytes fails
+  to load with `ENODATA`, `EBADMSG`, `ENOKEY` and `EKEYREJECTED`, so do the
+  `require`, `loadfile` and `dofile` of an unsigned script, an unsigned chunk
+  `lunatic` compiled and a signed copy whose bytes change, and each refusal runs
+  nothing and leaves a line in the log. On another kernel each of them runs, and
+  the answers are read from kprobes on `verify_pkcs7_signature` and
+  `security_locked_down`; those cases skip where tracefs places none. On both,
+  the bytes of the signed `dummy` module beside the signature cut from its end
+  are verified and reach the compiler, which refuses them as no Lua; a script
+  read from a FIFO, which gives its bytes once, runs; and a script and the
+  module it requires run and start a runtime, a thread and a device. On a
+  locked-down kernel the suite skips unless its installed scripts are signed.
+  The case of the unknown key skips without `openssl`, those of the module
+  without a signed `dummy`, and that of the chunk without `lunatic`.
 
 ### lua
 
