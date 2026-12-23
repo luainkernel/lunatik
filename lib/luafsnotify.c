@@ -335,6 +335,14 @@ static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *w
 * those, mark the filesystem, or the directory, with `EVENT_ON_CHILD` for a change
 * to a file in it.
 *
+* A directory's mark never reports the `DELETE_SELF` or `MOVE_SELF` of a file or
+* directory in it, nor the `ATTRIB` of a file's link count changing, on a link or an
+* unlink, even with `EVENT_ON_CHILD`: for those, mark the file itself or the
+* filesystem. The directory's mark can report the names in it instead, with
+* `CREATE`, `DELETE`, `MOVED_FROM` and `MOVED_TO`. A `DELETE` does not mean that the
+* file is gone, as it may have another link or still be open, and a file that a
+* rename replaces gets no `DELETE`.
+*
 * `EVENT_ON_CHILD` reaches a file through its parent in the directory cache. A
 * file reached through a disconnected dentry, opened by handle with
 * `open_by_handle_at` after the cache dropped its entry, has no parent there:
