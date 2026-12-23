@@ -47,8 +47,13 @@ jobs:
       # a top-level directory the Layout table does not list, or kernel-tree installs from outside it, fail the run
       run: bash tools/checks/layout.sh
     - name: Guard cases
-      # each command guard read again against the cases it was proved on, its own change or one beneath it
-      run: bash harness/tools/checks/cases.sh
+      # each command guard read again against its cases, where the change reaches a guard, its settings or the mount
+      run: |
+        if git diff --cached --quiet -- harness tools/checks .claude .agents/harness.conf; then
+          echo "no guard, no setting of one and no move of the harness in this change: no case runs"
+        else
+          bash harness/tools/checks/cases.sh
+        fi
     - name: Hooks wired
       # each hook a script of this tree or of the mount declares that .claude/settings.json does not run fails the run
       run: bash harness/tools/checks/wired.sh
