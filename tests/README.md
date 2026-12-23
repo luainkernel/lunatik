@@ -3107,12 +3107,15 @@ pid, what a valid call does, and where it refuses to run.
   the connection that filled the backlog.
 
 - **stop**: the stop of a spawned thread ends its wait in `receive`, `accept`,
-  `send` and `connect`, which raises `EINTR` under a receive or a send timeout.
-  Each is a spawn of its own over AF_UNIX streams in the abstract namespace: a
-  receive with nothing to read, an accept with no connection pending, a send into a
-  full buffer and a connect to a listener with a full backlog. The send runs once
-  more over TCP, on the loopback, into full send and receive buffers. The timeout is
-  past the stop, so the body ends on its own when no stop comes.
+  `send` and `connect`, which raises `EINTR` under a receive or a send timeout and
+  `ERESTARTSYS` with none. Each is a spawn of its own over AF_UNIX streams in the
+  abstract namespace: a receive with nothing to read, an accept with no connection
+  pending, a send into a full buffer and a connect to a listener with a full
+  backlog. The send runs once more over TCP, on the loopback, into full send and
+  receive buffers. The timeout is past the stop, so the body ends on its own when no
+  stop comes. A stop that did not end a wait with no timeout would hold
+  `/dev/lunatik` until a reboot, so each call waits with none only once its case
+  under a timeout passed, and skips otherwise.
 
 - **inprogress**: what a TCP socket answers when a send timeout ends its wait for
   a handshake that does not complete, over the loopback of a namespace of the

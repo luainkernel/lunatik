@@ -11,6 +11,7 @@ local sk     = require("linux.socket")
 local wait   = require("tests.socket.stop_wait")
 
 local format = string.format
+local gsub   = string.gsub
 
 local NAME     <const> = "\0lunatikstop"
 local ANYPORT  <const> = 0
@@ -28,6 +29,10 @@ local SNDTIMEO <const> = sk.so.SNDTIMEO_NEW
 
 local timeval = struct(sk.layout.timeval)
 
+local call, unbounded = gsub(wait, " with no timeout$", "")
+-- what bounds the call the stop ends: 0 is no timeout
+local bound = timeval:pack(unbounded == 0 and TIMEOUT or 0, 0)
+
 local function setoption(sock, option, value)
 	sock.socket:setsockopt(sk.sol.SOCKET, option, value)
 end
@@ -42,11 +47,13 @@ end
 local waits = {}
 
 function waits.receive(_, client)
+	setoption(client, RCVTIMEO, bound)
 	return client:receive(SIZE)
 end
 
 function waits.accept(listener)
 	listener:accept() -- takes the client's connection, the one pending
+	setoption(listener, RCVTIMEO, bound)
 	return listener:accept()
 end
 
@@ -56,7 +63,7 @@ function waits.send(_, client)
 	local sent = client:send(FLOOD)
 	assert(sent < #FLOOD, "the buffers took the whole message")
 	while client:send(MESSAGE) do end -- an acknowledgement over TCP still frees room for a few
-	setoption(client, SNDTIMEO, timeval:pack(TIMEOUT, 0))
+	setoption(client, SNDTIMEO, bound)
 	return client:send(MESSAGE)
 end
 
@@ -71,7 +78,9 @@ waits["send over TCP"] = function()
 end
 
 function waits.connect()
-	return bounded():connect()
+	local client = bounded()
+	setoption(client, SNDTIMEO, bound)
+	return client:connect()
 end
 
 local function body()
@@ -80,7 +89,7 @@ local function body()
 	listener:listen(FULL)
 	local client = bounded()
 	assert(client:connect(), "a connect with room answered false")
-	local ok, err = pcall(waits[wait], listener, client)
+	local ok, err = pcall(waits[call], listener, client)
 	print(format("socket stop: %s %s", wait, ok and "answered " .. tostring(err) or err))
 	client:close()
 	listener:close()
