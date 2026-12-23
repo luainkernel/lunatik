@@ -6,6 +6,7 @@
 
 local lunatik = require("lunatik")
 local cpu     = require("cpu")
+local data    = require("data")
 local rcu     = require("rcu")
 local test    = require("tests.lib").test
 
@@ -74,6 +75,14 @@ test("resume refuses a value that is not an object", function()
 	local seen = rcu.table()
 	runtimes:resume(seen)
 	assert(seen["0"], "runtime 0 was not resumable after the refusal")
+end)
+
+test("resume numbers a SINGLE object among the values it is given", function()
+	local runtimes <close> = lunatik.percpu(SCRIPT)
+	local ok, err = pcall(runtimes.resume, runtimes, rcu.table(), data.new(1, "single"))
+	assert(not ok, "resume accepted a SINGLE object")
+	assert(err:match("cpu %d+: bad argument #2 to 'resume' %(cannot share SINGLE object%)"),
+		"resume raised something else: " .. tostring(err))
 end)
 
 test("resume refuses a stopped object", function()
