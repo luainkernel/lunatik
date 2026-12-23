@@ -10,7 +10,11 @@
 # a timeout outside 0 to 2^31 - 1 raises "out of bounds". The first one asked
 # is past msecs_to_jiffies's unsigned int, which a build without the bound
 # truncates and waits on, so it fails there before -1 and 2^31, which that
-# build reads as forever and would wait on until a signal.
+# build reads as forever and would wait on until a signal. In a softirq and in a
+# hardirq runtime it raises the runtime context mismatch. The refused call is made
+# from a script body with timeout 0, where a build without the refusal answers false
+# and fails the case, and never from a callback, where it would sleep in atomic
+# context. The same refusal as such a runtime stops is tests/runtime/closing.sh's.
 #
 # mailbox: mailbox:receive answers nil, alone, when its wait elapses, timeout 0
 # included, and the message a send queued before it, and refuses a timeout
