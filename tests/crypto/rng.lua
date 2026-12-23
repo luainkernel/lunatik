@@ -2,6 +2,8 @@
 -- SPDX-FileCopyrightText: (c) 2025-2026 jperon <cataclop@hotmail.com>
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
+-- Kernel-side script for the crypto.rng test (see run.sh).
+
 local rng = require("crypto").rng
 local lib = require("tests.lib")
 local test = lib.test

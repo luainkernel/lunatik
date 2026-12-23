@@ -2,6 +2,7 @@
 -- SPDX-FileCopyrightText: (c) 2025-2026 jperon <cataclop@hotmail.com>
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
+-- Kernel-side script for the crypto.comp test (see run.sh).
 
 local comp = require("crypto").comp
 local data = require("data")

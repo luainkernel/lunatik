@@ -2,6 +2,7 @@
 -- SPDX-FileCopyrightText: (c) 2025-2026 jperon <cataclop@hotmail.com>
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
+-- Kernel-side script for the crypto.skcipher test (see run.sh).
 
 local skcipher = require("crypto").skcipher
 local util = require("util")
