@@ -5,6 +5,7 @@
 -- Kernel-side script for the cpu stats test (see run.sh).
 
 local cpu   = require("cpu")
+local check = require("tests.cpu.check")
 local test  = require("tests.lib").test
 
 local refused <const> = {-1, cpu.maxid() + 1, 1 << 32, math.maxinteger, math.mininteger}
@@ -15,17 +16,7 @@ local function refuses(id)
 	assert(err:match("out of bounds"), "cpu.stats(" .. id .. ") raised something else: " .. err)
 end
 
-local function answers(id)
-	local stats = cpu.stats(id)
-	assert(type(stats.user) == "number", "cpu.stats(" .. id .. ") has no user time")
-	assert(type(stats.idle) == "number", "cpu.stats(" .. id .. ") has no idle time")
-end
-
-test("cpu.stats answers every online CPU", function()
-	for id in cpu.online() do
-		answers(id)
-	end
-end)
+test("cpu.stats answers every online CPU", check.stats)
 
 test("cpu.stats refuses an id outside the possible ones", function()
 	for _, id in ipairs(refused) do

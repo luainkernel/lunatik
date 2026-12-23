@@ -671,6 +671,9 @@ status the CLI exits by.
   online, which hotplug can take away between `cpu.online()` and the call.
   Skips on a host whose possible CPUs are all online.
   `cpu.maxid()` is the last possible CPU.
+- **irq**: the checks of **ids**, and that `cpu.stats()` answers every online
+  CPU, pass in a softirq and in a hardirq runtime resumed past its body, which
+  runs them with bottom halves or IRQs off.
 
 ### examples
 
