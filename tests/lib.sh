@@ -117,6 +117,23 @@ kprobe_remove() {
 	grep -q ":$1 " "$TRACING/kprobe_events" 2>/dev/null && echo "-:$1" >> "$TRACING/kprobe_events"
 }
 
+# counts the skbs the kernel hands to a device's driver: xmit_place <instance> <filter> enables
+# net_dev_start_xmit, for the events <filter> matches, in a tracing instance of that name, and fails
+# where tracing or the event is unavailable; xmit_hits <instance> reads the count; xmit_remove
+# <instance> takes the instance down
+XMIT="events/net/net_dev_start_xmit"
+xmit_place() {
+	local instance="$TRACING/instances/$1"
+	{ mkdir "$instance" && echo "$2" > "$instance/$XMIT/filter" && echo 1 > "$instance/$XMIT/enable"; } 2>/dev/null
+}
+xmit_hits() { grep -c "net_dev_start_xmit:" "$TRACING/instances/$1/trace"; }
+xmit_remove() {
+	local instance="$TRACING/instances/$1"
+	[ -d "$instance" ] || return 0
+	echo 0 > "$instance/$XMIT/enable" 2>/dev/null
+	rmdir "$instance"
+}
+
 # the CLI in a pid namespace of its own, which holds none of the shell's pids: CLI=pidns before
 # run_script or run_test runs the script's body from there
 pidns() { unshare --pid --fork lunatik "$@"; }

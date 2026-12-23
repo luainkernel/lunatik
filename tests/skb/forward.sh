@@ -43,6 +43,7 @@ SCRIPT="tests/skb/forward"
 MODULE="luaskb"
 REFUSAL="MAC header past the data" # REFUSAL in forward.lua
 TUNNEL="lunatikfwd0"
+INSTANCE="lunatik_forward"
 LOCAL="127.0.0.1"
 INNER="10.199.1.1"
 PEER="10.199.1.2"
@@ -61,8 +62,6 @@ PAGED="forward: sends a copy of a segment whose payload is in page frags, and th
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
-INSTANCE="$TRACING/instances/lunatik_forward"
-EVENT="$INSTANCE/events/net/net_dev_start_xmit"
 TMP=$(mktemp -d)
 
 IPIP_LOADED=0
@@ -71,10 +70,7 @@ cleanup() {
 	ip link del "$TUNNEL" 2>/dev/null
 	[ "$IPIP_LOADED" = 1 ] && modprobe -r ipip 2>/dev/null
 	pkill -f "TCP-LISTEN:$PORT," 2>/dev/null
-	if [ -d "$INSTANCE" ]; then
-		echo 0 > "$EVENT/enable" 2>/dev/null
-		rmdir "$INSTANCE"
-	fi
+	xmit_remove "$INSTANCE"
 }
 trap 'cleanup; rm -rf "$TMP"' EXIT
 cleanup
@@ -92,10 +88,7 @@ verdict() {
 }
 
 # counts what lo transmits with the whole payload in page frags
-trace_paged() {
-	mkdir "$INSTANCE" && echo "data_len == $PAYLOAD && name == \"lo\"" > "$EVENT/filter" &&
-		echo 1 > "$EVENT/enable"
-}
+trace_paged() { xmit_place "$INSTANCE" "data_len == $PAYLOAD && name == \"lo\""; }
 
 # one payload drawn per run to a peer that keeps what it reads; each side is bounded, since a build
 # that loses the payload never ends the connection
@@ -110,7 +103,7 @@ send_paged() {
 
 verdict_paged() {
 	local forwarded=$(echo "$out" | grep -c "skb forward: paged sent")
-	local transmitted=$(grep -c "net_dev_start_xmit:" "$INSTANCE/trace")
+	local transmitted=$(xmit_hits "$INSTANCE")
 	if [ "$forwarded" -eq 0 ]; then
 		ktap_fail "$PAGED: the hook never forwarded it"
 	elif ! cmp -s "$TMP/sent" "$TMP/received"; then
@@ -152,7 +145,7 @@ fi
 unpaged=""
 if ! command -v socat > /dev/null 2>&1; then
 	unpaged="socat unavailable"
-elif ! trace_paged 2>/dev/null; then
+elif ! trace_paged; then
 	unpaged="couldn't trace net:net_dev_start_xmit in an instance of its own"
 fi
 
