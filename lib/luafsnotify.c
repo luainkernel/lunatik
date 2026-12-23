@@ -478,9 +478,19 @@ static int luafsnotify_mask(lua_State *L)
 
 /***
 * Reads the mark's ignore mask, or sets it.
-* An event in the ignore mask is not reported through this mark, whatever its
-* event mask carries, and the ignore mask a script sets holds until it sets
-* another: a write to the object does not clear it.
+* An event that reaches this mark and is in its ignore mask is not reported,
+* whatever the event masks of this mark and of the watch's other marks carry: a
+* mark on a file that ignores `OPEN` exempts that file from the watch's mark on
+* its directory, its mount or its filesystem. An event that does not reach this
+* mark is not ignored: no `CREATE` reaches a mount's mark, so the watch's mark on
+* a directory still reports it. The marks of another watch are not affected. The
+* ignore mask a script sets holds until it sets another: a write to the object
+* does not clear it.
+*
+* An event on a file directly inside a directory reaches the directory's mark
+* only when that mark's event mask carries `linux.fsnotify.EVENT_ON_CHILD`. Of
+* those events the mark is certain to ignore only the ones its event mask carries
+* as well: any other may still be reported through the watch's other marks.
 * @function ignore
 * @tparam[opt] integer mask the events to ignore, a combination of `linux.fsnotify` bits
 * @treturn integer the mark's ignore mask

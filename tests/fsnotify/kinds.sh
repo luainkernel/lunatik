@@ -14,7 +14,10 @@
 # there. The same tmpfs is bind
 # mounted a second time, which is what separates the two kinds: a mount mark
 # sees only the mount it was placed on, while a superblock mark sees the same
-# inode opened through either.
+# inode opened through either. Both watches also mark $MOUNT/exempt for
+# FS_MODIFY ignoring FS_OPEN, which exempts that file from the wider mark: its
+# open must not arrive, while a second watch of mount.lua, which marks it for
+# FS_OPEN, must get it.
 #
 # wide.lua then asks the watch for each of its three marks back, by path and
 # kind, and leaves them installed when it returns; the shell unmounts under
@@ -49,7 +52,7 @@ trap cleanup EXIT
 cleanup
 
 ktap_header
-ktap_plan 9
+ktap_plan 12
 
 mkdir -p -m 0700 "$MOUNT" "$BIND"
 : > "$SCRATCH/outside"
@@ -78,6 +81,7 @@ ktap_skip "mark and find refuse the mount kind before 6.10: this kernel has it"
 
 mkdir -p "$MOUNT/sub"
 : > "$MOUNT/sub/inside"
+: > "$MOUNT/exempt"
 
 bound=yes
 mount --bind "$MOUNT" "$BIND" 2>/dev/null || bound=no
@@ -86,6 +90,7 @@ mark_dmesg
 run_script "$SCRIPT"
 cat "$MOUNT/sub/inside" > /dev/null
 cat "$SCRATCH/outside" > /dev/null
+cat "$MOUNT/exempt" > /dev/null
 [ "$bound" = yes ] && cat "$BIND/sub/inside" > /dev/null
 mounted=$(dmesg_since)
 lunatik stop "$SCRIPT" 2>/dev/null
@@ -94,6 +99,7 @@ mark_dmesg
 run_script "$SB"
 [ "$bound" = yes ] && cat "$BIND/sub/inside" > /dev/null
 cat "$SCRATCH/outside" > /dev/null
+cat "$MOUNT/exempt" > /dev/null
 super=$(dmesg_since)
 lunatik stop "$SB" 2>/dev/null
 
@@ -128,6 +134,18 @@ fi
 echo "$super" | grep -qF "sb open $SCRATCH/outside" && \
 	fail "a superblock mark reported a file on another filesystem"
 ktap_pass "a superblock mark reports nothing on another filesystem"
+
+echo "$mounted" | grep -qF "mount open $MOUNT/exempt" && \
+	fail "a mount mark reported an open the file's own mark ignores"
+ktap_pass "a mount mark reports nothing a file's mark of its watch ignores"
+
+echo "$mounted" | grep -qF "other open $MOUNT/exempt" || \
+	fail "no event through another watch for the exempt file: $(echo "$mounted" | grep -F 'fsnotify kinds test')"
+ktap_pass "another watch reports what a file's mark ignores"
+
+echo "$super" | grep -qF "sb open $MOUNT/exempt" && \
+	fail "a superblock mark reported an open the file's own mark ignores"
+ktap_pass "a superblock mark reports nothing a file's mark of its watch ignores"
 
 found=$(echo "$unmounted" | grep -cF "fsnotify kinds test pass: find")
 [ "$found" -eq 4 ] || \

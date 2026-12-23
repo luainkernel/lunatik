@@ -7,12 +7,18 @@
 local fsnotify = require("fsnotify")
 local fs       = require("linux.fsnotify")
 
-local MOUNT <const> = "/tmp/lunatik-fsnotify/mnt"
+local MOUNT  <const> = "/tmp/lunatik-fsnotify/mnt"
+local EXEMPT <const> = MOUNT .. "/exempt"
 
-local function report(_, event)
-	print(string.format("fsnotify kinds test: mount open %s", event:path() or "?"))
+local function reporter(name)
+	return function (_, event)
+		print(string.format("fsnotify kinds test: %s open %s", name, event:path() or "?"))
+	end
 end
 
-local watch = fsnotify.watch(report)
+fsnotify.watch(reporter("other")):mark(EXEMPT, fs.OPEN)
+
+local watch = fsnotify.watch(reporter("mount"))
 watch:mark(MOUNT, fs.OPEN, "mount")
+watch:mark(EXEMPT, fs.MODIFY):ignore(fs.OPEN)
 

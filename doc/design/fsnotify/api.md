@@ -84,7 +84,7 @@ convention, negative errno raised through `lunatik_throw`/`pusherrname`.
 | Method | Returns | Notes |
 |--------|---------|-------|
 | `mark:mask([mask])` | integer | reads, or removes the mark and adds it again, the only thing that recalculates the object's mask |
-| `mark:ignore([mask])` | integer | the ignore mask, for events this mark should not report |
+| `mark:ignore([mask])` | integer | the ignore mask, for events that reach this mark and the watch should not report |
 | `mark:remove()` | | `fsnotify_destroy_mark` |
 
 Marks are separate objects rather than a table keyed by path inside the watch, because the kernel

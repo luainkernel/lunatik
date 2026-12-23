@@ -242,7 +242,17 @@ unless the group carries `FSNOTIFY_GROUP_DUPS`.
 until the file changes", which an ignore mask a script asked for is not, so set the flag on the mark
 before adding it. Leaving `FSNOTIFY_MARK_FLAG_HAS_IGNORE_FLAGS` clear keeps the legacy reading, where
 the ignore mask names event types and the flags in it are the mark's own — which is what
-`mark:ignore(mask)` means. No recalculation is needed for it: an ignore mask only ever suppresses.
+`mark:ignore(mask)` means.
+
+`send_to_group` sums the ignore masks of every mark the group has on the event's object, its parent, its
+mount and its superblock, and drops the event for the group when that sum carries it, whichever mark
+asked for it (`fs/notify/fsnotify.c`, 6.6 to 7.0). The mark of a mount is among them only when the event
+carries a `struct path`, which a create, an attribute change and a truncate do not. The mark of a parent
+is among them only when `__fsnotify_parent` finds the event in the directory's aggregate mask, which
+counts a mark's ignore mask (`fsnotify_calc_mask`) but only once it is recalculated. Writing
+`mark->ignore_mask` recalculates nothing, so an event a directory's mark ignores and no mark of that
+directory asks for still arrives through a child's own mark until any group adds or removes a mark on the
+directory.
 
 ### What umount does to a mark
 
