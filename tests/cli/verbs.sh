@@ -20,9 +20,9 @@
 # - a word after the script of run, a context and percpu among them, exits 2
 #   with the reason and the usage on stderr, and the script does not run;
 # - list prints one script a line, in order of name;
-# - a stop of two running scripts exits 0 and removes both; a stop of a script
-#   nothing runs exits 1, not running, and of two scripts one of which runs,
-#   stops that one and exits 1;
+# - a stop of two running scripts exits 0 and removes both, and list then exits
+#   0 and prints no empty line; a stop of a script nothing runs exits 1, not
+#   running, and of two scripts one of which runs, stops that one and exits 1;
 # - a spawn exits 0 with nothing printed, list exits 0 and names it, and its
 #   stop exits 0 and removes it.
 #
@@ -113,6 +113,8 @@ cli stop "$SCRIPT" "$OTHER"
 listed=$(lunatik list)
 [ "$status" -eq 0 ] && [ -z "$err" ] && [[ "$listed" != *"$SCRIPT"* ]] && [[ "$listed" != *"$OTHER"* ]] ||
 	fail "a stop of two running scripts exited $status with '$err' and left '$listed'"
+lunatik list | grep -qx '' # a pipe, since $(...) strips the empty line
+[ "${PIPESTATUS[*]}" = "0 1" ] || fail "list with both scripts stopped failed or printed an empty line"
 refused "$SCRIPT is not running" stop "$SCRIPT"
 lunatik run "$OTHER" || fail "$OTHER did not run again"
 refused "$SCRIPT is not running" stop "$SCRIPT" "$OTHER"
