@@ -3,9 +3,13 @@
 **spyglass**
 is a kernel script that implements a _keylogger_ inspired by the
 [spy](https://github.com/jarun/spy) kernel module.
-This kernel script logs the _keysym_ of the pressed keys in a device (`/dev/spyglass`).
-If the _keysym_ is a printable character, `spyglass` logs the _keysym_ itself;
-otherwise, it logs a mnemonic of the ASCII code, (e.g., `<del>` stands for `127`).
+This kernel script logs the ASCII character of the pressed keys in a device (`/dev/spyglass`).
+If the character is printable, `spyglass` logs the character itself;
+otherwise, it logs a mnemonic of the ASCII code, (e.g., `<del>` stands for `127`, Backspace, and
+`<cr>` for `13`, Enter).
+A key with no ASCII character, such as an arrow, a function key, Shift or an accented letter, logs nothing.
+Of the keypad, Enter, `+`, `-`, `*` and `/` are logged, but not the digits or the decimal point: Num Lock,
+which the notifier does not report, decides whether these type themselves or act as cursor and editing keys.
 
 The keyboard notifier fires in hardirq context, whereas the device requires
 process context; spyglass splits across two runtimes
