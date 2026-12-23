@@ -5,11 +5,12 @@
 #
 # Covers which handler a hit runs, over the four handlers tables probe.new takes:
 # only pre, only post, both, and neither. Each script probes the personality
-# syscall, which nothing else on an idle host calls, and one setarch calls it
-# exactly once, so the count is exact: the handler the table defines runs once, and
-# the one it does not never runs. The empty table has nothing to print, so what it
-# asserts is that probe.new still succeeds and arms one kprobe; each of those rows
-# checks that kprobe, armed on load and gone on stop.
+# syscall, and common.sh's own_call calls it once, between two calls of another
+# task, on which a handler prints nothing, as on any other process's. So the count
+# is exact: the handler the table defines runs once, and the one it does not never
+# runs. The empty table has nothing to print, so what it asserts is that probe.new
+# still succeeds and arms one kprobe; each of those rows checks that kprobe, armed
+# on load and gone on stop.
 #
 # probe.new reads the table once, when it registers, to decide whether the kernel
 # installs a post handler, and reads it again on every hit to find the handler. So a
@@ -46,6 +47,7 @@ REFUSED="tests/probe/handlers_refused"
 KPROBES="/sys/kernel/debug/kprobes/list"
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
+source "$(dirname "$(readlink -f "$0")")/common.sh"
 
 cleanup()
 {
@@ -74,7 +76,7 @@ row()
 	idle=$(kprobes)
 	run_script --context=hardirq "$1"
 	armed=$(kprobes)
-	setarch "$(uname -m)" -R true > /dev/null 2>&1
+	own_call
 	sleep 1
 	lunatik stop "$1" > /dev/null 2>&1
 	stopped=$(kprobes)

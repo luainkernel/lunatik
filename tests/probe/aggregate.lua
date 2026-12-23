@@ -6,15 +6,16 @@
 
 local probe  = require("probe")
 local systab = require("syscall.table")
+local own    = require("tests.probe.own")
 
 local target = systab["personality"]
 
 local function first()
-	print("probe aggregate: first")
+	own.print("probe aggregate: first")
 end
 
 local function second()
-	print("probe aggregate: second")
+	own.print("probe aggregate: second")
 end
 
 probe.new(target, {pre = first})

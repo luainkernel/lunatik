@@ -2118,9 +2118,10 @@ from a pid namespace other than the initial one, whose pids are not the ones
 
 - **aggregate**: a target another kprobe already holds is aggregated by the
   kernel, and every handler attached to that address runs on a hit. One plain
-  hardirq runtime registers two probes on the `personality` syscall and one
-  `setarch` calls it once: the second `probe.new` succeeds, both handlers print
-  once, the kprobe list grows by two lines over one more address, since an
+  hardirq runtime registers two probes on the `personality` syscall and the test
+  calls it once, between two calls of another task that the handlers, reading the
+  task's `comm`, do not count: the second `probe.new` succeeds, both handlers
+  print once, the kprobe list grows by two lines over one more address, since an
   aggregate lists each member separately, and the stop gives all of it back. The
   target is the same address twice, not two names the kernel resolves to one,
   which is arm64-specific and needs an unimplemented syscall.
@@ -2156,7 +2157,8 @@ from a pid namespace other than the initial one, whose pids are not the ones
 
 - **handlers**: which handler a hit runs, over the four handlers tables
   `probe.new` takes: only `pre`, only `post`, both, and neither. Each script
-  probes the `personality` syscall, which one `setarch` calls exactly once, so
+  probes the `personality` syscall, which the test calls once, between two calls
+  of another task that the handlers, reading the task's `comm`, do not count, so
   the handler the table defines runs once and the one it does not never runs;
   the empty table has nothing to print, so what it asserts is that `probe.new`
   still succeeds, and each of those rows checks the kprobe it armed on load and
@@ -2200,7 +2202,8 @@ from a pid namespace other than the initial one, whose pids are not the ones
 
 - **raise**: a hit looks its handler up, pushes the handler's arguments and
   runs it in one protected call. Two probes on the `personality` syscall, which
-  two `setarch` call once each: a `pre` handler that raises on the first hit and
+  the test calls twice, each between two calls of another task, whose hits find no
+  handler by the task's `comm`: a `pre` handler that raises on the first hit and
   a `post` handler that raises on the second have each error logged once with
   the handler's name, and the regs the `post` kept on the raising hit, the last
   handler the runtime runs, raise `closed object` in a finalizer at the stop; a

@@ -5,11 +5,12 @@
 #
 # A target another kprobe already holds is aggregated by the kernel, and every
 # handler attached to that address runs on a hit. One plain hardirq runtime
-# registers two probes on the personality syscall, which nothing else on an idle
-# host calls, and one setarch calls it exactly once: the second probe.new
-# succeeds, both handlers print once, the kprobe list grows by two lines over one
-# more address, since an aggregate lists each member separately with the same
-# address, and the stop gives all of it back.
+# registers two probes on the personality syscall, and common.sh's own_call calls
+# it once, between two calls of another task, on which the handlers print nothing,
+# as on any other process's: the second probe.new succeeds, both handlers print
+# once, the kprobe list grows by two lines over one more address, since an
+# aggregate lists each member separately with the same address, and the stop gives
+# all of it back.
 #
 # The target is the same address twice, not two names the kernel resolves to one:
 # that collision is arm64-specific and needs a call to a syscall the kernel does
@@ -24,6 +25,7 @@ SCRIPT="tests/probe/aggregate"
 KPROBES="/sys/kernel/debug/kprobes/list"
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
+source "$(dirname "$(readlink -f "$0")")/common.sh"
 
 cleanup()
 {
@@ -61,7 +63,7 @@ idle_addresses=$(addresses)
 run_script --context=hardirq "$SCRIPT"
 armed=$(kprobes)
 armed_addresses=$(addresses)
-setarch "$(uname -m)" -R true > /dev/null 2>&1
+own_call
 sleep 1
 lunatik stop "$SCRIPT" > /dev/null 2>&1
 stopped=$(kprobes)
