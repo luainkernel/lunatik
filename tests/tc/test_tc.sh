@@ -107,6 +107,11 @@
 # through reaches the kernel; the five that are not an action log "invalid action",
 # which no other case logs, and each case reads back the line its callback printed.
 #
+# The null case's program looks up a map that holds nothing and passes on the NULL it got, untested,
+# with the size of the map's value: the program loads, and the callback finds an empty argument. A
+# build whose kfunc keeps the size hands Lua eight bytes at address 0, so the callback reads the
+# argument's length and none of its bytes.
+#
 # The compiled cases attach no C program: `lunatik run --dev=` loads the object `make install`
 # compiled from compiled_pass.bpf.lua or compiled_drop.bpf.lua on tcx egress, with no kernel
 # script and no callback, so the verdict is read off the ping and the program off the device.
@@ -152,6 +157,7 @@ REPLACED_OBJECTS=4 # the replaced context's three views and its argument
 PREFIX="tc verdict: "
 INVALID="$MODULE: invalid action"
 RAISED="${PREFIX}raised"
+NULLED="tc null: a NULL argument reaches the callback empty, whatever its size"
 RELOADED="tc reload: the callback runs after lunatik_run reloads under an attached program"
 NOTCX="tcx needs libbpf 1.3.0"
 IFNAME="tc ifname: the callback reads the name and the index of a device of another namespace"
@@ -246,7 +252,7 @@ echoes() {
 }
 
 ktap_header
-ktap_plan 30
+ktap_plan 31
 
 skip_all()
 {
@@ -270,6 +276,7 @@ skip_all()
 	ktap_skip "$MACSEC"
 	ktap_skip "$TEARDOWN"
 	ktap_skip "$ROUTED"
+	ktap_skip "$NULLED"
 	ktap_skip "tc compiled pass: a compiled program lets the ping through"
 	ktap_skip "tc compiled drop: a compiled program blocks the ping"
 	for title in "${VERDICT_TITLES[@]}"; do
@@ -305,6 +312,7 @@ cleanup()
 	lunatik stop tests/tc/shared > /dev/null 2>&1
 	lunatik stop tests/tc/shared_tap > /dev/null 2>&1
 	lunatik stop tests/tc/verdict > /dev/null 2>&1
+	lunatik stop tests/tc/null > /dev/null 2>&1
 	lunatik stop tests/tc/compiled_pass > /dev/null 2>&1
 	lunatik stop tests/tc/compiled_drop > /dev/null 2>&1
 	pkill -f "TCP-LISTEN:$PORT," 2>/dev/null
@@ -796,6 +804,7 @@ shared_case
 macsec_case
 teardown_case
 route_case
+run_case tc_null.bpf.o null.lua yes "tc null" "$NULLED" --context=softirq
 verdict_case
 compiled_case compiled_pass yes "tc compiled pass: a compiled program lets the ping through"
 compiled_case compiled_drop no "tc compiled drop: a compiled program blocks the ping"

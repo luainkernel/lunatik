@@ -2688,8 +2688,10 @@ or when `bpftool`, `clang` or `taskset` is unavailable.
   string or a slice that is not a number is refused the same way,
   `linux.scx.dsq` `LOCAL`, `GLOBAL` and `LOCAL_ON` ORed with the task's CPU
   reach `cls` with `slice.INF` or a slice of the callback's own, a callback
-  that detaches still decides for its task, and the next task finds -1. One
-  callback keeps its ctx and task object: once the scheduler is unregistered,
+  that detaches still decides for its task, and the next task finds -1. For one
+  task `enqueue` passes a `NULL` `cls` and finds -1, where the callback would
+  decide.
+  One callback keeps its ctx and task object: once the scheduler is unregistered,
   the runtime is resumed outside its callbacks, where the kept ctx must raise
   `ctx is not set` and the kept task object `closed object`. The
   records are compared with the values `linux/sched/ext.h` gives once the
@@ -3319,6 +3321,12 @@ was bound before, and a first attach, which finds nothing, logs nothing.
   drops as it is made: one release. A build whose copy keeps the route releases
   none there. Skips where the probes cannot be placed.
 
+- **tc null**: a program that looks up a map holding nothing passes on the
+  `NULL` it got, untested, with the size of the map's value. It loads, and the
+  callback finds an empty `ctx:argument()`. A build whose kfunc keeps the size
+  hands Lua eight bytes at address 0, so the callback reads the argument's
+  length and none of its bytes.
+
 - **tc verdict**: one ping per case, whose payload size picks what the callback
   returns for its echo reply: nothing, a value that is not a number, an action
   as a string, a number past `TRAP` or below `UNSPEC`, one whose low 32 bits
@@ -3522,6 +3530,12 @@ bound before, and a first attach, which finds nothing, logs nothing.
 - **xdp percpu**: with the ping pinned to the last online CPU, which is where
   the veth runs the receive softirq, the callback of a percpu script reports
   that CPU as its own id, and no other; skipped on a single CPU.
+
+- **xdp null**: a program that looks up a map holding nothing passes on the
+  `NULL` it got, untested, with the size of the map's value. It loads, and the
+  callback finds an empty `ctx:argument()`. A build whose kfunc keeps the size
+  hands Lua eight bytes at address 0, so the callback reads the argument's
+  length and none of its bytes.
 
 - **xdp verdict**: one ping per case, whose payload size picks what the callback
   returns: nothing, a value that is not a number, an action as a string, a

@@ -23,7 +23,8 @@
 # callback of pass.lua reads that name through ctx:task() and answers with the
 # cell's decision: nothing, a raise, a nil dispatch queue or slice, a dispatch queue
 # as a string, a slice that is not a number, linux.scx's LOCAL, GLOBAL and LOCAL_ON
-# with slice INF or a slice of its own, nothing from a callback that keeps its ctx and
+# with slice INF or a slice of its own, a decision for the one task whose enqueue passes
+# a NULL cls, where the kfunc must return -1, nothing from a callback that keeps its ctx and
 # task object, and a detach from the callback; the last task runs after it. The task
 # of the LOCAL_ON cell is pinned to the last online CPU and answered with that CPU, so
 # a decision that lost the CPU shows on a host of two CPUs or more. Every other task
@@ -141,7 +142,7 @@ NAP=0.05
 
 # the cells: the comm each task takes, which pass.lua answers and record.lua reads, and its title
 CELLS=(scx_none scx_raise scx_nil_dsq scx_nil_slice scx_str_dsq scx_bool_slice scx_local scx_global scx_local_on
-	scx_keep scx_detach scx_after)
+	scx_null scx_keep scx_detach scx_after)
 TITLES=(
 	"scx pass: a callback that returns nothing leaves cls as it was"
 	"scx pass: a callback that raises leaves cls as it was"
@@ -152,6 +153,7 @@ TITLES=(
 	"scx pass: linux.scx.dsq.LOCAL and slice.INF reach cls"
 	"scx pass: linux.scx.dsq.GLOBAL and a slice of the callback's reach cls"
 	"scx pass: linux.scx.dsq.LOCAL_ON ORed with the task's CPU reaches cls"
+	"scx pass: a NULL cls returns -1, where the callback would decide"
 	"scx pass: a ctx and its task object kept past the callback raise once it returned"
 	"scx pass: a callback that detaches still decides for its task"
 	"scx pass: once detached, the kfunc returns -1 and leaves cls as it was"
