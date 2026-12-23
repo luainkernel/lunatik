@@ -16,18 +16,36 @@ local control = {
 	[30] = "rs",  [31] = "us", [127] = "del"
 }
 
+-- the types whose low byte is the character the key sends
+local characters = {[kbd.type.LATIN] = true, [kbd.type.LETTER] = true, [kbd.type.META] = true}
+
+-- under types whose low byte is an index, the keys that send a character whatever Num Lock is
+local keys = {
+	[kbd.key.ENTER]  = "<cr>",
+	[kbd.key.PENTER] = "<cr>",
+	[kbd.key.PPLUS]  = "+",
+	[kbd.key.PMINUS] = "-",
+	[kbd.key.PSTAR]  = "*",
+	[kbd.key.PSLASH] = "/",
+}
+
 local log
 
-local function printable(keysym)
-	return keysym >= 32 and keysym <= 126
+local function printable(code)
+	return code >= 32 and code <= 126
+end
+
+local function ascii(code)
+	return printable(code) and string.char(code) or control[code] and string.format("<%s>", control[code])
 end
 
 local function callback(event, down, _, key)
 	if not down and event == kbd.KEYSYM then
-		local keysym = key & 0xFF
-		local char = printable(keysym) and string.char(keysym) or
-			string.format("<%s>", control[keysym])
-		log:push(char) -- drop silently if full
+		local keysym = key & 0xFFF -- a linux.kbd.key has no bit past these 12
+		local char = keys[keysym] or characters[keysym >> 8] and ascii(keysym & 0xFF)
+		if char then
+			log:push(char) -- drop silently if full
+		end
 	end
 	return notify.OK
 end
