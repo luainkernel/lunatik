@@ -54,6 +54,7 @@ typedef struct {
 lunatik_file_t *lunatik_fopen(const char *path, const char *mode, int *err);
 int lunatik_fclose(lunatik_file_t *f, int *err);
 size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, lunatik_file_t *f, int *err);
+loff_t lunatik_ftell(lunatik_file_t *f);
 int lunatik_fseek(lunatik_file_t *f, loff_t off, int whence, int *err);
 
 #endif
