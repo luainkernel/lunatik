@@ -290,7 +290,7 @@ static inline __u32 luafsnotify_checkmask(lua_State *L, int ix)
 }
 
 static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *watch, const char *pathname,
-	__u32 mask, unsigned int type)
+	__u32 mask, __u32 ignore, unsigned int type)
 {
 	size_t len = strlen(pathname);
 	luafsnotify_mark_t *mark = (luafsnotify_mark_t *)lunatik_checkzalloc(L, sizeof(luafsnotify_mark_t) + len + 1);
@@ -306,6 +306,7 @@ static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *w
 	mark->type = type;
 	fsnotify_init_mark(&mark->mark, watch->group);
 	mark->mark.mask = mask;
+	mark->mark.ignore_mask = ignore;
 	/* the ignore mask is the script's: the next write to the object must not clear it */
 	mark->mark.flags |= FSNOTIFY_MARK_FLAG_IGNORED_SURV_MODIFY;
 
@@ -361,7 +362,7 @@ static int luafsnotify_mark(lua_State *L)
 	unsigned int type = luafsnotify_checkkind(L, 4);
 
 	lunatik_object_t *object = lunatik_newobject(L, &luafsnotify_mark_class, 0, LUNATIK_OPT_NONE);
-	luafsnotify_mark_t *mark = luafsnotify_attachmark(L, watch, pathname, mask, type);
+	luafsnotify_mark_t *mark = luafsnotify_attachmark(L, watch, pathname, mask, 0, type);
 
 	luafsnotify_bind(L, -1, object, mark);
 	return 1; /* object */
@@ -453,12 +454,13 @@ static int luafsnotify_mask(lua_State *L)
 		__u32 mask = luafsnotify_checkmask(L, 2);
 		luafsnotify_t *watch = (luafsnotify_t *)mark->mark.group->private; /* the mark holds the group */
 		lunatik_object_t *object = mark->object;
+		__u32 ignore = mark->mark.ignore_mask;
 		unsigned int type = mark->type;
 
 		const char *pathname = lua_pushstring(L, mark->pathname); /* the record goes with the mark */
 
 		luafsnotify_removemark(L, mark);
-		mark = luafsnotify_attachmark(L, watch, pathname, mask, type);
+		mark = luafsnotify_attachmark(L, watch, pathname, mask, ignore, type);
 		luafsnotify_bind(L, 1, object, mark); /* index 1 is the handle this method was called on */
 	}
 

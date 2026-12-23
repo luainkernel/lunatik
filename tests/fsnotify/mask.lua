@@ -10,6 +10,7 @@ local fs       = require("linux.fsnotify")
 local SCRATCH <const> = "/tmp/lunatik-fsnotify"
 local WIDENED <const> = SCRATCH .. "/widened"
 local IGNORED <const> = SCRATCH .. "/ignored"
+local KEPT    <const> = SCRATCH .. "/kept"
 local U32_MAX <const> = 0xffffffff
 local PAST32  <const> = 1 << 32
 
@@ -56,4 +57,9 @@ check("a mark reads back the ignore mask it was set to", ignored:ignore(fs.OPEN)
 refuses("a mark's ignore mask refuses one past 32 bits", ignored.ignore, ignored, PAST32 | fs.MODIFY)
 refuses("a mark's ignore mask refuses a negative one", ignored.ignore, ignored, -1)
 check("a refused ignore mask leaves the mark's", ignored:ignore(), fs.OPEN)
+
+local kept = watch:mark(KEPT, fs.OPEN)
+kept:ignore(fs.OPEN)
+kept:mask(fs.OPEN | fs.MODIFY)
+check("a mark whose mask was set reads back its ignore mask", kept:ignore(), fs.OPEN)
 
