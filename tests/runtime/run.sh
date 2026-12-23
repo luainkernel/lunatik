@@ -44,6 +44,7 @@ TESTS=(
 	close.sh
 	close_irqs.sh
 	cstack.sh
+	registerobject.sh
 )
 
 SEP=""

@@ -1023,8 +1023,11 @@ void lunatik_registerobject(lua_State *L, int ix, lunatik_object_t *object);
 Stores the value at `ix`, typically the options table holding the callback, under the key
 `object->private`, where a handler reads it with `lunatik_getregistry(L, private)`, and the
 userdata on top of the stack, which must be `object`'s, under the key `object`, keeping it from
-collection until `lunatik_unregisterobject`. Call it with the object's userdata on top, as right
-after `lunatik_newobject`.
+collection until `lunatik_unregisterobject`. When it raises, for lack of memory, it keeps neither
+value, and the key `object` may hold `false` until the runtime closes. The kernel may hand that
+address out again, so a reader that asks whether a key is taken compares the type
+`lunatik_getregistry` returns with the one it stores there, not with `LUA_TNIL`. Call it with the
+object's userdata on top, as right after `lunatik_newobject`.
 
 ### lunatik\_unregisterobject
 ```C

@@ -445,7 +445,7 @@ static luaprobe_t *luaprobe_share(lua_State *L, lunatik_object_t *percpu, const 
 		probe = luaprobe_register(L, percpu, spec);
 		hlist_add_head(&probe->node, kprobes);
 	}
-	else if (lunatik_getregistry(L, probe) != LUA_TNIL)
+	else if (lunatik_getregistry(L, probe) == LUA_TTABLE)
 		luaL_error(L, "probe already registered");
 	else if (spec->kp.post_handler != probe->kp.post_handler)
 		luaL_error(L, "probe registered with a different post handler");
