@@ -78,9 +78,7 @@ rm -f "$PIDMOD"
 check_dmesg || { ktap_totals; exit 1; }
 
 if dmesg | grep -q "socket orphan: a task's namespace is refused: EOPNOTSUPP"; then
-	for _ in 1 2 3; do ktap_skip "a task's namespace: this kernel refuses it"; done
-	ktap_totals
-	exit 0
+	skip_script "a task's namespace: this kernel refuses it"
 fi
 
 dmesg | grep -q "socket orphan: connected and accepted in the namespace" || fail "the script did not connect in the namespace"
