@@ -347,6 +347,7 @@
      Error if the device cannot be allocated or registered in the kernel,
    if the <code>name</code> field is missing or not a string, or if called from a percpu runtime;
    <code>bad field &apos;name&apos; (empty)</code> if <code>name</code> is the empty string or starts with a NUL byte;
+   <code>bad field &apos;name&apos; (contains zeros)</code> if <code>name</code> holds a NUL byte anywhere else;
    <code>bad field &apos;mode&apos; (number expected, got &lt;type&gt;)</code> if <code>mode</code> is present and not a number;
    <code>bad field &apos;&lt;field&gt;&apos; (function expected, got &lt;type&gt;)</code> if <code>open</code>, <code>read</code>, <code>write</code> or
    <code>release</code> is present and not a function;
@@ -393,7 +394,7 @@
 <a href="../../5.1/modules/device.html">5.1 docs</a> ·
 <a href="../../5.0/modules/device.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 15:48:23</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-23 15:57:47</span>
 </div>
 </footer>
 </body>
