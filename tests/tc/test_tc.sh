@@ -37,6 +37,13 @@
 # callback reports a failure when the weak table lost it. Its verdict drops the
 # first ping, and the second passes with the kfunc logging no callback attached.
 #
+# The kept case puts its program on the ingress of the host's veth end, where the callback keeps
+# its context when it sees the echo request of the ping and lets the frame through, which then
+# reaches the netfilter hook the script registers on LOCAL_IN, outside the callback: there ctx:skb()
+# and ctx:argument() must each raise "ctx is not set". The hook alone reports the pass, so the case
+# fails when the echo request never reaches it. On egress no hook would follow the callback: the
+# echo reply is past the last one it meets.
+#
 # The reattach script also runs without a program, with a kprobe on luadata_release
 # counting the data objects freed: its body attaches twice and collects twice, and
 # the context the second attach replaces frees its skb's three views and its argument,
@@ -246,7 +253,7 @@ echoes() {
 }
 
 ktap_header
-ktap_plan 30
+ktap_plan 31
 
 skip_all()
 {
@@ -256,6 +263,7 @@ skip_all()
 	ktap_skip "$REPLACED"
 	ktap_skip "tc reattach: re-attach installs the last callback"
 	ktap_skip "tc detach: callback stops firing and traffic resumes"
+	ktap_skip "tc kept: a ctx kept past its callback raises from both methods"
 	ktap_skip "tc attach: refuses a sleepable runtime"
 	ktap_skip "tc zero-key: a zero-sized key is rejected without a crash"
 	ktap_skip "tc data: \"net\" starts at the IP header, and the views end at the frame's tail"
@@ -295,6 +303,7 @@ cleanup()
 	lunatik stop tests/tc/drop > /dev/null 2>&1
 	lunatik stop tests/tc/reattach > /dev/null 2>&1
 	lunatik stop tests/tc/detach > /dev/null 2>&1
+	lunatik stop tests/tc/kept > /dev/null 2>&1
 	lunatik stop tests/tc/attach_sleepable > /dev/null 2>&1
 	lunatik stop tests/tc/data > /dev/null 2>&1
 	lunatik stop tests/tc/nonlinear > /dev/null 2>&1
@@ -353,17 +362,17 @@ run_case()
 	local obj="$1" script="$2" expect_reachable="$3" label="$4" title="$5"
 	shift 5
 
-	tc_load "$obj" ||
+	tc_load "$obj" "$IFACE" tc "$DIRECTION" ||
 		{ ktap_fail "$label: failed to load/attach TC program"; return 1; }
 
 	mark_dmesg
 	run_script "$@" "tests/tc/$script"
 
-	# egress from the host toward the namespaced peer is what the classifier sees
+	# the classifier sees the host's echo reply on egress, or the echo request with DIRECTION=ingress
 	ip netns exec "$NETNS" ping -c 1 -W 2 "$HOST" > /dev/null 2>&1
 	local reached=$?
 
-	tc_unload
+	tc_unload "$IFACE" tc "$DIRECTION"
 	lunatik stop "tests/tc/${script%.lua}" > /dev/null 2>&1
 
 	check_dmesg || { ktap_fail "$label: script raised an error"; return 1; }
@@ -776,6 +785,8 @@ replaced_case
 run_case tc_reattach.bpf.o reattach.lua yes "tc reattach" \
 	"tc reattach test pass: re-attach installed the last callback" --context=softirq
 detach_case
+DIRECTION=ingress run_case tc_kept.bpf.o kept.lua yes "tc kept" \
+	"tc kept: a ctx kept past its callback raises from both methods" --context=softirq
 
 mark_dmesg
 run_script "tests/tc/attach_sleepable"
