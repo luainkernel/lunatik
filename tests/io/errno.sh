@@ -10,6 +10,12 @@
 # - io.open of a device node, EACCES even for root on a nodev mount;
 # - io.open of a directory to write, EISDIR, and a read of one, which opens, EINVAL in each format,
 #   raised at the first iteration by io.lines and file:lines;
+# - a read, in each format and by file:lines, of a file opened to write or to append, and a write to
+#   one opened to read, EBADF, after which the read goes on from where it was. Left to the kernel, the
+#   read is EINVAL and the write EBADF, both beside a WARNING printed once a boot, so in a boot that
+#   printed it check_dmesg proves nothing of them. The write at the largest position is EINVAL
+#   there, with no WARNING, so in every boot its errno fails the case where that write reaches the
+#   kernel;
 # - file:write past the end of the mount, ENOSPC and the count of the bytes the file then holds, of
 #   a write that stops part way and of one that finds no room for its first byte, after which
 #   file:flush and file:close succeed;
@@ -22,7 +28,7 @@ SCRIPT="tests/io/errno"
 SCRATCH="/tmp/lunatik-io-errno"
 MOUNT="$SCRATCH/mnt"
 CASES=("open missing" "open denied" "open directory" "lines missing" "lines directory" "read directory"
-	"write part way" "write full" "seek negative" "seek fifo" "closed file")
+	"read write-only" "write part way" "write full" "write read-only" "seek negative" "seek fifo" "closed file")
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 

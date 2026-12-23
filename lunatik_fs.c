@@ -64,7 +64,8 @@ size_t lunatik_fwrite(const void *ptr, size_t sz, size_t nmemb, lunatik_file_t *
 
 	size_t done = 0;
 	while (done < total) {
-		ssize_t n = kernel_write(f->filp, (const char *)ptr + done, total - done, &f->pos);
+		ssize_t n = f->filp->f_mode & FMODE_WRITE ?
+			kernel_write(f->filp, (const char *)ptr + done, total - done, &f->pos) : -EBADF;
 		if (unlikely(n <= 0)) {
 			*err = (int)-n;
 			break;
