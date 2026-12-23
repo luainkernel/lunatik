@@ -5,6 +5,7 @@
 -- Kernel-side script for the netlink message test (see message.sh).
 
 local message = require("netlink.message")
+local test    = require("tests.lib").test
 
 -- arbitrary header and attribute-type tokens for the pure round-trip
 local MTYPE, FLAGS, SEQ = 16, 5, 1
@@ -30,4 +31,31 @@ print("netlink message: edge cases ok")
 
 assert(message.parseattrs(payload)[U32ATTR] == attrs[U32ATTR], "an omitted position should parse from the first byte")
 print("netlink message: default position ok")
+
+local PREFIX <const> = "family header..." -- 16 bytes, so an attribute after it is aligned
+local SHORT <const>  = 2 -- below the attribute header, and nonzero so a parse with no guard still advances
+
+local whole = message.attrs{[U32ATTR] = 0x01020304}
+local last  = message.attrs{[STRATTR] = "eth0"} -- its first two bytes are its nla_len, its first four its header
+
+local malformed = {
+	["a body cut inside an attribute's header"]      = last:sub(1, 2),
+	["a body cut inside an attribute's payload"]     = last:sub(1, 6),
+	["an nla_len shorter than the attribute header"] = string.pack("=I2", SHORT) .. last:sub(3),
+	["an nla_len past the end of the body"]          = string.pack("=I2", #last + 1) .. last:sub(3),
+}
+
+local function checkwhole(body, pos)
+	local parsed = message.parseattrs(body, pos)
+	assert(parsed[U32ATTR] == attrs[U32ATTR], "the attribute before the malformed one is missing from position " .. pos)
+	parsed[U32ATTR] = nil
+	assert(next(parsed) == nil, "the malformed attribute was parsed from position " .. pos)
+end
+
+for name, tail in pairs(malformed) do
+	test(name, function()
+		checkwhole(whole .. tail, 1)
+		checkwhole(PREFIX .. whole .. tail, #PREFIX + 1)
+	end)
+end
 
