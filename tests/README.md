@@ -620,7 +620,10 @@ loader loaded.
 
 - **wait**: `completion:wait` answers `true` for a completion signaled before
   it, with a timeout and with timeout 0, and `false`, alone, when the timeout
-  elapses first; a timeout outside 0 to 2^31 - 1 raises `out of bounds`.
+  elapses first; a timeout outside 0 to 2^31 - 1 raises `out of bounds`. It
+  raises `runtime context mismatch: completion needs process` in a softirq and in
+  a hardirq runtime, whose script body makes the call; the same refusal as such a
+  runtime stops is the runtime suite's **closing**.
 - **mailbox**: `mailbox:receive` answers `nil`, alone, when its wait elapses,
   timeout 0 included, and the message a send queued before it, and refuses a
   timeout outside 0 to 2^31 - 1; `mailbox:send`

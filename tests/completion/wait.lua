@@ -4,6 +4,7 @@
 --
 -- Kernel-side script for the completion wait test (see run.sh).
 
+local lunatik    = require("lunatik")
 local completion = require("completion")
 local test       = require("tests.lib").test
 
@@ -11,6 +12,7 @@ local pack   = table.pack
 local format = string.format
 
 local TIMEOUT <const> = 10 -- ms
+local SCRIPT  <const> = "tests/completion/wait_refused"
 
 -- past msecs_to_jiffies's unsigned int, which a build without the bound waits on, before two it reads as forever
 local refused <const> = {(1 << 32) | TIMEOUT, -1, 1 << 31}
@@ -42,4 +44,10 @@ test("completion:wait answers false when the timeout elapses first", function()
 	answers(false, event, TIMEOUT)
 	answers(false, event, 0)
 end)
+
+for _, context in ipairs({"softirq", "hardirq"}) do
+	test("completion:wait is refused in a " .. context .. " runtime", function()
+		lunatik.runtime(SCRIPT, context):stop() -- raises what the script's body does
+	end)
+end
 
