@@ -13,14 +13,22 @@
 # bpf.map layer from kernel Lua scripts: per-type coverage in process context,
 # a softirq-runtime script, and a Lua-to-bpftool interop check.
 #
-# bpf/probe: the body of a hardirq runtime, which runs with IRQs on, closes a
-# hash map and a queue map, and the pre handler of a kprobe on the personality
-# syscall, which setarch makes, sees the close of each raise "not allowed with
-# IRQs disabled" and then reads the map's info, which the refusal left open: a
-# hardirq runtime takes its lock with spin_lock_irqsave for every callback. The
-# maps stay pinned, so the handler's close is never their last reference, and a
-# module without the refusal closes them there and fails the case. Skips without
-# CONFIG_KPROBES or setarch.
+# bpf/probe/<type>, for a hash, an array, an LRU hash, a longest-prefix-match
+# map, a queue, a stack and an array whose value holds a bpf_spin_lock, which
+# spinlock.bpf.c declares: the body of a hardirq runtime, which runs with IRQs
+# on, calls every method of the map that type takes and closes it, and the pre
+# handler of a kprobe on the personality syscall, which setarch makes, sees the
+# close raise "not allowed with IRQs disabled" and then calls each method on the
+# map the refusal left open: a hardirq runtime takes its lock with
+# spin_lock_irqsave for every callback. The update, remove and delete of a hash
+# and an LRU hash, the update and delete of a longest-prefix-match map, the
+# update of the array with the lock and the push, peek and pop of a queue and a
+# stack raise the same there, since the probed CPU may hold a lock they take;
+# every lookup and next and the update of an array of plain values go through.
+# The maps stay pinned, so the handler's close is never their last reference, and
+# the syscall runs under no lock of a map, so a module without a refusal runs the
+# call there and fails the case. Skips without CONFIG_KPROBES or setarch, and the
+# array with the lock without clang or BTF.
 #
 # Usage: sudo bash tests/bpf/run.sh
 
@@ -39,9 +47,9 @@ STACK_MAP=$BPF_FS/test_map_stack
 FULL_MAP=$BPF_FS/test_map_full
 LPM4_MAP=$BPF_FS/test_map_lpm4
 LPM6_MAP=$BPF_FS/test_map_lpm6
+SPINLOCK_PINS=$BPF_FS/test_map_spinlock
 SOFTIRQ_SCRIPT=tests/bpf/map_softirq
 PROBE_SCRIPT=tests/bpf/probe
-PREFIX="bpf probe: "
 
 bpftool map show > /dev/null 2>&1 || skip_script "bpf: bpftool unavailable"
 
@@ -53,6 +61,7 @@ cleanup()
 	lunatik stop "$PROBE_SCRIPT" 2>/dev/null
 	rm -f "$MAP" "$ARRAY_MAP" "$LRU_MAP" "$TBL_MAP" "$PERCPU_MAP" "$QUEUE_MAP" "$STACK_MAP" "$FULL_MAP" \
 		"$LPM4_MAP" "$LPM6_MAP"
+	rm -rf "$SPINLOCK_PINS"
 }
 
 trap cleanup EXIT
@@ -78,7 +87,8 @@ create_map "$LPM6_MAP" type lpm_trie key 20 value 3 entries 128 name test_lpm6 f
 bpftool map update pinned "$MAP" key hex 66 6f 6f value hex 62 61 72 || skip_script "bpf: cannot seed the pinned map"
 
 TESTS="map_values array lru lpm queue stack map"
-TOTAL=$(($(echo $TESTS | wc -w) + 3))
+PROBE_TYPES="hash array lru_hash lpm_trie queue stack"
+TOTAL=$(($(echo $TESTS $PROBE_TYPES | wc -w) + 3))
 
 ktap_header
 ktap_plan $TOTAL
@@ -98,7 +108,19 @@ else
 fi
 lunatik stop "$SOFTIRQ_SCRIPT" 2>/dev/null
 
-probe_refusal "bpf/probe" "$PROBE_SCRIPT" "$PREFIX"
+for t in $PROBE_TYPES; do
+	probe_refusal "bpf/probe/$t" "$PROBE_SCRIPT" "bpf probe $t: "
+done
+
+# bpftool map create gives a map no BTF, which a value with a bpf_spin_lock takes
+if ! command -v clang > /dev/null 2>&1 || [ ! -f /sys/kernel/btf/vmlinux ]; then
+	ktap_skip "bpf/probe/spinlock: needs clang and BTF"
+elif ! make -s -C "$DIR" || ! mkdir "$SPINLOCK_PINS" ||
+	! bpftool prog load "$DIR/spinlock.bpf.o" "$SPINLOCK_PINS/prog" pinmaps "$SPINLOCK_PINS"; then
+	ktap_fail "bpf/probe/spinlock: the map cannot be pinned"
+else
+	probe_refusal "bpf/probe/spinlock" "$PROBE_SCRIPT" "bpf probe spinlock: "
+fi
 
 if bpftool map lookup pinned "$MAP" key hex 61 62 63 | grep -q "78 79 7a"; then
 	ktap_pass "bpf/interop: bpftool reads Lua-written value"
