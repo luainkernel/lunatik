@@ -6,18 +6,15 @@
 
 local probe  = require("probe")
 local systab = require("syscall.table")
-
-local reported = false
+local own    = require("tests.probe.own")
 
 local function nop() end
 
 local function probe_late()
-	if reported then
-		return
+	if own.called() then
+		local ok, err = pcall(probe.new, systab["personality"], {pre = nop})
+		print("percpu probe late: " .. (ok and "registered" or err:gsub("^.-:%d+: ", "")))
 	end
-	reported = true
-	local ok, err = pcall(probe.new, systab["personality"], {pre = nop})
-	print("percpu probe late: " .. (ok and "registered" or err:gsub("^.-:%d+: ", "")))
 end
 
 probe.new(systab["personality"], {pre = probe_late})

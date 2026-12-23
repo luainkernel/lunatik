@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
-# The call to the personality syscall that aggregate.sh, handlers.sh and raise.sh count. Any process of
+# The call to the personality syscall that a test's handlers act on, and no other. Any process of
 # the host may make the same call while a probe is armed, so the scripts' handlers answer only a task
 # whose comm is OWN (own.lua). setarch makes it, run through a symlink of that name: the kernel names a
 # task after the file it executes, and setarch takes its own name from argv[0]. The argument would not
@@ -15,15 +15,19 @@ OWN="lunatik_own" # must match OWN in own.lua
 
 foreign_call() { setarch "$(uname -m)" -R true > /dev/null 2>&1; }
 
-# one call of the case's own, between two of another task, which no count may include
+# one call of the case's own, between two of another task, which no count may include; own_call <cpu>
+# makes the three on that CPU
 own_call()
 {
 	local dir
 	dir=$(mktemp -d)
 	ln -s "$(command -v setarch)" "$dir/$OWN"
-	foreign_call
-	(exec -a setarch "$dir/$OWN" "$(uname -m)" -R true) > /dev/null 2>&1
-	foreign_call
+	(
+		[ -z "$1" ] || taskset -cp "$1" "$BASHPID" > /dev/null 2>&1 || exit
+		foreign_call
+		(exec -a setarch "$dir/$OWN" "$(uname -m)" -R true) > /dev/null 2>&1
+		foreign_call
+	)
 	rm -rf "$dir"
 }
 
