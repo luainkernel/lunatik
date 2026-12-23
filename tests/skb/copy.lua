@@ -48,6 +48,9 @@ local function copy_hook(skb)
 	end
 	local ok, copy = pcall(skb.copy, skb)
 	print("skb copy: " .. case .. " " .. verdicts[case](skb, ok, copy))
+	if case == "fraglist" then
+		skb:forward() -- copy() refused before it linearized the skb, so what this sends shares the frag_list
+	end
 	return nf.action.DROP
 end
 

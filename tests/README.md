@@ -2944,7 +2944,13 @@ pid, what a valid call does, and where it refuses to run.
   segmentation turned back on, a datagram crosses the veth as one UDP GSO skb of
   another type, which GRO passes as it came, and its copy has the length of the
   original too. Skips without veth, `socat` or `ethtool`, or on a veth without
-  fraglist GRO.
+  fraglist GRO. Once refused, the FRAGLIST GSO skb is forwarded with no call that
+  linearizes it, and a packet socket on the other end reads, from the copy, which
+  shares its `frag_list`, the payload drawn per run: a copy that loses, repeats or
+  reorders a segment fails there. A `net_dev_start_xmit` event counts one
+  transmission with every segment past the first outside the head, the copy's, so an
+  skb linearized before `skb:forward()`, or a copy sent linear, fails too. That case
+  skips without `AF_PACKET` or the event.
 - **copy_view**: a data view of an skb copy is valid while the copy lives, and is
   cleared when the copy goes. A `LOCAL_OUT` netfilter hook takes one step per
   marked ping, with a full collection after what a step drops, and kprobes on
