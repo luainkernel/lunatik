@@ -1196,8 +1196,9 @@ Tests for Lunatik's installed modules among the host's.
 
 Holds the vendored Lua to the contract the top-level README documents, so a
 bump of `lua/` that drops a kernel guard fails here instead of compiling, the
-`util` module to its documentation on that Lua's stack, and `run_test`, in
-`tests/lib.sh`, to failing on a case that failed and naming it.
+`util` module to its documentation on that Lua's stack, `run_test`, in
+`tests/lib.sh`, to failing on a case that failed and naming it, and `test`, in
+`tests/lib.lua`, to naming the line that raised.
 
 - **floats**: no float literal, exponent, hexadecimal float or `^` compiles;
   `/` is integer division on a constant, a register and a coerced string,
@@ -1262,6 +1263,12 @@ bump of `lua/` that drops a kernel guard fails here instead of compiling, the
   that fails on `KTAP_ERRORS` alone passes it. A line `KTAP_ERRORS` matches, as
   the traceback's do where the record is not cut, fails the case, which then
   proves nothing of the `FAIL` line.
+- **raise**: a case of `test` raises `ELOOP` at level 0, and the traceback under
+  its `FAIL` line names the line of that raise, where one taken after `pcall`
+  names the call of `test` alone. A raise of `true` fails its case with `true`
+  as the error, and a memory error, for which Lua calls no message handler,
+  fails its own with no traceback of an earlier raise. The skip function gets
+  the error as raised, with no traceback behind it.
 
 ### luac
 
