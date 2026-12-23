@@ -30,6 +30,12 @@ The available functions are `io.open`, `io.lines`, `io.type`, and the file handl
 `read`, `write`, `lines`, `flush`, `seek`, and `close`.
 On failure no errno reaches the script: `io.open` returns `nil`, `"<file>: (no extra info)"` and
 `0`, and a function that raises, such as `io.lines`, says `I/O error`.
+`file:close` returns before the kernel releases the file. In a process, the release waits for the system
+call that entered Lua to return, such as the one `lunatik run` makes to run a script's body or a `read`
+of a device the script created. In a kernel thread, it comes shortly after the close, while the script
+goes on. Until then, a FIFO opened again still holds its unread bytes, and a device that admits one open
+at a time, as `/dev/rtc0` does, refuses the open. A script that needs the file again keeps it open:
+sleeping before it opens the file again helps only in a kernel thread.
 A file `loadfile`, `dofile` or `require` opens and cannot read fails with the errno's name:
 `EINVAL` for a directory. A file `loadfile` or `dofile` cannot open fails with `cannot open <file>: `
 and the errno's name, `ENOENT` for a missing one.
