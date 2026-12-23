@@ -15,6 +15,7 @@ local BREAK          <const> = 0x0004 -- the product whose descriptor report_fix
 local PRESENT        <const> = 0x0005 -- the product whose probe, which hid.register delivers, makes the nested calls
 local HANDED         <const> = 0x0006 -- the product the handing driver holds until the body stops it
 local HANDED_DATA    <const> = 7
+local REFUSE         <const> = 0x0008 -- the product whose probe returns a negative errno
 local USAGE          <const> = 8      -- offset of the collection's usage in the peer's descriptor
 local FIXED_USAGE    <const> = 0x03
 local END_COLLECTION <const> = 0xc0
@@ -52,6 +53,8 @@ local function beyond()
 	return -(MAX_ERRNO + 1)
 end
 
+local watched = {[RAISE] = true, [REFUSE] = true, [BREAK] = true} -- the products whose table reports its release
+
 local answers = {[0] = passes, zero, errno, positive, numeral, beyond, raises} -- by the report's first byte
 
 local function fix(rdesc)
@@ -84,15 +87,17 @@ local function nested()
 end
 
 local function probe(_, hdev, id)
+	if watched[hdev.product] then
+		setmetatable(hdev, {__gc = released})
+	end
 	if hdev.product == RAISE then
 		raises()
+	elseif hdev.product == REFUSE then
+		return -EPROTO
 	elseif hdev.product == PRESENT then
 		nested()
 	end
 	hdev.seen = 1
-	if hdev.product == BREAK then
-		setmetatable(hdev, {__gc = released}) -- its remove raises
-	end
 	print(format("hid/device: probe %s %04x %d %s", hdev.name, id.vendor, id.driver_data, phase))
 end
 
@@ -109,7 +114,7 @@ local function raw_event(_, hdev, _, raw)
 end
 
 local function remove(_, hdev)
-	collectgarbage() -- finalizes the table of a device whose remove raised before
+	collectgarbage() -- finalizes the table of a device whose probe failed or whose remove raised before
 	seen(hdev)
 	print(format("hid/device: remove %s %d %s", hdev.name, hdev.seen, phase))
 	if hdev.view ~= nil then
