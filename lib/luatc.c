@@ -215,6 +215,9 @@ static int luatc_detach(lua_State *L)
 *   returns to the eBPF program. When it returns nothing or nil, or raises,
 *   `bpf_luatc_run` returns `-1` and the verdict is left to the eBPF program; a value
 *   that is not a TC action is logged as `invalid action` and answered the same way.
+*   `bpf_luatc_run` also returns `-1` whenever the callback does not run, as when no script
+*   runs under `key`, or the script is still loading, is stopping or is already running
+*   on the program's CPU.
 * @treturn nil
 * @raise `runtime context mismatch` outside a softirq runtime; `not allowed while the runtime
 *   closes` from a finalizer that runs at its close; or if internal setup fails.
