@@ -8,6 +8,7 @@ local config = require("lunatik.config")
 
 local DEVICE <const>       = "/dev/lunatik"
 local COPYRIGHT <const>    = "Copyright (C) 2023-2026 Ring Zero Desenvolvimento de Software LTDA."
+local BARRIER <const>      = "/sys/module/rcutree/parameters/do_rcu_barrier"
 local PINS_PATH <const>    = "/sys/fs/bpf/lunatik/"
 local TESTS_PATH <const>   = "/usr/local/share/lunatik/tests"
 local SCRIPTS_PATH <const> = "/lib/modules/lua/"
@@ -118,13 +119,14 @@ local function stale_modules()
 end
 
 local function unload_unused()
-	local removed = 0
-	for m in loaded_modules() do
-		if refcount(m) == 0 and sh("rmmod $MODULE", m, true) then
-			removed = removed + 1
+	repeat
+		local removed = 0
+		for m in loaded_modules() do
+			if refcount(m) == 0 and sh("rmmod $MODULE", m, true) then
+				removed = removed + 1
+			end
 		end
-	end
-	return removed
+	until removed == 0
 end
 
 -- a directory under a root is another script's root, as tests/xdp/pass's is under tests
@@ -157,15 +159,39 @@ local function unload_programs()
 	if failure then error(failure, 0) end
 end
 
+-- returns once the RCU callbacks queued before it have run
+local function flush_callbacks()
+	local barrier <close> = io.open(BARRIER, "w")
+	if barrier then barrier:write("1") end -- v6.7 and later: v6.6 has no such parameter
+end
+
 local function unload_modules()
 	unload_programs()
+	-- v6.17 and earlier: the removal of a pin puts its link from a callback, and the link holds the program
+	flush_callbacks()
 	if probe() then
 		local ok, result = dostring(SHUTDOWN)
 		if not ok then error(result, 0) end
 	end
-	repeat
-		local removed = unload_unused()
-	until removed == 0
+	-- the last put of a program frees it after a callback, and until then it holds the module of a kfunc it calls
+	flush_callbacks()
+	unload_unused()
+	-- the callback leaves the put of a kfunc's module, luatc or luaxdp, to a work item, which no barrier waits for
+	if refcount("luatc") or refcount("luaxdp") then
+		os.execute("sleep 1")
+		unload_unused()
+	end
+end
+
+local function unload()
+	unload_modules()
+	local left = {}
+	for m in loaded_modules() do
+		table.insert(left, m)
+	end
+	if #left > 0 then
+		error("couldn't unload " .. table.concat(left, ", ") .. ": in use", 0)
+	end
 end
 
 local function reload_modules()
@@ -215,7 +241,7 @@ end
 
 local commands = {
 	load   = load_modules,
-	unload = unload_modules,
+	unload = unload,
 	reload = reload_modules,
 	status = status_modules,
 	test   = test_modules,

@@ -35,7 +35,10 @@ usage: lunatik [-h | -V]
 * <code>load</code>: load Lunatik kernel modules; one that fails to load does not fail the command:
   `modprobe` prints its error on stderr and the load goes on, so read `lunatik status` and the kernel log
 * `unload`: take down every compiled program a `run` attached, stop every running script, then
-  unload Lunatik kernel modules
+  unload Lunatik kernel modules, failing with `couldn't unload <modules>: in use` when something still
+  holds one, as another process holds `luadevice` in a REPL, or a program loaded outside `run` the
+  module whose function it calls. A program holds that module until the kernel frees it, shortly after
+  its takedown, and the unload gives it up to a second for that before it fails
 * `reload`: take down every compiled program, stop every running script and reload Lunatik kernel
   modules, failing with
   `couldn't replace <modules>: loaded from another build` when a module that could not be unloaded
