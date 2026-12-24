@@ -348,6 +348,11 @@
  <a href="../modules/fsnotify.html#fsnotify_mark:mask">mask</a> carries <code>linux.fsnotify.EVENT_ON_CHILD</code>, and never on anything deeper; a
  mount or superblock mark reports every file it covers without it.</p>
 
+<p> A mount&rsquo;s mark only reports a file or directory being opened, read, written or
+ closed. No <code>CREATE</code> or <code>ATTRIB</code> reaches it, nor the <code>MODIFY</code> of a truncate: for
+ those, mark the filesystem, or the directory, with <code>EVENT_ON_CHILD</code> for a change
+ to a file in it.</p>
+
 <p> <code>EVENT_ON_CHILD</code> reaches a file through its parent in the directory cache. A
  file reached through a disconnected dentry, opened by handle with
  <code>open_by_handle_at</code> after the cache dropped its entry, has no parent there:
@@ -764,7 +769,7 @@ watch:<span class="function-name">mark</span>(<span class="string">"/tmp/scratch
 <a href="../../5.1/modules/fsnotify.html">5.1 docs</a> ·
 <a href="../../5.0/modules/fsnotify.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 16:18:09</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 16:19:15</span>
 </div>
 </footer>
 </body>
