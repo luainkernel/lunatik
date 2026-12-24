@@ -272,8 +272,15 @@
             <span class="types"><span class="type">function</span></span>
          invoked as <code>callback(event, down, shift, value)</code>
    — <code>event</code> is a <a href="../modules/linux.kbd.html#">linux.kbd</a> code, <code>down</code> is a boolean (key pressed),
-   <code>shift</code> is a boolean (modifier held), and <code>value</code> is the keycode or
-   keysym depending on <code>event</code>. Returns a <a href="../modules/linux.notify.html#">linux.notify</a> status code.
+   <code>shift</code> is a boolean (modifier held), and <code>value</code> is the keycode for
+   <code>KEYCODE</code> and <code>UNBOUND_KEYCODE</code>, the Unicode code point for <code>UNICODE</code> and
+   the keysym for <code>KEYSYM</code> and <code>POST_KEYSYM</code>. A keysym holds a <a href="../modules/linux.kbd.html#type">linux.kbd.type</a>
+   code in bits 8 to 11 and an index within that type in its low byte, which is
+   the character itself only for <code>LATIN</code>, <code>LETTER</code> and <code>META</code>. Bits 12 to
+   15 are set, so <code>value &amp; 0xFFF</code> is what compares with a <a href="../modules/linux.kbd.html#key">linux.kbd.key</a>,
+   except under Caps Lock: a letter whose other case the keymap holds as a code
+   point, as the Turkish <code>İ</code>, gives that code point, below 0xF000.
+   Returns a <a href="../modules/linux.notify.html#">linux.notify</a> status code.
         </li>
     </ul>
 
@@ -292,6 +299,17 @@
    the kernel&rsquo;s errno when it refuses the registration
 
 
+    <h3>Usage</h3>
+        <pre class="example"><span class="keyword">local</span> kbd = <span class="global">require</span>(<span class="string">"linux.kbd"</span>)
+
+notifier.<span class="function-name">keyboard</span>(<span class="keyword">function</span>(event, down, shift, value)
+  <span class="keyword">if</span> down <span class="keyword">and</span> event == kbd.KEYSYM <span class="keyword">then</span>
+    <span class="keyword">local</span> kind, index = value &gt;&gt; <span class="number">8</span> &amp; <span class="number">0xF</span>, value &amp; <span class="number">0xFF</span>
+    <span class="keyword">if</span> kind == kbd.<span class="global">type</span>.LATIN <span class="keyword">or</span> kind == kbd.<span class="global">type</span>.LETTER <span class="keyword">then</span>
+      <span class="global">print</span>(<span class="global">string</span>.<span class="function-name">char</span>(index))
+    <span class="keyword">end</span>
+  <span class="keyword">end</span>
+<span class="keyword">end</span>)</pre>
 
 </dd>
     <dt id="netdevice"><a name="netdevice"></a><strong>netdevice (callback)</strong></dt>
@@ -394,7 +412,7 @@
 <a href="../../5.1/modules/notifier.html">5.1 docs</a> ·
 <a href="../../5.0/modules/notifier.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 16:29:38</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 16:35:20</span>
 </div>
 </footer>
 </body>
