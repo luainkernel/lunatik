@@ -522,7 +522,9 @@ runs it backwards: it detaches each link, stops the runtime and removes the pins
 directory above it the root leaves empty. Whether there is a runtime to stop is the driver&rsquo;s answer
 and not the installed files', so a stop takes down the runtime of a script whose <code>&lt;script&gt;.lua</code> was
 removed under its run. A root holds pins and nothing else, so a stop of a name that only parents
-other scripts' roots leaves them alone. <code>lunatik unload</code>, and <code>reload</code> and <code>test</code> with it, detaches
+other scripts' roots leaves them alone. A root is a directory, so a name that spells a pin of
+another script&rsquo;s root, <code>filter/counts</code> for the map <code>counts</code> of <code>filter</code>, has none: its run fails, and
+its stop reaches no root, so the pin stays. <code>lunatik unload</code>, and <code>reload</code> and <code>test</code> with it, detaches
 every link under <code>/sys/fs/bpf/lunatik/</code> and removes the tree before it stops the runtimes, so no
 program outlives it, not even one with no runtime to stop.</p>
 
@@ -572,7 +574,7 @@ loads the object, and the kernel&rsquo;s <a href="https://www.lua.org/manual/5.5
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 16:35:20</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 16:37:14</span>
 </div>
 </footer>
 </body>
