@@ -2267,6 +2267,13 @@ while <code>lunatik.ko</code> loads. Each call searches the kernel&rsquo;s symbo
 name once and keeps the address rather than asking per event. Every lookup answers <code>NULL</code> when
 that resolution fails, as it does without <code>CONFIG_KPROBES</code> or <code>CONFIG_KALLSYMS</code>.</p>
 
+<p>A binding calls a function at that address inside <code>lunatik_cfi_call</code> of <code>lunatik_cfi.h</code>, from a
+function marked <code>__nocfi</code> and followed by <code>ANNOTATE_NOCFI_SYM</code> of its name, as <code>luaprobe_dump</code> of
+<code>lib/luaprobe.c</code> calls <code>show_regs</code>: an x86_64 kernel built with IBT seals at boot a function nothing in
+it calls through a pointer, and any other indirect call to one can take the machine down. Nothing
+inside <code>lunatik_cfi_call</code> may raise, since a raise leaves interrupts and IBT off on that CPU, or
+sleep, since interrupts are off there.</p>
+
 <hr />
 
 <p><a name="luacrypto"></a></p>
@@ -2928,7 +2935,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 15:12:11</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 15:18:17</span>
 </div>
 </footer>
 </body>

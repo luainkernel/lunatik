@@ -1634,6 +1634,13 @@ while `lunatik.ko` loads. Each call searches the kernel's symbol table, so a han
 name once and keeps the address rather than asking per event. Every lookup answers `NULL` when
 that resolution fails, as it does without `CONFIG_KPROBES` or `CONFIG_KALLSYMS`.
 
+A binding calls a function at that address inside `lunatik_cfi_call` of `lunatik_cfi.h`, from a
+function marked `__nocfi` and followed by `ANNOTATE_NOCFI_SYM` of its name, as `luaprobe_dump` of
+`lib/luaprobe.c` calls `show_regs`: an x86_64 kernel built with IBT seals at boot a function nothing in
+it calls through a pointer, and any other indirect call to one can take the machine down. Nothing
+inside `lunatik_cfi_call` may raise, since a raise leaves interrupts and IBT off on that CPU, or
+sleep, since interrupts are off there.
+
 ---
 
 ## luacrypto

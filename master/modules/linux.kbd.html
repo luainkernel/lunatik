@@ -199,7 +199,48 @@
         <pre class="example">local kbd = require(&quot;linux.kbd&quot;)
 </pre>
 
+<h2 id="Tables">Tables</h2>
+<div class="tbl"><table class="function_list">
+	<tr>
+	<td class="name"><a href="#key">key</a></td>
+	<td class="summary">Keysyms, the low 12 bits of the value a <code>KEYSYM</code> event carries.</td>
+	</tr>
+	<tr>
+	<td class="name"><a href="#type">type</a></td>
+	<td class="summary">Keysym types, bits 8 to 11 of the value a <code>KEYSYM</code> event carries.</td>
+	</tr>
+</table></div>
 
+    <h2 class="section-header" id="Tables-details"><a name="Tables"></a>Tables in detail</h2>
+
+    <dl class="function">
+    <dt id="key"><a name="key"></a><strong>key</strong></dt>
+    <dd>
+    Keysyms, the low 12 bits of the value a <code>KEYSYM</code> event carries.
+ Mirrors <code>K_*</code> defines in <code>&lt;uapi/linux/keyboard.h&gt;</code>.
+ Keys are the kernel names with the prefix stripped: <code>K_&lt;NAME&gt;</code> is <code>linux.kbd.key.&lt;NAME&gt;</code>.
+
+
+
+
+
+
+
+</dd>
+    <dt id="type"><a name="type"></a><strong>type</strong></dt>
+    <dd>
+    Keysym types, bits 8 to 11 of the value a <code>KEYSYM</code> event carries.
+ Mirrors <code>KT_*</code> defines in <code>&lt;uapi/linux/keyboard.h&gt;</code>.
+ Keys are the kernel names with the prefix stripped: <code>KT_&lt;NAME&gt;</code> is <code>linux.kbd.type.&lt;NAME&gt;</code>.
+
+
+
+
+
+
+
+</dd>
+</dl>
 
 
 </main>
@@ -217,7 +258,7 @@
 <a href="../../5.1/modules/linux.kbd.html">5.1 docs</a> ·
 <a href="../../5.0/modules/linux.kbd.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 15:12:11</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 15:18:17</span>
 </div>
 </footer>
 </body>

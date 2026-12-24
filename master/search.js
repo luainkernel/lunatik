@@ -161,6 +161,8 @@ window.LUNATIK_SEARCH = [
 ["tracing ([on])","modules/linux.html#tracing","linux · Reads or sets whether kernel tracing is on."],
 ["linux.iff","modules/linux.iff.html","Module · Linux kernel constants exposed under linux.iff."],
 ["linux.kbd","modules/linux.kbd.html","Module · Linux kernel constants exposed under linux.kbd."],
+["key","modules/linux.kbd.html#key","linux.kbd · Keysyms, the low 12 bits of the value a KEYSYM event carries."],
+["type","modules/linux.kbd.html#type","linux.kbd · Keysym types, bits 8 to 11 of the value a KEYSYM event carries."],
 ["linux.limits","modules/linux.limits.html","Module · Linux kernel constants exposed under linux.limits."],
 ["int","modules/linux.limits.html#int","linux.limits · Limits of the C int."],
 ["s16","modules/linux.limits.html#s16","linux.limits · Limits of the kernel's s16, the type of struct bpf_insn's off, the most a jump spans."],
