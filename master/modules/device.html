@@ -205,7 +205,11 @@
  returns a length or an offset that is not an integer, or an errno that is not
  one, the kernel&rsquo;s own from <code>ERESTARTSYS</code> on included, <code>invalid errno</code> in the
  log, fails its operation with <code>ECANCELED</code>, and the error goes to the kernel
- log.
+ log. A signal to the task ends an interruptible wait of its callback, and a
+ call that raises for it, as <a href="../modules/socket.html#socket:receive">socket:receive</a> does, raises <code>ERESTARTSYS</code> or
+ <code>EINTR</code>: that error is logged as any other unless the callback catches it and
+ returns <code>-errno.EINTR</code>. A <code>release</code> callback has only the catch, since its
+ return is ignored.
 
 <h2 id="Class_device">Class device </h2>
 <div class="tbl"><table class="function_list">
@@ -394,7 +398,7 @@
 <a href="../../5.1/modules/device.html">5.1 docs</a> ·
 <a href="../../5.0/modules/device.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 15:04:55</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 15:07:41</span>
 </div>
 </footer>
 </body>
