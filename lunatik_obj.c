@@ -244,12 +244,23 @@ static int lunatik_pcallobject(lua_State *L, lunatik_object_t *object, int n)
 	return ret;
 }
 
-static inline void lunatik_fixerror(lua_State *L)
+/* based on luaL_argerror() @ lua/lauxlib.c */
+static void lunatik_fixerror(lua_State *L)
 {
-	const char *msg = lua_tostring(L, -1);
+	const char *msg = lunatik_errmsg(L);
 	const char *method = lua_tostring(L, lua_upvalueindex(2));
-	const char *name = lua_pushfstring(L, "to '%s'", method);
-	luaL_gsub(L, msg, "to '?'", name);
+	int arg, end = 0;
+	lua_Debug ar;
+
+	sscanf(msg, "bad argument #%d to '?'%n", &arg, &end);
+	if (end == 0 || strchr(msg, '\n') != NULL) /* resume ends in a newline what a body raised */
+		return;
+
+	lua_getstack(L, 0, &ar); /* the monitor's frame, which the script called */
+	lua_getinfo(L, "n", &ar);
+	if (!strcmp(ar.namewhat, "method") && --arg == 0)
+		luaL_error(L, "calling '%s' on bad self%s", method, msg + end);
+	luaL_error(L, "bad argument #%d to '%s'%s", arg, method, msg + end);
 }
 
 static int lunatik_monitor(lua_State *L)

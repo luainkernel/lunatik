@@ -38,7 +38,8 @@ print("unix abstract: duplicate bind: " .. (ok and "bound" or err))
 local toolong = unix.stream(TOOLONG)
 ok, err = pcall(toolong.bind, toolong)
 toolong:close()
-print("unix abstract: too long bind: " .. (ok and "bound" or err))
+-- an argument error carries its position, which check_dmesg reads as a Lua error
+print("unix abstract: too long bind: " .. (ok and "bound" or err:gsub("^.-:%d+: ", "")))
 
 local auto = unix.stream("")
 ok, err = pcall(auto.bind, auto)
