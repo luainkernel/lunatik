@@ -299,7 +299,8 @@ hid.register({
  <code>ECANCELED</code>.</li>
 <li> <code>remove(driver, hdev)</code>: the device left the driver, or the HID core failed its probe
  after <a href="../modules/probe.html#">probe</a> returned, so each <a href="../modules/probe.html#">probe</a> that returned gets one <code>remove</code>; a device the
- driver still holds when its runtime stops gets none.</li>
+ driver still holds when its runtime stops gets none, and a <code>remove</code> that cannot start for
+ lack of memory is logged and never runs.</li>
 </ul>
 
 
@@ -362,7 +363,7 @@ hid.register({
 <a href="../../5.1/modules/hid.html">5.1 docs</a> ·
 <a href="../../5.0/modules/hid.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 15:24:34</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 16:18:09</span>
 </div>
 </footer>
 </body>

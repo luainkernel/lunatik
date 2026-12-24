@@ -322,7 +322,8 @@
  not returned, the offset is advanced by the <code>written_length</code>.</li>
 <li> <code>release</code> (function): runs when the last reference to an open file is closed,
  the final close(2). Signature: <code>function(driver_table, file)</code>.
- Expected to return nothing.</li>
+ Expected to return nothing. A file still open when its device stops gets no <code>release</code>,
+ and a <code>release</code> that cannot start for lack of memory is logged and never runs.</li>
 </ul>
 
 
@@ -398,7 +399,7 @@
 <a href="../../5.1/modules/device.html">5.1 docs</a> ·
 <a href="../../5.0/modules/device.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 15:24:34</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-24 16:18:09</span>
 </div>
 </footer>
 </body>
