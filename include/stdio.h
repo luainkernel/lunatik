@@ -78,7 +78,7 @@ static inline FILE *fopen(const char *path, const char *mode)
 static inline int fclose(FILE *f)
 {
 	int ret = filp_close(f->filp, NULL);
-	kfree(f);
+	kfree_sensitive(f); /* buf holds what the script read */
 	return ret ? EOF : 0;
 }
 

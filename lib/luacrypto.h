@@ -108,7 +108,7 @@ char *luacrypto_newbuffer(lua_State *L, size_t size);
 static inline int luacrypto_pushbuffer(lua_State *L, char *buffer, int ret, int outcome, size_t offset, size_t len)
 {
 	if (ret < 0) {
-		lunatik_free(buffer);
+		lunatik_realloc(L, buffer, 0, 0); /* kmalloc's: the runtime's allocator reads no size to free it */
 		if (ret == outcome)
 			return lunatik_pushfail(L, ret);
 		lunatik_throw(L, ret);

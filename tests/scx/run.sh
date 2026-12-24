@@ -80,15 +80,21 @@
 # scheduler is enabled.
 #
 # A tracing instance of the test's own says where the callback's blocks were
-# freed: the function tracer, filtered to kvfree and krealloc, sees none called from
-# lunatik_free or lunatik_alloc with interrupts off, which only the dispatch runs the
-# runtime's Lua with and which the first flag of its line reads, and, filtered to
+# freed: the function tracer, filtered to kvfree, kfree_sensitive and krealloc, sees none
+# called from the core with interrupts off, which only the dispatch runs a runtime's Lua
+# with and which the first flag of its line reads, and, filtered to
 # lunatik_kvfreedeferred too, that finalizer of a block lunatik_defer hands the core's
 # work run at least once with interrupts on, after the dispatch, and never with them
 # off. The runtime's stop closes its state off the marker, with interrupts on, and
 # there the tracer sees lunatik_free call kvfree, at once. A core without
 # lunatik_kvfreedeferred fails the case; a kernel before 7.0, where the callback frees
 # at once, and a tracefs without the function tracer skip it.
+#
+# The same enqueues call sensitive.lua's callback too, a runtime of its own: the first drops and
+# collects a string, and the second calls lunatik.sensitive() and does the same with a string of
+# another byte. A kprobe on kfree reads the word 64 bytes into each block as the kernel receives it,
+# on 7.0 and later from the core's work: the first string must reach it with its bytes, which shows
+# the probe sees them, and the second without. The case skips where the kprobe cannot be placed.
 #
 # Usage: sudo bash tests/scx/run.sh
 
@@ -99,6 +105,7 @@ DEFAULTS="tests/scx/defaults"
 REATTACH="tests/scx/reattach"
 RUNQUEUE="tests/scx/runqueue"
 RUNQUEUE_CHECK="tests/scx/runqueue_check"
+SENSITIVE="tests/scx/sensitive"
 RUNQUEUE_OPS="runqueue_ops"
 # the dispatch's line for complete's raise, a Lua error on purpose
 RUNQUEUE_RAISED="$MODULE: .*: not allowed under the runqueue lock"
@@ -106,7 +113,7 @@ RUNQUEUE_RAISED="$MODULE: .*: not allowed under the runqueue lock"
 RUNQUEUE_WARNED="Lua warning: scx runqueue warned"
 RUNQUEUE_GCERROR="Lua warning: error in __gc \(scx runqueue collected\)"
 # the runqueue cases, as runqueue_check.lua names them, the lines each reads in the log, one per line, and its title;
-# the last title is the case runqueue_deferred reads alone
+# the last two titles are the cases runqueue_deferred and runqueue_sensitive read alone
 RUNQUEUE_CASES=(written refused raised freed detached)
 RUNQUEUE_LOGGED=(
 	"scx runqueue printed"$'\n'"$RUNQUEUE_WARNED"$'\n'"$RUNQUEUE_GCERROR"
@@ -122,14 +129,21 @@ RUNQUEUE_TITLES=(
 	"scx runqueue: a block the callback frees is freed on a kernel worker after the dispatch, none in it"
 	"scx runqueue: a dispatch that finds no callback logs \"no callback attached\""
 	"scx runqueue: the dispatch writes its lines deferred, at LOGLEVEL_SCHED"
+	"scx runqueue: a string the callback collects after lunatik.sensitive() is zeroed"
 )
 # the kprobe that reads vprintk_emit's level and format, and how it prints LOGLEVEL_SCHED
 RUNQUEUE_WRITES="scx_runqueue/write"
 RUNQUEUE_WRITE='vprintk_emit level=$arg2:s32 fmt=+0($arg4):string'
 RUNQUEUE_SCHED="level=-2"
+# the kprobe that reads a word of each block kfree receives, and the words of sensitive.lua's two strings
+SENSITIVE_FREES="scx_sensitive/kfree"
+SENSITIVE_FREE='kfree w=+64($arg1):x64'
+SENSITIVE_LEFT="0xdddddddddddddddd"
+SENSITIVE_CLEARED="0xeeeeeeeeeeeeeeee"
 FINALIZER="lunatik_kvfreedeferred"
-# a free in place: kvfree from lunatik_free, a krealloc from lunatik_alloc, or the finalizer, with interrupts off
-INPLACE='\] [dD][^ ]* +[0-9]+\.[0-9]+: (kvfree <-lunatik_(free|alloc)|krealloc[a-z_]* <-lunatik_alloc|'"$FINALIZER"' <-[^ ]+)$'
+# a free in place: kvfree or kfree_sensitive from the core, a krealloc from lunatik_alloc, or the finalizer, with
+# interrupts off
+INPLACE='\] [dD][^ ]* +[0-9]+\.[0-9]+: ((kvfree|kfree_sensitive) <-lunatik_[a-z_]+|krealloc[a-z_]* <-lunatik_alloc|'"$FINALIZER"' <-[^ ]+)$'
 # a free at once: kvfree from lunatik_free with interrupts on
 ATONCE='\] \.[^ ]* +[0-9]+\.[0-9]+: kvfree <-lunatik_(free|alloc)$'
 PASS="tests/scx/pass"
@@ -227,6 +241,8 @@ cleanup()
 	lunatik stop "$DEFAULTS" 2>/dev/null
 	lunatik stop "$RUNQUEUE" 2>/dev/null
 	kprobe_remove "$RUNQUEUE_WRITES"
+	lunatik stop "$SENSITIVE" 2>/dev/null
+	kprobe_remove "$SENSITIVE_FREES"
 	lunatik stop "$REATTACH" 2>/dev/null
 	lunatik stop "$PASS" 2>/dev/null
 	lunatik stop "$RESUME" 2>/dev/null
@@ -320,6 +336,26 @@ runqueue_deferred()
 	fi
 }
 
+# sensitive_freed <word>: a block reached kfree with <word> in it
+sensitive_freed() { grep -q "w=$1\$" "$TRACING/instances/${SENSITIVE_FREES%%/*}/trace" 2>/dev/null; }
+
+# runqueue_sensitive <placed> <left> <cleared>: the kprobe was placed, and what sensitive_freed answered for each string
+runqueue_sensitive()
+{
+	local title=${RUNQUEUE_TITLES[${#RUNQUEUE_CASES[@]} + 1]}
+
+	if [ "$1" -eq 0 ]; then
+		ktap_skip "$title: couldn't place a kprobe on kfree"
+	elif [ "$2" -ne 0 ]; then
+		ktap_fail "$title"
+		comment "the kprobe read no string collected before the call"
+	elif [ "$3" -eq 0 ]; then
+		ktap_fail "$title"
+	else
+		ktap_pass "$title"
+	fi
+}
+
 finalizes() { grep -qE "[[:space:]]$FINALIZER[[:space:]]+\[lunatik\]$" /proc/kallsyms; }
 
 # trace: arms the instance, or prints why the case skips; a core without the finalizer leaves it out of the filter
@@ -327,10 +363,10 @@ trace()
 {
 	printf '7.0\n%s\n' "$(uname -r)" | sort -CV ||
 		{ echo "before 7.0 the callback frees at once"; return; }
-	mkdir "$FREES" 2>/dev/null && echo 'kvfree krealloc*' > "$FREES/set_ftrace_filter" 2>/dev/null &&
+	mkdir "$FREES" 2>/dev/null && echo 'kvfree kfree_sensitive krealloc*' > "$FREES/set_ftrace_filter" 2>/dev/null &&
 		{ ! finalizes || echo "$FINALIZER" >> "$FREES/set_ftrace_filter" 2>/dev/null; } &&
 		echo function > "$FREES/current_tracer" 2>/dev/null ||
-		echo "couldn't trace kvfree, krealloc and $FINALIZER with the function tracer"
+		echo "couldn't trace kvfree, kfree_sensitive, krealloc and $FINALIZER with the function tracer"
 }
 
 # unfreed <trace>: why <trace> shows a block freed in the dispatch, none freed at once off it, or none
@@ -349,18 +385,25 @@ unfreed()
 # the scheduler, the runtime and the kprobe are gone before the record is read
 runqueue()
 {
-	local log errs i levels untraced placed=0 traced=""
+	local log errs i levels untraced placed=0 traced="" probed=0 left cleared
 
 	if [ "$(cat /sys/kernel/sched_ext/state)" != disabled ]; then
 		runqueue_cases skip "another sched_ext scheduler is enabled"
 		return
 	fi
 	run_test --context=hardirq "$RUNQUEUE" || { runqueue_cases fail "$RUNQUEUE did not run"; return; }
+	run_test --context=hardirq "$SENSITIVE" ||
+		{ lunatik stop "$RUNQUEUE"; runqueue_cases fail "$SENSITIVE did not run"; return; }
 	kprobe_place "$RUNQUEUE_WRITES" "$RUNQUEUE_WRITE" && placed=1
+	kprobe_place "$SENSITIVE_FREES" "$SENSITIVE_FREE" && probed=1 &&
+		echo "w == $SENSITIVE_LEFT || w == $SENSITIVE_CLEARED" \
+			> "$TRACING/instances/${SENSITIVE_FREES%%/*}/events/$SENSITIVE_FREES/filter"
 	untraced=$(trace)
 	if ! bpftool struct_ops register "$DIR/scx_runqueue.bpf.o" > /dev/null; then
 		kprobe_remove "$RUNQUEUE_WRITES"
+		kprobe_remove "$SENSITIVE_FREES"
 		lunatik stop "$RUNQUEUE"
+		lunatik stop "$SENSITIVE"
 		untrace
 		runqueue_cases fail "the scheduler did not register"
 		return
@@ -372,6 +415,10 @@ runqueue()
 	lunatik stop "$RUNQUEUE"
 	[ -n "$untraced" ] || traced=$(cat "$FREES/trace")
 	untrace
+	[ "$probed" -eq 0 ] || awaited sensitive_freed "$SENSITIVE_LEFT"; left=$?
+	lunatik stop "$SENSITIVE"
+	sensitive_freed "$SENSITIVE_CLEARED"; cleared=$?
+	kprobe_remove "$SENSITIVE_FREES"
 	log=$(dmesg_since)
 	levels=$(runqueue_levels | sort -u)
 	kprobe_remove "$RUNQUEUE_WRITES"
@@ -392,6 +439,7 @@ runqueue()
 		fi
 	done
 	runqueue_deferred "$placed" "$levels"
+	runqueue_sensitive "$probed" "$left" "$cleared"
 }
 
 runqueue

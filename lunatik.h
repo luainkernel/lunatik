@@ -149,6 +149,7 @@ typedef struct lunatik_runtime_s {
 	lunatik_object_t *percpu;
 	int cpu;
 	bool ready;
+	bool sensitive;
 	unsigned long cstack;
 } lunatik_runtime_t;
 

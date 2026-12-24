@@ -3,7 +3,6 @@
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
-#include <linux/slab.h>
 #include <linux/fs.h>
 #include <linux/version.h>
 #include <linux/sched/task_stack.h>
@@ -58,7 +57,7 @@ int lunatik_loadfile(lua_State *L, const char *filename, const char *mode)
 		goto remove;
 	}
 
-	lf.buffer = kmalloc(PAGE_SIZE, GFP_KERNEL);
+	lf.buffer = lunatik_malloc(L, PAGE_SIZE);
 	if (lf.buffer == NULL) {
 		filp_close(lf.file, NULL);
 		lua_pushliteral(L, "not enough memory");
@@ -68,7 +67,7 @@ int lunatik_loadfile(lua_State *L, const char *filename, const char *mode)
 
 	status = lua_load(L, lunatik_loader, &lf, lua_tostring(L, fnameindex), mode);
 
-	kfree(lf.buffer);
+	lunatik_realloc(L, lf.buffer, PAGE_SIZE, 0);
 	filp_close(lf.file, NULL);
 remove:
 	lua_remove(L, fnameindex); /* the chunk name */
