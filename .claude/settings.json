@@ -52,10 +52,6 @@
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/cd-guard.sh\""
-          },
-          {
-            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/copy-guard.sh\""
           },
           {
@@ -137,6 +133,10 @@
           },
           {
             "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/scratchpad-guard.sh\""
+          },
+          {
+            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/session-dir-guard.sh\""
           }
         ]
@@ -188,6 +188,14 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/checkout-behind.sh\" \"$CLAUDE_PROJECT_DIR\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/machine-env.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/harness/tools/checks/mount-behind.sh\" \"$CLAUDE_PROJECT_DIR\""
           }
         ]
       },
@@ -233,5 +241,8 @@
   },
   "attribution": {
     "sessionUrl": false
+  },
+  "env": {
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1"
   }
 }
