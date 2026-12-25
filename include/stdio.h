@@ -11,6 +11,7 @@
 #include <errno.h>
 
 #include <linux/printk.h>
+#include <linux/file.h>
 #include <linux/fs.h>
 #include <linux/slab.h>
 
@@ -77,7 +78,9 @@ static inline FILE *fopen(const char *path, const char *mode)
 
 static inline int fclose(FILE *f)
 {
+	get_file(f->filp);
 	int ret = filp_close(f->filp, NULL);
+	__fput_sync(f->filp); /* as close(2) does: the release filp_close leaves to fput is deferred */
 	kfree(f);
 	return ret ? EOF : 0;
 }

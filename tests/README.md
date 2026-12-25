@@ -885,10 +885,12 @@ permission mark allows and only asks whether the mask is taken.
   removing the guard reproduces an unkillable process, not a failed assertion.
 
 - **thread**: a spawned thread body, which holds the runtime lock for its whole
-  life, opens the path its own runtime watches and returns instead of blocking
-  on that lock. Its discrimination rests on the message the body prints and on
-  observer.lua seeing the open the guarded runtime skipped; removing the guard
-  reproduces an unstoppable kernel thread, not a failed assertion.
+  life, opens and closes the path its own runtime watches and returns instead of
+  blocking on that lock, and neither event reaches the callback: a release left
+  to a worker would deliver the close once the body returned. Its
+  discrimination rests on the message the body prints and on observer.lua
+  seeing the open the guarded runtime skipped; removing the guard reproduces an
+  unstoppable kernel thread, not a failed assertion.
 
 - **lifetime**: a second `stop()` is a no-op and `mark` raises after it;
   delivery ends at `stop()`; and a watch left unstopped is torn down by the
@@ -1090,6 +1092,10 @@ Tests for Lunatik's installed modules among the host's.
 
 - **test**: kernel `io` library (open/read/write/seek/lines/type); also
   asserts `io` is absent from softirq and hardirq runtimes.
+- **reopen**: a file is released by the time `file:close` returns, in the
+  process that loads a script and in a kernel thread: a FIFO closed with unread
+  bytes and opened again holds none of them, and a device that refuses a second
+  open while the first lasts admits one made after the close.
 
 ### linux
 

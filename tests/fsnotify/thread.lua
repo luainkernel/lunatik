@@ -20,7 +20,7 @@ local function body()
 end
 
 local watch = fsnotify.watch(report)
-watch:mark(WATCHED, fs.OPEN)
+watch:mark(WATCHED, fs.OPEN | fs.CLOSE_NOWRITE)
 
 return body
 

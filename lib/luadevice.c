@@ -394,7 +394,9 @@ static int luadevice_stop(lua_State *L)
 *   - `release` (function): runs when the last reference to an open file is closed,
 *     the final close(2). Signature: `function(driver_table, file)`.
 *     Expected to return nothing. A file still open when its device stops gets no `release`,
-*     and a `release` that cannot start for lack of memory is logged and never runs.
+*     nor does one closed under the lock of the device's runtime, as when that runtime stops
+*     another whose script has the device open, and a `release` that cannot start for lack of
+*     memory is logged and never runs.
 *
 *   A read returns end of file when its callback returns an empty string, `nil` or zero.
 *
