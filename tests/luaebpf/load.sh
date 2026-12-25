@@ -33,12 +33,12 @@ status=$?
 pinned=$(ls "$LUAEBPF_ROOT/loader" 2>/dev/null | tr '\n' ' ')
 listed=$(lunatik list)
 opened=$(dmesg_since | grep -c "luaebpf loader test pass")
-linked=$(bpftool -j link show pinned "$LUAEBPF_ROOT/loader/loader-link" 2>/dev/null | grep -oP '"prog_id":\K[0-9]+')
+linked=$(bpftool -j link show pinned "$LUAEBPF_ROOT/loader/loader-$LUAEBPF_DEV-link" 2>/dev/null | grep -oP '"prog_id":\K[0-9]+')
 attached=$(luaebpf_attached)
 lunatik stop tests/luaebpf/loader > /dev/null 2>&1
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run exited $status"; }
-[ "$pinned" = "counts loader-link luaebpf_errors luaebpf_errors-lines " ] || fail "luaebpf: the script's root holds '$pinned'"
+[ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines " ] || fail "luaebpf: the script's root holds '$pinned'"
 grep -qxF tests/luaebpf/loader <<< "$listed" || fail "luaebpf: lunatik list says '$listed'"
 [ "$opened" -eq 1 ] || fail "luaebpf: the kernel script did not open the map by its pin path"
 [ -n "$linked" ] && [ "$linked" = "$attached" ] ||
@@ -57,7 +57,7 @@ left=$(ls -d "$LUAEBPF_ROOT/alone" 2>/dev/null)
 detached=$(luaebpf_attached)
 
 [ "$status" -eq 0 ] && [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run of alone exited $status"; }
-[ "$pinned" = "alone-link " ] || fail "luaebpf: the root of a program with no kernel script holds '$pinned'"
+[ "$pinned" = "alone-$LUAEBPF_DEV-link " ] || fail "luaebpf: the root of a program with no kernel script holds '$pinned'"
 [ -n "$attached" ] || fail "luaebpf: $LUAEBPF_DEV carries no program"
 grep -qxF tests/luaebpf/alone <<< "$listed" && fail "luaebpf: a program with no kernel script registered a runtime"
 [ "$halted" -eq 0 ] && [ -z "$left" ] && [ -z "$detached" ] ||

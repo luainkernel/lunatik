@@ -14,7 +14,9 @@ sudo pacman -S git lua clang llvm m4 libbpf libpcap pkg-config base-devel pahole
 ```
 
 `make` builds `luaebpf.loader`, which loads the compiled programs, against libbpf 1.0 or later,
-which Ubuntu packages from 23.04.
+which Ubuntu packages from 23.04. `make install` also installs the compiler's own command,
+[`luaebpf`](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#the-command), under
+`/usr/local/bin`.
 
 The command line tool runs under `/usr/bin/lua5.5`, and the build calls `lua5.5`. Ubuntu packages
 Lua 5.5 from 26.04 and Debian from testing. Where the distribution does not carry it yet, build the

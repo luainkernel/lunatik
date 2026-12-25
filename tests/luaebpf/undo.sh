@@ -54,14 +54,14 @@ mkdir -p "$LUAEBPF_ROOT" && mount -t tmpfs luaebpf "$LUAEBPF_ROOT" ||
 luaebpf_undone "a map pin off bpffs fails the load with libbpf's reason and leaves nothing" \
 	loader 1 "$LUAEBPF_ROOT/loader/counts is not on BPF FS" --dev="$LUAEBPF_DEV"
 luaebpf_undone "a link pin that fails takes the attached program off the device" \
-	alone 1 "couldn't pin $LUAEBPF_ROOT/alone/alone-link" --dev="$LUAEBPF_DEV"
+	alone 1 "couldn't pin $LUAEBPF_ROOT/alone/alone-$LUAEBPF_DEV-link" --dev="$LUAEBPF_DEV"
 umount "$LUAEBPF_ROOT" || fail "luaebpf: the case could not unmount $LUAEBPF_ROOT"
 
 mkdir -p "$LUAEBPF_ROOT/loader"
-bpftool map create "$LUAEBPF_ROOT/loader/loader-link" type array key 4 value 4 entries 1 name stale ||
+bpftool map create "$LUAEBPF_ROOT/loader/loader-$LUAEBPF_DEV-link" type array key 4 value 4 entries 1 name stale ||
 	fail "luaebpf: the case could not pin a map under a link's name"
 luaebpf_undone "a stale link pin the run cannot detach removes the root and exits 1" \
-	loader 1 "couldn't (open|detach) $LUAEBPF_ROOT/loader/loader-link" --dev="$LUAEBPF_DEV"
+	loader 1 "couldn't (open|detach) $LUAEBPF_ROOT/loader/loader-$LUAEBPF_DEV-link" --dev="$LUAEBPF_DEV"
 
 check_dmesg
 ktap_totals
