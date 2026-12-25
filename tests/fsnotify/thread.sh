@@ -13,6 +13,10 @@
 # sees the kthread and skips the delivery. Without it the kthread would block on
 # the mutex it holds and the stop that waits for it would never return.
 #
+# The body closes the file too, and file:close releases it under the same lock, so
+# the close is skipped like the open. A release left to a worker would wait for
+# the body to return and then deliver it.
+#
 # The guard is not proved by removing it: that reproduces the hang, and a kernel
 # thread stuck on its own mutex costs the shared host a reboot. What
 # discriminates instead is observer.lua, a second script in its own runtime
@@ -56,8 +60,8 @@ echo "$output" | grep -qF "fsnotify thread test pass" || \
 ktap_pass "a thread body that opens the path its runtime watches returns"
 
 echo "$output" | grep -qF "fsnotify thread test fail" && \
-	fail "the event was delivered on the lock the thread body holds"
-ktap_pass "the nested event was skipped, not delivered"
+	fail "the callback ran for the thread body's own open or close"
+ktap_pass "the nested open and close were skipped, not delivered"
 
 seen=$(echo "$output" | grep -cF "fsnotify observer test note")
 [ "$seen" -eq 1 ] || fail "the observer saw $seen opens, expected the thread body's"
