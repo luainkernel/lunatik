@@ -14,8 +14,6 @@ INCLUDE_PATH := ${MODULES_BUILD_PATH}/include
 
 LUA ?= lua5.5
 LUA_PATH = $(shell $(LUA) -E -e 'print(package.path:match("([^;]*)/%?%.lua;"))')
-LUA_CPATH = $(shell $(LUA) -E -e 'print(package.cpath:match("([^;]*)/%?%.so;"))')
-LUAEBPF_INSTALL_PATH = ${LUA_PATH}/luaebpf
 
 LUNATIK_INSTALL_PATH = /usr/local/sbin
 LUNATIK_EBPF_INSTALL_PATH = /usr/local/lib/bpf/lunatik
@@ -29,23 +27,14 @@ LN = ln -sf
 DOC_TAGS ?= ${shell git tag --points-at HEAD --list 'v*' 2>/dev/null}
 INSTALL = install -o root -g root
 
-# luac built with the host compiler from the same lua/ sources and _KERNEL configuration as lunatik.ko
+# luac built with the host compiler from the same lua/ sources and _KERNEL configuration as lunatik.ko;
+# LUNATIC_CFLAGS, whose paths are absolute for it, also builds luaebpf's table of what a chunk lunatic writes holds
 HOSTCC ?= cc
 LUNATIC := bin/lunatic
 LUNATIC_CORE := lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes \
 	lparser lstate lstring ltable ltm lundump lvm lzio lauxlib
 LUNATIC_SRCS := luac/luac.c $(addprefix lua/,$(addsuffix .c,$(LUNATIC_CORE)))
-LUNATIC_CFLAGS := -std=gnu99 -O2 -Wall -D_KERNEL -DLUA_USE_LINUX -I. -Ilua
-
-# what reading and rewriting a chunk takes from lua/, printed by luaebpf/bytecode.c built as lunatic
-# is and as the CLI's Lua is, so a chunk lunatic writes loads in the CLI's Lua
-LUAEBPF_BYTECODE := luaebpf/bytecode
-LUAEBPF_TABLES := ${LUAEBPF_BYTECODE}/kernel.lua ${LUAEBPF_BYTECODE}/host.lua
-LUAEBPF_TABLES_SRCS := luaebpf/bytecode.c lua/lopcodes.c
-
-# luaebpf.loader: a C module of the CLI's Lua, built against lua/ as that Lua is, over libbpf
-LOADER := luaebpf/loader.so
-LOADER_CFLAGS := -std=gnu99 -O2 -Wall -fPIC -shared -DLUA_USE_LINUX -Ilua
+LUNATIC_CFLAGS := -std=gnu99 -O2 -Wall -D_KERNEL -DLUA_USE_LINUX -I${CURDIR} -I${CURDIR}/lua
 
 # a program file's object goes under LUAEBPF_OBJECTS_INSTALL_PATH at its script's path, where `lunatik run <script>` looks for it;
 # the compiler reads the context's layout from the running kernel's BTF, so a kernel that publishes none, or an
@@ -101,29 +90,19 @@ AUTOGEN_KEY := $(KERNEL_RELEASE)|$(LUNATIK_MODULES)
 	tests_install tests_uninstall \
 	ebpf ebpf_install ebpf_uninstall
 
-all: lunatik_sym.h lunatik_prefix.h autogen ${LUNATIC} ${LUAEBPF_TABLES} ${LOADER}
+all: lunatik_sym.h lunatik_prefix.h autogen ${LUNATIC}
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} $(LUNATIK_CONFIG_FLAGS)
+	${MAKE} -C luaebpf LUNATIK=${CURDIR} LUNATIC_CFLAGS="${LUNATIC_CFLAGS}"
 
 ${LUNATIC}: ${LUNATIC_SRCS} $(wildcard lua/*.h) lunatik_conf.h
 	${HOSTCC} ${LUNATIC_CFLAGS} -o $@ ${LUNATIC_SRCS}
-
-${LUAEBPF_BYTECODE}/kernel.lua: TABLES_CFLAGS := ${LUNATIC_CFLAGS}
-${LUAEBPF_BYTECODE}/host.lua: TABLES_CFLAGS := -std=gnu99 -O2 -Wall -DLUA_USE_LINUX -Ilua
-${LUAEBPF_TABLES}: ${LUAEBPF_TABLES_SRCS} $(wildcard lua/*.h) lunatik_conf.h
-	${MKDIR} ${LUAEBPF_BYTECODE}
-	${HOSTCC} ${TABLES_CFLAGS} -o $@.bin ${LUAEBPF_TABLES_SRCS}
-	./$@.bin > $@
-	${RM} $@.bin
-
-${LOADER}: luaebpf/loader.c $(wildcard lua/*.h)
-	${HOSTCC} ${LOADER_CFLAGS} -o $@ $< -lbpf
 
 clean:
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} clean
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR}/autogen clean
 	${MAKE} -C examples/filter clean
-	${RM} lunatik_sym.h lunatik_prefix.h ${LUNATIC} ${LOADER}
-	${RM} -r ${LUAEBPF_BYTECODE}
+	${MAKE} -C luaebpf LUNATIK=${CURDIR} clean
+	${RM} lunatik_sym.h lunatik_prefix.h ${LUNATIC}
 	${RM} -r lib/linux
 	${RM} autogen/lunatik/*.lua autogen/linux/*.lua \
 		autogen/dump_*.c autogen/dump_*.pp \
@@ -178,15 +157,8 @@ scripts_install:
 	${LN} ${SCRIPTS_INSTALL_PATH}/class.lua ${LUA_PATH}/lunatik/class.lua
 	${INSTALL} -D -m 0755 bin/lunatik ${LUNATIK_INSTALL_PATH}/lunatik
 	${INSTALL} -D -m 0755 ${LUNATIC} ${LUNATIK_INSTALL_PATH}/lunatic
-	${INSTALL} -D -m 0755 ${LOADER} ${LUA_CPATH}/luaebpf/loader.so
 	${MKDIR} ${LUAEBPF_OBJECTS_INSTALL_PATH} # lunatik bpf -o writes here by hand, and INSTALL_BPF makes it only where it compiles
-	${RM} -r ${LUAEBPF_INSTALL_PATH}
-	${MKDIR} ${LUAEBPF_INSTALL_PATH}/bytecode ${LUAEBPF_INSTALL_PATH}/emit ${LUAEBPF_INSTALL_PATH}/lib/bpf
-	${INSTALL} -m 0644 luaebpf/*.lua ${LUAEBPF_INSTALL_PATH}
-	${INSTALL} -m 0644 ${LUAEBPF_TABLES} ${LUAEBPF_INSTALL_PATH}/bytecode
-	${INSTALL} -m 0644 luaebpf/emit/*.lua ${LUAEBPF_INSTALL_PATH}/emit
-	${INSTALL} -m 0644 luaebpf/lib/*.lua ${LUAEBPF_INSTALL_PATH}/lib
-	${INSTALL} -m 0644 luaebpf/lib/bpf/*.lua ${LUAEBPF_INSTALL_PATH}/lib/bpf
+	${MAKE} -C luaebpf LUNATIK=${CURDIR} install
 
 scripts_uninstall:
 	${RM} ${SCRIPTS_INSTALL_PATH}/driver.lua
@@ -207,8 +179,8 @@ scripts_uninstall:
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/set
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/linux
 	${RM} ${LUNATIK_INSTALL_PATH}/lunatik ${LUNATIK_INSTALL_PATH}/lunatic
-	${RM} -r ${LUAEBPF_INSTALL_PATH}
-	${RM} -r ${LUA_PATH}/lunatik ${LUA_CPATH}/luaebpf
+	${RM} -r ${LUA_PATH}/lunatik
+	${MAKE} -C luaebpf LUNATIK=${CURDIR} uninstall
 
 # the running kernel's BTF, which vmlinux.h dumps, carries the sched_ext types only with sched_ext
 SCHED_EXT := $(wildcard /sys/kernel/sched_ext)

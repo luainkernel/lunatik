@@ -40,7 +40,7 @@ INSTALLED=$LUAEBPF_SCRIPTS/bare.lua
 LUAEBPF_RUNS="bare loader plain"
 DEVICE=/dev/lunatik
 REFUSAL="lunatik: $DEVICE: Permission denied"
-PINNED="counts loader-link luaebpf_errors luaebpf_errors-lines "
+PINNED="counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines "
 trap 'rm -f "$INSTALLED"; cleanup' EXIT
 
 # barred <mode> <argument>...: the CLI over a node of the driver with that mode
@@ -68,7 +68,7 @@ output=$(closed list 2>&1) || { comment "$output"; fail "luaebpf: the closed dri
 output=$(closed run --dev="$LUAEBPF_DEV" tests/luaebpf/bare 2>&1)
 status=$?
 pinned=$(pinned bare)
-linked=$(bpftool -j link show pinned "$LUAEBPF_ROOT/bare/loader-link" 2>/dev/null | grep -oP '"prog_id":\K[0-9]+')
+linked=$(bpftool -j link show pinned "$LUAEBPF_ROOT/bare/loader-$LUAEBPF_DEV-link" 2>/dev/null | grep -oP '"prog_id":\K[0-9]+')
 attached=$(luaebpf_attached)
 listed=$(lunatik list)
 
@@ -159,7 +159,8 @@ lunatik stop tests/luaebpf/bare tests/luaebpf/loader tests/luaebpf/plain > /dev/
 	{ comment "$plain"; fail "luaebpf: a second closed run of plain, which has no object, exited $refused"; }
 [ "$halted" -eq 1 ] && [ "$stopped" = "$REFUSAL" ] ||
 	{ comment "$stopped"; fail "luaebpf: the closed stop of bare and loader exited $halted"; }
-[ "$roots" = "$PINNED$PINNED" ] && [ "$second" = "$first" ] && grep -qxF tests/luaebpf/loader <<< "$listed" ||
+[ "$roots" = "${PINNED/$LUAEBPF_DEV/$LUAEBPF_PEER}$PINNED" ] && [ "$second" = "$first" ] &&
+	grep -qxF tests/luaebpf/loader <<< "$listed" ||
 	fail "luaebpf: the refused stop left '$roots' and programs '$second' where the runs attached '$first'"
 ktap_pass "luaebpf: with the driver closed, a stop with a runtime to halt fails before it touches any script"
 
