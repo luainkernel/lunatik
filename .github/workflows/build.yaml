@@ -136,11 +136,11 @@ jobs:
       run: |
         dest="$RUNNER_TEMP/install"
         # a release no runner runs, so no program file compiles: make exports LUA_PATH, here with no ?, to the CLI, which would find no library
-        prefix=(INSTALL=install MODULES_INSTALL_PATH="$dest/kernel" SCRIPTS_INSTALL_PATH="$dest/lua" LUA_PATH="$dest/share" LUA_CPATH="$dest/lib" LUNATIK_INSTALL_PATH="$dest/bin" LUAEBPF_OBJECTS_INSTALL_PATH="$dest/bpf" LUNATIK_TESTS_INSTALL_PATH="$dest/tests" KERNEL_RELEASE=lunatik-none)
+        prefix=(INSTALL=install MODULES_INSTALL_PATH="$dest/kernel" SCRIPTS_INSTALL_PATH="$dest/lua" LUA_PATH="$dest/share" LUA_CPATH="$dest/lib" LUNATIK_INSTALL_PATH="$dest/bin" BIN_INSTALL_PATH="$dest/bin" LUAEBPF_OBJECTS_INSTALL_PATH="$dest/bpf" LUNATIK_TESTS_INSTALL_PATH="$dest/tests" TESTS_INSTALL_PATH="$dest/luaebpf" TESTS_SCRIPTS_INSTALL_PATH="$dest/lua/tests_luaebpf" KERNEL_RELEASE=lunatik-none)
         # what an earlier build and install leave: a module and a script the tree dropped and a file in each directory it owns
         mkdir -p "$dest/kernel/lunatik"
         touch "$dest/kernel/lunatik/stale.ko" lib/stale.ko
-        for d in lua/{lunatik,socket,netlink,syscall,crypto,bpf,set,skb,linux,examples,tests} share/luaebpf tests; do mkdir -p "$dest/$d"; touch "$dest/$d/stale.lua"; done
+        for d in lua/{lunatik,socket,netlink,syscall,crypto,bpf,set,skb,linux,examples,tests,tests_luaebpf} share/luaebpf tests luaebpf; do mkdir -p "$dest/$d"; touch "$dest/$d/stale.lua"; done
         touch "$dest/lua/driver.lua"
         # what other installs put in each prefix, which make keeps: a file beside the tree's and a directory it does not own
         kept=("$dest/lua/kept.lua" "$dest/lua/kept/kept.lua" "$dest/kernel/kept/kept.ko" "$dest/share/kept.lua" "$dest/lib/kept.so" "$dest/bin/kept")
@@ -151,6 +151,8 @@ jobs:
         for m in $modules; do
           nm "$dest/kernel/lunatik/$m.ko" | grep -q ' [Tt] ' || { echo "couldn't find code in $m.ko"; exit 1; }
         done
+        # luaebpf's own Makefile installs its command, without which its suite skips every case
+        test -x "$dest/bin/luaebpf" || { echo "make install installed no luaebpf"; exit 1; }
         # where a program file compiled by hand goes, on an install that compiled none
         test -d "$dest/bpf" || { echo "make install made no directory for compiled objects"; exit 1; }
         # the objects an earlier install compiled there, and those compiled by hand, which a second install keeps
@@ -176,6 +178,12 @@ jobs:
         # btf_install copies the running release's BTF, the release it takes with KERNEL_RELEASE unset
         make btf_install BTF_INSTALL_PATH="$dest/btf" && cmp /sys/kernel/btf/vmlinux "$dest/btf/vmlinux" || { echo "make btf_install did not copy the running release's BTF"; exit 1; }
         echo "Lunatik built successfully for kernel ${{ matrix.kernel-version }}"
+    - name: Check clean
+      # luaebpf's own Makefile removes what make built in the mount, which git ignores
+      run: |
+        make clean MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"
+        left=$(git -C luaebpf status --porcelain --ignored)
+        test -z "$left" || { echo "make clean left $left"; exit 1; }
     - name: Build with clang
       # a module takes the compiler of its kernel, so an option only GCC knows stops the build on a clang one
       if: matrix.kernel-version == '6.18'
