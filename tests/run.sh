@@ -58,6 +58,7 @@ run_suite "$DIR/linux/run.sh"
 run_suite "$DIR/lua/run.sh"
 run_suite "$DIR/luac/run.sh"
 run_suite "$DIR/luaebpf/run.sh"
+run_suite /usr/local/share/luaebpf/tests/run.sh # the compiler's, which luaebpf's Makefile installs
 run_suite "$DIR/probe/run.sh"
 run_suite "$DIR/hid/run.sh"
 run_suite "$DIR/notifier/run.sh"
