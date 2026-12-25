@@ -353,6 +353,14 @@
  those, mark the filesystem, or the directory, with <code>EVENT_ON_CHILD</code> for a change
  to a file in it.</p>
 
+<p> A directory&rsquo;s mark never reports the <code>DELETE_SELF</code> or <code>MOVE_SELF</code> of a file or
+ directory in it, nor the <code>ATTRIB</code> of a file&rsquo;s link count changing, on a link or an
+ unlink, even with <code>EVENT_ON_CHILD</code>: for those, mark the file itself or the
+ filesystem. The directory&rsquo;s mark can report the names in it instead, with
+ <code>CREATE</code>, <code>DELETE</code>, <code>MOVED_FROM</code> and <code>MOVED_TO</code>. A <code>DELETE</code> does not mean that the
+ file is gone, as it may have another link or still be open, and a file that a
+ rename replaces gets no <code>DELETE</code>.</p>
+
 <p> <code>EVENT_ON_CHILD</code> reaches a file through its parent in the directory cache. A
  file reached through a disconnected dentry, opened by handle with
  <code>open_by_handle_at</code> after the cache dropped its entry, has no parent there:
@@ -769,7 +777,7 @@ watch:<span class="function-name">mark</span>(<span class="string">"/tmp/scratch
 <a href="../../5.1/modules/fsnotify.html">5.1 docs</a> ·
 <a href="../../5.0/modules/fsnotify.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-25 19:37:29</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-25 19:39:45</span>
 </div>
 </footer>
 </body>
