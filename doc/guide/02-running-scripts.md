@@ -288,11 +288,20 @@ object and no `<script>.lua` runs the program alone, with no runtime: it takes n
 `--percpu`, and with no runtime to refuse it, a second run redeploys it. Its run and its stop write
 nothing to `/dev/lunatik` and load no module, so a program of it that calls the runtime loads only
 where `lunatik load` has loaded the module that registers the call. `--dev` is required where
-there is an object and refused where there is none, both exiting 2 with the usage. A name with a
+there is an object, unless it holds a scheduler, and refused where there is none, both exiting 2
+with the usage. A name with a
 dot has no root, since bpffs refuses the dot, and neither has one with an empty component, a leading
 or a doubled `/`, which would spell the root of a run registered under the other spelling: its run
 is refused, and its stop reaches no root. A TC program needs a libbpf
 of 1.3.0 or later, where tcx begins; below it `run` refuses with `tcx needs libbpf 1.3.0`.
+
+An object whose program is a **scheduler**, a `sched_ext` `struct_ops` the kernel registers as a
+unit rather than a program it attaches to a device, takes no `--dev`: `run` loads its maps, starts
+the runtime where a kernel script sits beside it, registers the scheduler and pins the link that
+holds it at `/sys/fs/bpf/lunatik/<script>/<name>-link`, so it stays registered once the command has
+exited, and `stop` unregisters it. `--dev` on a scheduler is refused, `<script> is a scheduler and
+takes no device`, exiting 2 with the usage, as a missing one is on a program that needs it. Declaring
+a scheduler is [Schedulers](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#schedulers).
 
 ```Shell
 sudo lunatik bpf -o /usr/local/lib/bpf/luaebpf/filter.bpf.o filter.bpf.lua
