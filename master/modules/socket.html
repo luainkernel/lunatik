@@ -828,7 +828,14 @@ sock:<span class="function-name">setsockopt</span>(sk.sol.SOCKET, sk.so.RCVTIMEO
     <dt id="new"><a name="new"></a><strong>new (family, type, protocol[, pid])</strong></dt>
     <dd>
     Creates a new socket object.
- This function is the primary way to create a socket.
+ This function is the primary way to create a socket.</p>
+
+<p> An <code>AF_NETLINK</code> socket carries the credentials of the task that creates it, which the kernel reads
+ wherever it asks who opened a netlink socket. Among those reads, it asks them for <code>CAP_NET_BROADCAST</code>
+ before it delivers an event of another network namespace, which <code>NETLINK_LISTEN_ALL_NSID</code> requests,
+ and for <code>CAP_NET_ADMIN</code>, beside those of the task that makes the call, before it serves an rtnetlink
+ request that names another namespace by its id, and it spells the user ids of a <code>NETLINK_SOCK_DIAG</code>
+ reply in their user namespace.
 
 
     <h3>Parameters</h3>
@@ -912,7 +919,7 @@ sock:<span class="function-name">setsockopt</span>(sk.sol.SOCKET, sk.so.RCVTIMEO
 <a href="../../5.1/modules/socket.html">5.1 docs</a> ·
 <a href="../../5.0/modules/socket.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 13:20:35</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 13:28:40</span>
 </div>
 </footer>
 </body>
