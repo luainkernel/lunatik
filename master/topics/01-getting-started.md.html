@@ -205,7 +205,9 @@ sudo pacman -S git lua clang llvm m4 libbpf libpcap pkg-config base-devel pahole
 
 
 <p><code>make</code> builds <code>luaebpf.loader</code>, which loads the compiled programs, against libbpf 1.0 or later,
-which Ubuntu packages from 23.04.</p>
+which Ubuntu packages from 23.04. <code>make install</code> also installs the compiler&rsquo;s own command,
+<a href="https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#the-command"><code>luaebpf</code></a>, under
+<code>/usr/local/bin</code>.</p>
 
 <p>The command line tool runs under <code>/usr/bin/lua5.5</code>, and the build calls <code>lua5.5</code>. Ubuntu packages
 Lua 5.5 from 26.04 and Debian from testing. Where the distribution does not carry it yet, build the
@@ -338,7 +340,7 @@ and remove <code>/etc/kernel/postinst.d/zz-update-lunatik</code> if you installe
 <a href="../../5.1/topics/01-getting-started.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/01-getting-started.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 11:22:29</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 12:13:26</span>
 </div>
 </footer>
 </body>

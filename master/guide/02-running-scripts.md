@@ -231,9 +231,9 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
    path;
 3. attaches every program the object declares to `<ifname>`, an XDP program to the device and a TC
    one to its tcx ingress or egress, and pins each link at
-   `/sys/fs/bpf/lunatik/<script>/<program>-link`, which keeps the program attached once the command
-   has exited. bpffs refuses a dot in a name, so the suffix takes a hyphen, which no map name
-   carries.
+   `/sys/fs/bpf/lunatik/<script>/<program>-<device>-link`, which keeps the program attached once
+   the command has exited. bpffs refuses a dot in a name, so the pin spells each dot of the
+   device's name `%`, and the suffix takes a hyphen, which no map name carries.
 
 ```
   sudo lunatik run --dev=eth0 filter
@@ -254,7 +254,7 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
              |
              | 5. attach each program to eth0, an XDP program to the
              |    device, a TC one to its tcx ingress or egress, and pin
-             |    its link at /sys/fs/bpf/lunatik/filter/<program>-link
+             |    its link at /sys/fs/bpf/lunatik/filter/<program>-eth0-link
              v
   the command exits; the pinned link keeps the program on eth0
 
@@ -268,9 +268,9 @@ The maps exist before the script opens them, and the programs attach once the ru
 failure at any step undoes the steps before it and exits 1 with that step's message, the verifier's
 own log when the kernel rejects a program, which quotes the Lua line; libbpf's own warnings, which
 name what failed where the kernel logs nothing, print on stderr before it. Once attached, a program
-drops a packet it cannot compute, with `XDP_ABORTED` or `TC_ACT_SHOT`, logs the error Lua raises
-there to the kernel's trace ring and counts the stop at its line, which
-`lunatik bpf --errors <script>` reports, as
+returns its error verdict for a packet it cannot compute, `XDP_ABORTED` or `TC_ACT_SHOT` where it
+names none, which drop the packet, logs the error Lua raises there to the kernel's trace ring and
+counts the stop at its line, which `lunatik bpf --errors <script>` reports, as
 [When a program cannot be compiled or computed](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed)
 says. `lunatik stop <script>`
 runs it backwards: it detaches each link, stops the runtime and removes the pins, the root and each
