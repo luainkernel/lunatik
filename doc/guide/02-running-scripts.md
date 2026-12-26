@@ -6,7 +6,9 @@
 usage: lunatik [-h | -V]
        lunatik [-i] [-e <chunk>]
        lunatik load | unload | reload | status
-       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>] <script>
+       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>]... <script>
+       lunatik attach --dev=<ifname> [--dev=<ifname>]... <script>
+       lunatik detach --dev=<ifname> [--dev=<ifname>]... <script>
        lunatik spawn <script>
        lunatik stop <script>...
        lunatik list
@@ -23,8 +25,8 @@ usage: lunatik [-h | -V]
 * `-i`, `--interactive`: enter the REPL after `-e`
 * `-c <context>`, `--context=<context>`: the context `run` creates the runtime in
 * `-p`, `--percpu`: `run` creates one runtime per CPU id
-* `--dev=<ifname>`: the device `run` attaches the script's compiled program to (see
-  [Compiled programs](#compiled-programs))
+* `--dev=<ifname>`: a device `run` or `attach` attaches the script's compiled program to, or `detach`
+  takes it off, given once for each device (see [Compiled programs](#compiled-programs))
 * `-o <object>`, `--output=<object>`: the object `bpf` writes
 * `--btf=<file>`: the kernel BTF `bpf` reads the types of, `/sys/kernel/btf/vmlinux` by default
   (see [Program files](#program-files))
@@ -52,7 +54,12 @@ usage: lunatik [-h | -V]
   [When a program cannot be compiled or computed](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed))
 * `list`: show which runtime environments are currently running, one script a line, in order of name;
   it loads no module, and prints nothing where none is loaded
-* `run [-c softirq | hardirq] [-p] [--dev=<ifname>] <script>`: create a new runtime environment to run the script `/lib/modules/lua/<script>.lua`; pass `--context=softirq` for hooks that fire in softirq context (netfilter, XDP), or `--context=hardirq` for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass `--percpu` to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with `lunatik.cpu()`; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see [Per-CPU scripts](03-percpu.md). Where `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, `run` also loads and attaches that program: see [Compiled programs](#compiled-programs)
+* `run [-c softirq | hardirq] [-p] [--dev=<ifname>]... <script>`: create a new runtime environment to run the script `/lib/modules/lua/<script>.lua`; pass `--context=softirq` for hooks that fire in softirq context (netfilter, XDP), or `--context=hardirq` for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass `--percpu` to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with `lunatik.cpu()`; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see [Per-CPU scripts](03-percpu.md). Where `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, `run` also loads and attaches that program: see [Compiled programs](#compiled-programs)
+* `attach --dev=<ifname> [--dev=<ifname>]... <script>`:
+  attach the compiled program of a running script to more devices (see
+  [The devices of a run](#the-devices-of-a-run))
+* `detach --dev=<ifname> [--dev=<ifname>]... <script>`: take the compiled program of a running script off
+  the devices named, leaving the others (see [The devices of a run](#the-devices-of-a-run))
 * `spawn <script>`: create a new runtime environment for the script `/lib/modules/lua/<script>.lua`,
   always in process context, and run the function it returns in a kernel thread; it takes no
   context and no percpu, and the function follows the rules of *Kernel threads* below
@@ -221,7 +228,7 @@ CLI's Lua would, so a Lua or C module the host installs never stands in for a ke
 ## Compiled programs
 
 When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled from
-`<script>.bpf.lua`, `lunatik run --dev=<ifname> <script>`:
+`<script>.bpf.lua`, `lunatik run --dev=<ifname> [--dev=<ifname>]... <script>`:
 
 1. takes down what a previous run of the script left under `/sys/fs/bpf/lunatik/<script>/`, then
    creates the maps the program file declares and pins each there under its name, beside
@@ -229,8 +236,8 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
    `luaebpf_errors-lines`, the lines of their places;
 2. starts the runtime for `<script>.lua`, when there is one, whose script opens those maps by that
    path;
-3. attaches every program the object declares to `<ifname>`, an XDP program to the device and a TC
-   one to its tcx ingress or egress, and pins each link at
+3. attaches every program the object declares to each device named, an XDP program to the device and
+   a TC one to its tcx ingress or egress, and pins each link at
    `/sys/fs/bpf/lunatik/<script>/<program>-<device>-link`, which keeps the program attached once
    the command has exited. bpffs refuses a dot in a name, so the pin spells each dot of the
    device's name `%`, and the suffix takes a hyphen, which no map name carries.
@@ -307,4 +314,29 @@ puts the object at the path of the script it belongs to under `/usr/local/lib/bp
 `examples/` and `tests/` there, so an object it does not compile again does not stay. Neither the
 program file nor the object goes under `/lib/modules/lua/`: the body runs on the host, `lunatik run`
 loads the object, and the kernel's `require` reads neither.
+
+### The devices of a run
+
+`--dev` is given once for each device, and naming one twice exits 2 with the usage. The run loads the
+object once, so every device runs the same programs over one set of maps, and a value written into a
+map is seen on all of them. A failure on any device undoes the whole run.
+
+`lunatik attach` and `lunatik detach` change the devices of a running script and leave its runtime, its
+maps and its other devices alone; neither takes a `--context` or a `--percpu`:
+
+```Shell
+sudo lunatik run --dev=eth0 --dev=eth1 filter
+sudo lunatik attach --dev=eth2 filter
+sudo lunatik detach --dev=eth0 filter
+```
+
+`attach` attaches the programs the run loaded, not the object as it is now on disk. A device the run
+holds already is refused with `<script> is already running on <ifname>`, and a failure takes back the
+links that command made and leaves the others. `detach` finds a device by the name its link was pinned
+under, so it also takes off one that has left the host, which the run holds until then. A device the
+run does not hold is refused with `<script> is not running on <ifname>`, and a detach of every device
+it holds, which is what `lunatik stop` is for, with
+`detach would leave <script> on no device; lunatik stop takes it down`, both before anything is
+detached. A script whose compiled program runs nowhere is refused by both with
+`<script> is not running on any device`. Each of these refusals exits 1.
 
