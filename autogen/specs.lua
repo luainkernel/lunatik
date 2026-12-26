@@ -18,7 +18,7 @@
 -- @field as     Lua key for the layout (struct specs); defaults to `struct`
 -- @field fields the struct's scalar fields (struct specs); order is free
 --   (sorted by offset), but list them all, as gaps become padding and
---   non-scalar fields fail the build
+--   non-scalar fields fail the build; a nested struct's field is its path, `rate.rate`
 
 return {
 	{ header = "uapi/linux/if_ether.h", prefix = "ETH_P_", module = "eth.proto",
@@ -91,6 +91,9 @@ return {
 	{ header = "linux/limits.h", prefix = "S16_", module = "limits.s16",
 		desc = "Limits of the kernel's `s16`, the type of `struct bpf_insn`'s `off`, the most a jump spans.",
 		include = { "MIN", "MAX" } },
+	{ header = "linux/limits.h", prefix = "U32_", module = "limits.u32",
+		desc = "Limits of the kernel's `u32`, the type of `struct tc_ratespec`'s `rate`, the most it holds.",
+		include = { "MAX" } },
 	{ header = "linux/ratelimit_types.h", prefix = "DEFAULT_RATELIMIT_", module = "ratelimit.default",
 		desc = "The kernel's default rate limit: `BURST` messages every `INTERVAL` jiffies.",
 		include = { "INTERVAL", "BURST" } },
@@ -99,6 +102,15 @@ return {
 		exclude = { "TC_ACT_EXT_", "TC_ACT_VALUE_MAX" } },
 	{ header = "uapi/linux/pkt_sched.h", prefix = "TC_H_", module = "tc.h",
 		desc = "TC handles." },
+	{ header = "uapi/linux/pkt_sched.h", prefix = "TC_HTB_", module = "tc.htb",
+		desc = "Limits and protocol version of the htb queueing discipline (TC_HTB_*)." },
+	{ header = "uapi/linux/pkt_sched.h", prefix = "TCA_HTB_", module = "tc.htb.attr",
+		desc = "Option attribute types of the htb queueing discipline (TCA_HTB_*)." },
+	{ header = "uapi/linux/pkt_sched.h", module = "tc.layout", struct = "tc_htb_glob",
+		desc = "Queueing discipline option layouts.",
+		fields = { "version", "rate2quantum", "defcls", "debug", "direct_pkts" } },
+	{ header = "uapi/linux/pkt_sched.h", module = "tc.layout", struct = "tc_htb_opt",
+		fields = { "rate.rate", "ceil.rate", "buffer", "cbuffer", "quantum", "level", "prio" } },
 	{ header = "linux/sched.h", prefix = "TASK_", module = "task",
 		desc = "Task state flags.",
 		include = { "RUNNING", "INTERRUPTIBLE", "UNINTERRUPTIBLE", "PARKED", "DEAD", "WAKEKILL", "WAKING",
@@ -188,6 +200,8 @@ return {
 		include = { "ROUTE", "GENERIC" } },
 	{ header = "uapi/linux/netlink.h", prefix = "NLM_F_", module = "netlink.flag",
 		desc = "Netlink message flags (NLM_F_*)." },
+	{ header = "uapi/linux/netlink.h", prefix = "NLA_F_", module = "netlink.attr_flag",
+		desc = "Netlink attribute type flags (NLA_F_*)." },
 	{ header = "uapi/linux/netlink.h", prefix = "NLMSG_", module = "netlink.type",
 		desc = "Special netlink message types.",
 		include = { "NOOP", "ERROR", "DONE", "OVERRUN" } },
@@ -222,6 +236,10 @@ return {
 		desc = "rtnetlink route scopes (RT_SCOPE_*)." },
 	{ header = "uapi/linux/rtnetlink.h", prefix = "RT_TABLE_", module = "rtnetlink.table",
 		desc = "rtnetlink routing table ids (RT_TABLE_*)." },
+	{ header = "uapi/linux/rtnetlink.h", prefix = "TCA_", module = "rtnetlink.tca",
+		desc = "rtnetlink traffic control attribute types (TCA_*).",
+		include = { "UNSPEC", "KIND", "OPTIONS", "STATS", "XSTATS", "RATE", "FCNT", "STATS2", "STAB", "PAD",
+			"DUMP_INVISIBLE", "CHAIN", "HW_OFFLOAD", "INGRESS_BLOCK", "EGRESS_BLOCK", "DUMP_FLAGS", "EXT_WARN_MSG" } },
 	{ header = "uapi/linux/if.h", prefix = "IFF_", module = "iff",
 		desc = "Network device flags (IFF_*).",
 		include = { "UP", "BROADCAST", "LOOPBACK", "POINTOPOINT", "RUNNING", "MULTICAST" } },
@@ -242,6 +260,8 @@ return {
 		desc = "rtnetlink message header layouts.",
 		fields = { "rtm_family", "rtm_dst_len", "rtm_src_len", "rtm_tos", "rtm_table",
 			"rtm_protocol", "rtm_scope", "rtm_type", "rtm_flags" } },
+	{ header = "uapi/linux/rtnetlink.h", module = "rtnetlink.layout", struct = "tcmsg",
+		fields = { "tcm_family", "tcm_ifindex", "tcm_handle", "tcm_parent", "tcm_info" } },
 	{ header = "uapi/linux/if_link.h", module = "rtnetlink.layout", struct = "ifinfomsg",
 		fields = { "ifi_family", "ifi_type", "ifi_index", "ifi_flags", "ifi_change" } },
 	{ header = "uapi/linux/if_addr.h", module = "rtnetlink.layout", struct = "ifaddrmsg",

@@ -12,6 +12,8 @@ local route = require("netlink.rt.route")
 local link  = require("netlink.rt.link")
 local addr  = require("netlink.rt.addr")
 local rule  = require("netlink.rt.rule")
+local qdisc = require("netlink.rt.qdisc")
+local class = require("netlink.rt.class")
 
 local rt = {}
 
@@ -42,6 +44,20 @@ rt.addr = addr
 -- @table netlink.rt.rule
 -- @see netlink.rt.rule
 rt.rule = rule
+
+---
+-- Queueing discipline class.
+-- Open sessions using `netlink.rt.qdisc()`.
+-- @table netlink.rt.qdisc
+-- @see netlink.rt.qdisc
+rt.qdisc = qdisc
+
+---
+-- Traffic class class.
+-- Open sessions using `netlink.rt.class()`.
+-- @table netlink.rt.class
+-- @see netlink.rt.class
+rt.class = class
 
 return rt
 

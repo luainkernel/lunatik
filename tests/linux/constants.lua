@@ -21,6 +21,7 @@ local INT_MIN <const> = -0x80000000
 local INT_MAX <const> = 0x7FFFFFFF
 local S16_MIN <const> = -0x8000
 local S16_MAX <const> = 0x7FFF
+local U32_MAX <const> = 0xFFFFFFFF
 
 -- asm-generic/unistd.h defines each as the name of its __NR3264_ number
 local aliases = { "fcntl", "statfs", "fstatfs", "truncate", "ftruncate", "lseek", "sendfile", "newfstatat", "fstat",
@@ -52,6 +53,7 @@ end)
 test("a constant defined as a cast is carried where its spec lists it", function()
 	check.carries("limits.int", limits.int, { MAX = INT_MAX })
 	check.carries("limits.s16", limits.s16, { MIN = S16_MIN, MAX = S16_MAX })
+	check.carries("limits.u32", limits.u32, { MAX = U32_MAX })
 end)
 
 test("linux.errno holds each errno positive, keyed by the name linux.errname gives it", function()
