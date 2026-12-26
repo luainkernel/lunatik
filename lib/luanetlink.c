@@ -14,7 +14,7 @@
 * the message to `dev_queue_xmit`, which re-enables bottom halves, and the kernel warns
 * when that happens in a hardirq. `multicast` and `unicast` refuse a call with IRQs disabled,
 * where a softirq runtime's callback can run too, as `hid`'s `raw_event` does behind a USB host
-* controller that completes in its interrupt handler.
+* controller that completes in its interrupt handler, on a kernel booted with `threadirqs`.
 *
 * @module netlink.channel
 * @usage

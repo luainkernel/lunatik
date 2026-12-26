@@ -24,7 +24,6 @@
 
 SCRIPT=tests/crypto/kpp_status
 MODULE=kpp_status
-BUILD="/lib/modules/$(uname -r)/build"
 DIR="$(dirname "$(readlink -f "$0")")"
 TMP=""
 
@@ -46,10 +45,7 @@ lacks CONFIG_CRYPTO_ECDH && { ktap_skip "crypto/kpp_status: needs CONFIG_CRYPTO_
 
 modprobe -q crypto-ecdh # the generic driver kpp_status.c falls back to, and crypto_ecdh_decode_key's module
 TMP=$(mktemp -d)
-cp "$DIR/$MODULE.c" "$TMP/"
-echo "obj-m := $MODULE.o" > "$TMP/Kbuild"
-make -C "$BUILD" M="$TMP" modules > "$TMP/build.log" 2>&1 ||
-	{ comment "$(tail -5 "$TMP/build.log")"; fail "crypto/kpp_status: $MODULE.c did not build"; }
+build_module "$DIR/$MODULE.c" "$TMP" || fail "crypto/kpp_status: $MODULE.c did not build"
 insmod "$TMP/$MODULE.ko" || fail "crypto/kpp_status: $MODULE.ko did not load"
 
 run_test "$SCRIPT" || fail "crypto/kpp_status"

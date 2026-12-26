@@ -7,11 +7,24 @@
 * Writes a HID driver in Lua: it matches devices by `id_table`, and can fix a
 * device's report descriptor and rewrite its raw reports.
 *
-* The driver's runtime is softirq: the script runs with
-* `lunatik run -c softirq <script>`, other contexts raise
+* The driver's runtime is softirq or hardirq: the script runs with
+* `lunatik run -c softirq <script>` or `-c hardirq`, a process runtime raises
 * `runtime context mismatch`, and the callbacks, which run under that runtime's
 * lock, must not sleep. The driver stays registered until its `stop` or the end of
 * the runtime.
+*
+* The context decides which devices the driver serves. From a softirq runtime, a report
+* delivered in hardirq is dropped before `raw_event` runs, with a rate-limited warning in the
+* kernel log. A USB host controller that completes in its interrupt handler, as OHCI, UHCI and
+* musb do, delivers every report there, so the driver does not serve a device behind one, unless
+* the kernel runs interrupt handlers in threads (`threadirqs`, `CONFIG_PREEMPT_RT`). It serves
+* one behind EHCI, xHCI or dwc2, or on Bluetooth, I2C or uhid.
+*
+* From a hardirq runtime, the driver serves every device. Past the script body its callbacks run
+* with IRQs disabled, where some calls raise `not allowed with IRQs disabled`. They do not use a
+* `fifo` or a `data`, nor write an `rcu.table`, that a process or softirq runtime uses too: that runtime
+* holds the object's lock with IRQs on, and a report that interrupts it there makes the callback raise
+* or hangs the CPU. A kernel built with `CONFIG_PREEMPT_RT` creates no hardirq runtime.
 *
 * See `examples/gesture` and `examples/xiaomi`.
 * @usage
@@ -101,7 +114,11 @@ static const luaL_Reg luahid_lib[] = {
 	{NULL, NULL},
 };
 
-static const lunatik_class_t luahid_class;
+static const lunatik_class_t luahid_softirq_class;
+static const lunatik_class_t luahid_hardirq_class;
+
+#define luahid_class(L)	\
+	(lunatik_ishardirq(lunatik_toruntime(L)->opt) ? &luahid_hardirq_class : &luahid_softirq_class)
 
 /***
 * Unregisters the driver.
@@ -122,7 +139,7 @@ static int luahid_stop(lua_State *L)
 {
 	lunatik_checkarmed(L);
 	luahid_checkreplay(L);
-	lunatik_object_t *object = lunatik_checkobjectclass(L, 1, &luahid_class);
+	lunatik_object_t *object = lunatik_checkobjectclass(L, 1, luahid_class(L));
 	luahid_t *hid = (luahid_t *)object->private;
 
 	if (hid != NULL && !lunatik_isclosing(hid->runtime)) {
@@ -140,13 +157,17 @@ static const luaL_Reg luahid_mt[] = {
 	{NULL, NULL},
 };
 
-static const lunatik_class_t luahid_class = {
-	.name = "hid",
-	.methods = luahid_mt,
-	.release = luahid_release,
-	.opt = LUNATIK_OPT_SOFTIRQ | LUNATIK_OPT_SINGLE,
-	.owner = THIS_MODULE,
-};
+#define LUAHID_CLASS(context)			\
+{						\
+	.name = "hid",				\
+	.methods = luahid_mt,			\
+	.release = luahid_release,		\
+	.opt = (context) | LUNATIK_OPT_SINGLE,	\
+	.owner = THIS_MODULE,			\
+}
+
+static const lunatik_class_t luahid_softirq_class = LUAHID_CLASS(LUNATIK_OPT_SOFTIRQ);
+static const lunatik_class_t luahid_hardirq_class = LUAHID_CLASS(LUNATIK_OPT_HARDIRQ);
 
 #define LUAHID_MAXIDS	(4096)
 #define LUAHID_MAXDATA	((lua_Integer)min_t(u64, ULONG_MAX, LUA_MAXINTEGER))
@@ -349,11 +370,20 @@ static int luahid_doraw_event(lua_State *L)
 	return 0;
 }
 
+/* a softirq runtime's lock is taken with IRQs on: a hardirq that interrupted its taker never gets it */
+#define luahid_cannotlock(hid)	(in_hardirq() && !lunatik_ishardirq((hid)->runtime->opt))
+
 static int luahid_raw_event(struct hid_device *hdev, struct hid_report *report, u8 *data, int size)
 {
 	luahid_t *hid = luahid_gethid(hdev);
 	luahid_ctx_t ctx = {.data = data, .size = size, .report = report};
 	int ret;
+
+	if (luahid_cannotlock(hid)) {
+		pr_warn_ratelimited("%s: dropped a report delivered in hardirq, which needs a hardirq runtime\n",
+			hid->driver.name);
+		return -EDEADLK;
+	}
 
 	luahid_run(raw_event, &ctx, hid, hdev, ret);
 	return ret != 0 ? ret : ctx.ret;
@@ -382,7 +412,7 @@ static const char *const luahid_callbacks[] = {"probe", "report_fixup", "raw_eve
 *   - `raw_event(driver, hdev, report, raw)`: `raw` is a `data` over the report, edited
 *     in place and valid only during the call. Returning nothing or zero passes the report
 *     on and a negative errno drops it; an error, or any other return, drops it with
-*     `ECANCELED`.
+*     `ECANCELED`. In a softirq runtime, it does not run for a report delivered in hardirq.
 *   - `remove(driver, hdev)`: the device left the driver, or the HID core failed its probe
 *     after `probe` returned, so each `probe` that returned gets one `remove`; a device the
 *     driver still holds when its runtime stops gets none, and a `remove` that cannot start for
@@ -411,10 +441,10 @@ static const char *const luahid_callbacks[] = {"probe", "report_fixup", "raw_eve
 *   `bad field '<field>' (out of bounds)` if it is past its range;
 *   `bad field '<field>' (function expected, got <type>)` if `probe`, `report_fixup`, `raw_event`
 *   or `remove` is present and not a function; `runtime context mismatch`
-*   unless the runtime is softirq; `not allowed while the runtime closes` from a finalizer that
-*   runs at its close; `not allowed inside a replay` from a callback `hid.register` or `stop`
-*   delivers inside the call, or a coroutine it runs, since that callback holds the device lock a
-*   registration takes
+*   unless the runtime is softirq or hardirq; `not allowed while the runtime closes` from a
+*   finalizer that runs at its close; `not allowed inside a replay` from a callback `hid.register`
+*   or `stop` delivers inside the call, or a coroutine it runs, since that callback holds the device
+*   lock a registration takes
 * @within hid
 */
 static int luahid_register(lua_State *L)
@@ -425,7 +455,8 @@ static int luahid_register(lua_State *L)
 	luaL_checktype(L, 1, LUA_TTABLE);
 	lunatik_checkcallbacks(L, 1, luahid_callbacks);
 
-	lunatik_object_t *object = lunatik_newobject(L, &luahid_class, sizeof(luahid_t), LUNATIK_OPT_NONE);
+	const lunatik_class_t *class = luahid_class(L);
+	lunatik_object_t *object = lunatik_newobject(L, class, sizeof(luahid_t), LUNATIK_OPT_NONE);
 	luahid_t *hid = (luahid_t *)object->private;
 	struct hid_driver *driver = &hid->driver;
 	driver->name = lunatik_checkalloc(L, NAME_MAX);
@@ -439,7 +470,7 @@ static int luahid_register(lua_State *L)
 	driver->remove = luahid_remove;
 	driver->driver.probe_type = PROBE_FORCE_SYNCHRONOUS; /* an async worker's probe is no replay */
 
-	hid->runtime = lunatik_checkruntime(L, luahid_class.name, luahid_class.opt);
+	hid->runtime = lunatik_checkruntime(L, class->name, class->opt);
 	lunatik_getobject(hid->runtime);
 	lunatik_attach(L, hid, data, luadata_new, LUNATIK_OPT_SINGLE);
 	lunatik_registerobject(L, 1, object);
@@ -455,7 +486,7 @@ static int luahid_register(lua_State *L)
 	return 1; /* object */
 }
 
-LUNATIK_CLASSES(hid, &luahid_class);
+LUNATIK_CLASSES(hid, &luahid_softirq_class, &luahid_hardirq_class);
 LUNATIK_NEWLIB(hid, luahid_lib, luahid_classes);
 
 static int __init luahid_init(void)
