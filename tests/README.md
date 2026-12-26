@@ -14,9 +14,10 @@ Integration tests for lunatik kernel modules. Output follows
 
 Optional tools, without which the suites that need them skip:
 
-- `bpftool`, from `linux-tools-$(uname -r)`: bpf, scx, tc, xdp
+- `bpftool`, from `linux-tools-$(uname -r)`: bpf, luaebpf, scx, tc, xdp
 - `clang`: scx, tc, xdp
-- `tc`: tc
+- `tc`: luaebpf, tc
+- `socat`: luaebpf, skb, tc
 - `gcc`, which builds the userspace peers: device, examples, netlink, socket
 - `genl`: netlink
 - `iw` and the `mac80211_hwsim` module: netlink
@@ -24,7 +25,7 @@ Optional tools, without which the suites that need them skip:
 - `nft`: skb, socket
 - `setarch`: probe, rcu, signal
 - `taskset`: netfilter, probe, scx, xdp
-- `lunatic`: luac
+- `lunatic`: luaebpf, luac
 
 The scx, tc and xdp suites also need the modules built with the kernel's
 BTF: run `sudo make btf_install` before `make`. The install suite builds a
