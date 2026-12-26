@@ -198,7 +198,11 @@
 usage: lunatik [-h | -V]
        lunatik [-i] [-e &lt;chunk&gt;]
        lunatik <span class="global">load</span> | unload | reload | status
-       lunatik run [-c process | softirq | hardirq] [-p] [<span class="comment">--dev=&lt;ifname&gt;] &lt;script&gt;
+       lunatik run [-c process | softirq | hardirq] [-p] [<span class="comment">--dev=&lt;ifname&gt;]...
+</span>                   [<span class="comment">--first | --before=&lt;script&gt; | --after=&lt;script&gt;] &lt;script&gt;
+</span>       lunatik attach <span class="comment">--dev=&lt;ifname&gt; [--dev=&lt;ifname&gt;]...
+</span>                      [<span class="comment">--first | --before=&lt;script&gt; | --after=&lt;script&gt;] &lt;script&gt;
+</span>       lunatik detach <span class="comment">--dev=&lt;ifname&gt; [--dev=&lt;ifname&gt;]... &lt;script&gt;
 </span>       lunatik spawn &lt;script&gt;
        lunatik stop &lt;script&gt;...
        lunatik list
@@ -217,8 +221,11 @@ usage: lunatik [-h | -V]
 <li><code>-i</code>, <code>--interactive</code>: enter the REPL after <code>-e</code></li>
 <li><code>-c &lt;context&gt;</code>, <code>--context=&lt;context&gt;</code>: the context <code>run</code> creates the runtime in</li>
 <li><code>-p</code>, <code>--percpu</code>: <code>run</code> creates one runtime per CPU id</li>
-<li><code>--dev=&lt;ifname&gt;</code>: the device <code>run</code> attaches the script&rsquo;s compiled program to (see
-<a href="#compiled-programs">Compiled programs</a>)</li>
+<li><code>--dev=&lt;ifname&gt;</code>: a device <code>run</code> or <code>attach</code> attaches the script&rsquo;s compiled program to, or <code>detach</code>
+takes it off, given once for each device (see <a href="#compiled-programs">Compiled programs</a>)</li>
+<li><code>--first</code>, <code>--before=&lt;script&gt;</code>, <code>--after=&lt;script&gt;</code>: the place <code>run</code> or <code>attach</code> gives the script&rsquo;s TC
+programs on each device, one of the three at most, last without one (see
+<a href="#the-place-of-a-program">The place of a program</a>)</li>
 <li><code>-o &lt;object&gt;</code>, <code>--output=&lt;object&gt;</code>: the object <a href="../modules/bpf.html#">bpf</a> writes</li>
 <li><code>--btf=&lt;file&gt;</code>: the kernel BTF <a href="../modules/bpf.html#">bpf</a> reads the types of, <code>/sys/kernel/btf/vmlinux</code> by default
 (see <a href="#program-files">Program files</a>)</li>
@@ -245,7 +252,12 @@ nothing pinned under its root (see
 <a href="https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed">When a program cannot be compiled or computed</a>)</li>
 <li><code>list</code>: show which runtime environments are currently running, one script a line, in order of name;
 it loads no module, and prints nothing where none is loaded</li>
-<li><code>run [-c softirq | hardirq] [-p] [--dev=&lt;ifname&gt;] &lt;script&gt;</code>: create a new runtime environment to run the script <code>/lib/modules/lua/&lt;script&gt;.lua</code>; pass <code>--context=softirq</code> for hooks that fire in softirq context (netfilter, XDP), or <code>--context=hardirq</code> for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass <code>--percpu</code> to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with <code>lunatik.cpu()</code>; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see <a href="../topics/03-percpu.md.html">Per-CPU scripts</a>. Where <code>/usr/local/lib/bpf/luaebpf/&lt;script&gt;.bpf.o</code> exists, <code>run</code> also loads and attaches that program: see <a href="#compiled-programs">Compiled programs</a></li>
+<li><code>run [-c softirq | hardirq] [-p] [--dev=&lt;ifname&gt;]... [--first | --before=&lt;script&gt; | --after=&lt;script&gt;] &lt;script&gt;</code>: create a new runtime environment to run the script <code>/lib/modules/lua/&lt;script&gt;.lua</code>; pass <code>--context=softirq</code> for hooks that fire in softirq context (netfilter, XDP), or <code>--context=hardirq</code> for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass <code>--percpu</code> to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with <code>lunatik.cpu()</code>; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see <a href="../topics/03-percpu.md.html">Per-CPU scripts</a>. Where <code>/usr/local/lib/bpf/luaebpf/&lt;script&gt;.bpf.o</code> exists, <code>run</code> also loads and attaches that program: see <a href="#compiled-programs">Compiled programs</a></li>
+<li><code>attach --dev=&lt;ifname&gt; [--dev=&lt;ifname&gt;]... [--first | --before=&lt;script&gt; | --after=&lt;script&gt;] &lt;script&gt;</code>:
+attach the compiled program of a running script to more devices (see
+<a href="#the-devices-of-a-run">The devices of a run</a>)</li>
+<li><code>detach --dev=&lt;ifname&gt; [--dev=&lt;ifname&gt;]... &lt;script&gt;</code>: take the compiled program of a running script off
+the devices named, leaving the others (see <a href="#the-devices-of-a-run">The devices of a run</a>)</li>
 <li><code>spawn &lt;script&gt;</code>: create a new runtime environment for the script <code>/lib/modules/lua/&lt;script&gt;.lua</code>,
 always in process context, and run the function it returns in a kernel thread; it takes no
 context and no percpu, and the function follows the rules of <em>Kernel threads</em> below</li>
@@ -464,7 +476,7 @@ CLI&rsquo;s Lua would, so a Lua or C module the host installs never stands in fo
 <h2 id="compiled-programs">Compiled programs</h2>
 
 <p>When <code>/usr/local/lib/bpf/luaebpf/&lt;script&gt;.bpf.o</code> exists, the object compiled from
-<code>&lt;script&gt;.bpf.lua</code>, <code>lunatik run --dev=&lt;ifname&gt; &lt;script&gt;</code>:</p>
+<code>&lt;script&gt;.bpf.lua</code>, <code>lunatik run --dev=&lt;ifname&gt; [--dev=&lt;ifname&gt;]... &lt;script&gt;</code>:</p>
 
 <ol>
 <li>takes down what a previous run of the script left under <code>/sys/fs/bpf/lunatik/&lt;script&gt;/</code>, then
@@ -473,8 +485,8 @@ creates the maps the program file declares and pins each there under its name, b
 <code>luaebpf_errors-lines</code>, the lines of their places;</li>
 <li>starts the runtime for <code>&lt;script&gt;.lua</code>, when there is one, whose script opens those maps by that
 path;</li>
-<li><p>attaches every program the object declares to <code>&lt;ifname&gt;</code>, an XDP program to the device and a TC
-one to its tcx ingress or egress, and pins each link at
+<li><p>attaches every program the object declares to each device named, an XDP program to the device and
+a TC one to its tcx ingress or egress, and pins each link at
 <code>/sys/fs/bpf/lunatik/&lt;script&gt;/&lt;program&gt;-&lt;device&gt;-link</code>, which keeps the program attached once
 the command has exited. bpffs refuses a dot in a name, so the pin spells each dot of the
 device&rsquo;s name <code>%</code>, and the suffix takes a hyphen, which no map name carries.</p>
@@ -553,6 +565,70 @@ puts the object at the path of the script it belongs to under <code>/usr/local/l
 <code>examples/</code> and <code>tests/</code> there, so an object it does not compile again does not stay. Neither the
 program file nor the object goes under <code>/lib/modules/lua/</code>: the body runs on the host, <code>lunatik run</code>
 loads the object, and the kernel&rsquo;s <a href="https://www.lua.org/manual/5.5/manual.html#pdf-require">require</a> reads neither.</p>
+
+<h3 id="the-devices-of-a-run">The devices of a run</h3>
+
+<p><code>--dev</code> is given once for each device, and naming one twice exits 2 with the usage. The run loads the
+object once, so every device runs the same programs over one set of maps, and a value written into a
+map is seen on all of them. A failure on any device undoes the whole run.</p>
+
+<p><code>lunatik attach</code> and <code>lunatik detach</code> change the devices of a running script and leave its runtime, its
+maps and its other devices alone; neither takes a <code>--context</code> or a <code>--percpu</code>:</p>
+
+<pre>
+sudo lunatik run <span class="comment">--dev=eth0 --dev=eth1 filter
+</span>sudo lunatik attach <span class="comment">--dev=eth2 filter
+</span>sudo lunatik detach <span class="comment">--dev=eth0 filter</span>
+</pre>
+
+
+<p><code>attach</code> attaches the programs the run loaded, not the object as it is now on disk. A device the run
+holds already is refused with <code>&lt;script&gt; is already running on &lt;ifname&gt;</code>, and a failure takes back the
+links that command made and leaves the others. <code>detach</code> finds a device by the name its link was pinned
+under, so it also takes off one that has left the host, which the run holds until then. A device the
+run does not hold is refused with <code>&lt;script&gt; is not running on &lt;ifname&gt;</code>, and a detach of every device
+it holds, which is what <code>lunatik stop</code> is for, with
+<code>detach would leave &lt;script&gt; on no device; lunatik stop takes it down</code>, both before anything is
+detached. A script whose compiled program runs nowhere is refused by both with
+<code>&lt;script&gt; is not running on any device</code>. Each of these refusals exits 1.</p>
+
+<h3 id="the-place-of-a-program">The place of a program</h3>
+
+<p>A device&rsquo;s tcx ingress and egress each run their programs in a chain, one after the other, up to the
+first that returns a verdict other than <code>UNSPEC</code>. <code>run</code> and <code>attach</code> put a script&rsquo;s TC programs last on
+each device they name, or where one of these options says:</p>
+
+<ul>
+<li><code>--first</code>: before every program on the chain;</li>
+<li><code>--before=&lt;script&gt;</code>: before the first program another running script attached there;</li>
+<li><code>--after=&lt;script&gt;</code>: after the last one it attached there.</li>
+</ul>
+
+
+<pre>
+sudo lunatik run <span class="comment">--dev=eth0 --first marker
+</span>sudo lunatik run <span class="comment">--dev=eth0 filter
+</span>sudo lunatik run <span class="comment">--dev=eth0 --before=filter counter   # marker, counter, filter</span>
+</pre>
+
+
+<p>The programs of one script keep the order its file declares them in. The kernel keeps the chain and
+Lunatik no record of the places: a program attached first stays first while others attach with no place,
+or after it, and while any detaches, until a later command asks for the first place or for one before
+it. A script stopped and run again takes the place its new run names.</p>
+
+<p>More than one of the three options, one for a script with no compiled program and a script placed beside
+itself each exit 2 with the usage. The script a place names has to have its own compiled program running,
+or the command exits 1 with <code>&lt;script&gt; has no compiled program running</code> before anything is touched. The
+other failures come at the attach, so the command exits 1 and takes back what it attached:</p>
+
+<ul>
+<li><code>couldn&apos;t attach &lt;script&gt;: &lt;other script&gt; has no program at &lt;ifname&gt;&apos;s tcx ingress or egress</code>;</li>
+<li><code>couldn&apos;t attach &lt;program&gt;: an XDP program takes no place</code>;</li>
+<li><code>couldn&apos;t attach &lt;program&gt;: No such file or directory</code>, from the kernel, where the program is at the
+other hook, ingress or egress, than those of the script the place names.</li>
+</ul>
+
 <nav class="pager" aria-label="Guide pages">
     <a class="prev" href="../topics/01-getting-started.md.html"><span>Previous</span>Getting started</a>
     <a class="next" href="../topics/03-percpu.md.html"><span>Next</span>Per-CPU scripts</a>
@@ -574,7 +650,7 @@ loads the object, and the kernel&rsquo;s <a href="https://www.lua.org/manual/5.5
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 13:28:40</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 13:47:05</span>
 </div>
 </footer>
 </body>

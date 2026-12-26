@@ -542,6 +542,8 @@ window.LUNATIK_SEARCH = [
 ["lunatic","topics/02-running-scripts.md.html#lunatic","Guide · Running scripts"],
 ["Program files","topics/02-running-scripts.md.html#program-files","Guide · Running scripts"],
 ["Compiled programs","topics/02-running-scripts.md.html#compiled-programs","Guide · Running scripts"],
+["The devices of a run","topics/02-running-scripts.md.html#the-devices-of-a-run","Guide · Running scripts"],
+["The place of a program","topics/02-running-scripts.md.html#the-place-of-a-program","Guide · Running scripts"],
 ["Per-CPU scripts","topics/03-percpu.md.html","Guide"],
 ["Lua in the kernel","topics/04-lua.md.html","Guide"],
 ["Floating-point numbers","topics/04-lua.md.html#floating-point-numbers","Guide · Lua in the kernel"],
