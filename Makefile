@@ -155,6 +155,7 @@ scripts_install:
 	${INSTALL} -m 0644 autogen/lunatik/*.lua ${SCRIPTS_INSTALL_PATH}/lunatik
 	${LN} ${SCRIPTS_INSTALL_PATH}/lunatik/config.lua ${LUA_PATH}/lunatik/config.lua
 	${LN} ${SCRIPTS_INSTALL_PATH}/class.lua ${LUA_PATH}/lunatik/class.lua
+	${INSTALL} -m 0644 bin/links.lua ${LUA_PATH}/lunatik/links.lua
 	${INSTALL} -D -m 0755 bin/lunatik ${LUNATIK_INSTALL_PATH}/lunatik
 	${INSTALL} -D -m 0755 ${LUNATIC} ${LUNATIK_INSTALL_PATH}/lunatic
 	${MKDIR} ${LUAEBPF_OBJECTS_INSTALL_PATH} # lunatik bpf -o writes here by hand, and INSTALL_BPF makes it only where it compiles
