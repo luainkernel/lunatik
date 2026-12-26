@@ -106,7 +106,7 @@ static inline int luafsnotify_kernpath(lua_State *L, const char *pathname, struc
 
 	if (lunatik_getflag(L, &luafsnotify_incallback))
 		flags |= LOOKUP_CACHED; /* the task may hold the directory lock a dcache miss takes */
-	return kern_path(pathname, flags, path);
+	return lunatik_initfs(kern_path(pathname, flags, path));
 }
 
 static inline lunatik_object_t *luafsnotify_pushevent(lua_State *L, luafsnotify_t *watch,
@@ -634,7 +634,8 @@ static int luafsnotify_pid(lua_State *L)
 *
 * The path is the one the accessing task sees: `d_path` renders it against that
 * task's own root, so a chrooted or containerised accessor gets its own view of
-* it, and a file already unlinked carries a trailing `" (deleted)"`.
+* it, and against the root of PID 1 where that task is a kernel thread, as
+* `thread.run` says; a file already unlinked carries a trailing `" (deleted)"`.
 * @function path
 * @treturn string path, or `nil` when the event carries none
 * @raise if the path cannot be resolved, or if the event is used after its
@@ -654,7 +655,7 @@ static int luafsnotify_path(lua_State *L)
 	}
 
 	buffer = luaL_buffinitsize(L, &B, PATH_MAX); /* a Lua buffer: a raise below frees it */
-	resolved = d_path(path, buffer, PATH_MAX);
+	resolved = lunatik_initfs(d_path(path, buffer, PATH_MAX));
 	if (IS_ERR(resolved))
 		lunatik_throw(L, (int)PTR_ERR(resolved));
 

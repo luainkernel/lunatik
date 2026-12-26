@@ -280,7 +280,10 @@ static void luathread_popargs(lunatik_object_t *runtime, int nargs)
 * which becomes the thread body, called with the objects given here. The thread holds a
 * reference to the runtime until `stop`, or the end of the runtime that called `thread.run`,
 * releases it, even once its body has returned, so a runtime that keeps starting threads stops
-* each one whose body returned.
+* each one whose body returned. A path the body looks up resolves from the root and the working
+* directory of PID 1, as the kernel's own threads resolve theirs, and not from those of the task that
+* called `thread.run`; on 7.3, once PID 1 stops sharing them (`unshare(CLONE_FS)` or `CLONE_NEWNS`),
+* the kernel resolves every path of a kernel thread in an empty filesystem, where none is found.
 * @function run
 * @tparam runtime runtime A sleepable Lunatik runtime whose script returns a function.
 * @tparam string name A descriptive name for the kernel thread; the thread's name ends at its first NUL.

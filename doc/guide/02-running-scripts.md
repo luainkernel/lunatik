@@ -123,6 +123,14 @@ return function()
 end
 ```
 
+A path a script looks up on a kernel thread, a thread body or a callback a kernel thread runs,
+resolves from the root and the working directory of PID 1, as the kernel's own threads resolve
+theirs, and not from those of the task that ran `spawn` or called `thread.run`: `io.open`,
+`require`, `lunatik.runtime`, `data.load`, `fsnotify`'s `mark`, `bpf`'s maps and an `AF_UNIX`
+socket's `bind`, `connect` and `send` by pathname all do. On 7.3, once PID 1 stops sharing its root
+and working directory, by `unshare(CLONE_FS)` or `CLONE_NEWNS`, the kernel resolves every path of a
+kernel thread in an empty filesystem, its own lookups included, and none is found.
+
 ## lunatic
 
 ```Shell

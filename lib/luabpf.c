@@ -114,7 +114,7 @@ static inline struct bpf_map *luabpf_map_frompath(const struct path *path)
 static struct bpf_map *luabpf_map_get(lua_State *L, const char *pathname, enum bpf_map_type type)
 {
 	struct path path;
-	lunatik_try(L, kern_path, pathname, LOOKUP_FOLLOW, &path);
+	lunatik_try(L, lunatik_initfs, kern_path(pathname, LOOKUP_FOLLOW, &path));
 
 	struct bpf_map *map = luabpf_map_frompath(&path);
 	if (luabpf_map_istype(map, type))
