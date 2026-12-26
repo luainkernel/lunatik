@@ -14,10 +14,10 @@ v5.0 freeze of Lunatik settled; a binding or a Lua module of `lib/` follows them
 is written in.
 
 Lunatik's public API freezes at each major release: a minor only adds. The Lua to eBPF compiler is
-outside the freeze while its guide page marks it experimental: `lunatik bpf`, `lunatik run --dev`, the
-modules a program file's body requires and the part of Lua it compiles may change in a minor. RTNL is
-answered by a softirq runtime of Lunatik, where nothing waits on it, and not by a flag on the runtime
-and refusals in every binding.
+outside the freeze while its guide page marks it experimental: `lunatik bpf`, `lunatik run --dev`,
+`lunatik attach`, `lunatik detach`, the modules a program file's body requires and the part of Lua it
+compiles may change in a minor. RTNL is answered by a softirq runtime of Lunatik, where nothing waits
+on it, and not by a flag on the runtime and refusals in every binding.
 
 * A hook a kfunc of `lib/` dispatches is `attach` and `detach` on the module.
 * A Lunatik hook callback's decision is its return value. Nil, no value and a raise give the hook's
