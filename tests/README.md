@@ -509,7 +509,15 @@ each script allocates before its cases, and where its configuration lacks
   of that open receives from its open to its release. Two files open at once
   each read what they wrote; a file that wrote nothing reads nothing; release
   receives the file its open numbered, which a callback written without the
-  file reads back.
+  file reads back. Three opens whose callback returns `-EBUSY`, returns `EBUSY`
+  not negated and raises leave no file behind: each keeps its file in a weak
+  table, which a collection then empties.
+- **order**: an open's file is in the registry before the `open` callback runs,
+  so an insert that fails for lack of memory fails with nothing for a `release`
+  to undo. Kprobes on `lunatik_lua_rawsetp`, the core's symbol for
+  `lua_rawsetp`, and on `lualinux_time`, which the callback reaches, are read in
+  the order they ran over one open and its close: a write, the callback, and the
+  write that drops the file. Skips where one of the two cannot be probed.
 - **mode**: `device.new()` reads the driver's optional `mode` into the node it
   creates. A device without one gets devtmpfs's default, 0600, one with
   `linux.stat`'s `IRUGO` a node of 0444, and one with the setuid, setgid and
@@ -1046,7 +1054,9 @@ after the watch is stopped.
   number, a numeric string or a number below every errno, or raises on, each of
   which is logged; the report it is handed is closed once it returns, also after
   the one it raises on, which `remove` reads. A probe that raises fails the bind
-  with `ECANCELED`, logs and gets no `remove`; one whose descriptor then fails to
+  with `ECANCELED`, logs and gets no `remove`; one that returns a negative errno
+  fails the bind with it and gets none either, and the device's table is released
+  after both; one whose descriptor then fails to
   parse gets it, and a `remove` that raises logs and releases the device's
   table all the same. A
   raw_event raising on a burst of reports logs fewer errors than the burst,
@@ -1063,6 +1073,13 @@ after the watch is stopped.
   `/dev/uhid` (`CONFIG_UHID`), `CONFIG_HIDRAW` or gcc; those cases skip without
   `hid-generic`, or unless the loaded `luahid` is the installed one and carries
   the refusal, without which the nested call waits forever.
+- **order**: a device's table is in the registry before the `probe` callback
+  runs, so an insert that fails for lack of memory fails with nothing for a
+  `remove` to undo. The peer of **device** creates one device and destroys it,
+  and kprobes on `lunatik_lua_rawsetp`, the core's symbol for `lua_rawsetp`, and
+  on `lualinux_time`, which the callback reaches, are read in the order they ran:
+  a write, the callback, and the write that drops the table. Skips where one of
+  the two cannot be probed, and without `/dev/uhid` (`CONFIG_UHID`) or gcc.
 - **stop**: a driver's `stop` unregisters it while the script body loads, its
   `__close` is that stop, and the stop is refused once the runtime is armed. A
   softirq runtime the runner keeps registers three drivers under a vendor no
