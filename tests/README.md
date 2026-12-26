@@ -1150,7 +1150,10 @@ Tests for Lunatik's installed modules among the host's.
   Ethernet lengths (`ETH_HLEN`, `ETH_ALEN`) at its top, beside the `proto`
   table that holds `ETH_P_IP`, and no `ETH_P_` name there;
   `linux.tls.record` carries the record types of `<net/tls_prot.h>`
-  (`TLS_RECORD_TYPE_HANDSHAKE`).
+  (`TLS_RECORD_TYPE_HANDSHAKE`). `linux.bpf` carries the helpers that look up,
+  update and delete a map's key, `MAX_BPF_FUNC_REG_ARGS` and
+  `BPF_OBJ_NAME_LEN`, and `linux.btf` the names of `<uapi/linux/btf.h>` its
+  specs list (`BTF_MAGIC`, `BTF_KIND_INT`), and no other.
 - **schedule**: `linux.schedule` sleeps and returns the time left in a process runtime, refuses a
   timeout outside 0 to 2^31 - 1 with `out of bounds` and takes 0, and sleeps in
   the body of a `softirq` or `hardirq` runtime, which runs in process context; resumed past the
