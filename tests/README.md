@@ -582,8 +582,10 @@ loader loaded.
   `list`, `bpf` without its program file or with a word after it, `-c` given
   to `bpf`, `-o` without an object, `-o` given to `run`, `--btf` without a
   file, `--btf` given to `run`, `--scripts` without a directory, `--scripts`
-  given to `run`, `--dev` without a device, `--dev` given to `stop`, and
-  `--dev` given to `run` for a script with no compiled program each exit 2
+  given to `run`, `--dev` without a device, `--dev` given to `stop`,
+  `--dev` given to `run` for a script with no compiled program, a device named
+  twice, and `attach` or `detach` without a script, with a word after it,
+  without `--dev` or with a context or percpu each exit 2
   with a line naming it and the usage on stderr; `-V`
   and `--version` print the loaded version, `Lunatik <major>.<minor>`, and with the modules unloaded `-V`
   exits 1, not loaded; each module `status` reports as loaded carries as its
@@ -1307,13 +1309,14 @@ bump of `lua/` that drops a kernel guard fails here instead of compiling, the
 
 ### luaebpf
 
-Tests for `lunatik run --dev`, `lunatik stop` and `lunatik unload` over
-compiled programs. Each case compiles a program file and puts the object at the
-script's path under `/usr/local/lib/bpf/luaebpf`, where `lunatik run` looks for
-it, since `make install` compiles none of this suite's, and attaches to a veth
-pair of the suite's own; each tears down before it reads its verdict. Skips when
-`lunatic` or `bpftool` is missing, when `/sys/fs/bpf` is not mounted, or when
-the kernel publishes no BTF.
+Tests for `lunatik run --dev`, `lunatik attach`, `lunatik detach`, `lunatik
+stop` and `lunatik unload` over compiled programs. Each case compiles a program
+file and puts the object at the script's path under
+`/usr/local/lib/bpf/luaebpf`, where `lunatik run` looks for it, since `make
+install` compiles none of this suite's, and attaches to a veth pair of the
+suite's own; each tears down before it reads its verdict. Skips when `lunatic`
+or `bpftool` is missing, when `/sys/fs/bpf` is not mounted, or when the kernel
+publishes no BTF.
 
 The compiler's own cases are luaebpf's, described in its `tests/README.md`:
 `sudo make install` installs them under `/usr/local/share/luaebpf/tests`, and
@@ -1390,6 +1393,26 @@ luaebpf` runs only the ones below.
   a pin root on a tmpfs, where the load fails pinning a map with libbpf's
   reason and a program with no map fails pinning its link once attached, and a
   map a previous run left pinned under a link's name, whose detach fails.
+- **devices**: a run on two devices, over the TC program of `gate.bpf.lua`,
+  which decides by one entry of a map and keeps in another what it decided last
+  on each device: both devices carry one program over one set of maps, a link
+  pinned for each, and a value written once changes what it decides on both, on
+  the frames the case sends. `lunatik detach` of one takes its program and its
+  pin away while the other keeps deciding by a value written after it;
+  `lunatik attach` puts the program the run loaded back, its object gone from
+  the disk, and it decides by the run's map; a device whose name holds a dot is
+  attached, its pin spelling the dot `%`, and detached. An attach of an XDP
+  program takes it to a second device, and a stop off both; one beside a device
+  that lacks a program, whose pin the case removes, takes them from the device
+  that holds them all. An attach of a device the run holds, of a script that
+  runs on none and of an absent device after a present one, and a detach of a
+  device the run does not hold and of every device it holds, exit 1 and leave
+  the run as it was. A device deleted under the run is held until a detach
+  removes its pin. A run whose second device is absent leaves nothing on the
+  first. A script with a runtime moved to another device by an attach and a
+  detach keeps its runtime, through an attach that fails on its second device
+  and takes back the link of its first too, and its stop takes it down. The
+  case skips where the CLI's loader names a libbpf older than 1.3.0.
 - **notarget**: what the command line owes a compiled program, refused before
   anything is created: an XDP program with no `--dev` and an execution context
   for a script with no kernel side exit 2 naming the option, and a name with a

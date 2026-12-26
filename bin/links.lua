@@ -2,12 +2,20 @@
 -- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- The links that hold a script's compiled programs on its device, by their pins under the script's
--- root, over luaebpf.loader. The CLI, bin/lunatik, requires it as lunatik.links.
+-- The links that hold a script's compiled programs on its devices, over luaebpf.loader: their pins
+-- under the script's root and the devices they name. The CLI, bin/lunatik, requires it as lunatik.links.
 
 local shell = require("luaebpf.shell")
 
+local PIN <const> = "%s/%s-%s-link"
+
 local links = {}
+
+-- the message is the user's, with no position in this file, which assert puts before it
+local function must(value, err)
+	if value == nil then error(err, 0) end
+	return value
+end
 
 -- the module links libbpf, which only a script with a compiled program needs
 local function loader()
@@ -45,9 +53,115 @@ local function detach(found)
 	end
 end
 
+local function release(found)
+	local failure = detach(found)
+	for _, pin in ipairs(found) do
+		os.remove(pin)
+	end
+	return failure
+end
+
 -- answers the message of a link that stays and does not raise it, since a stop goes on past it
 function links.takedown(root)
 	return detach(list(root))
+end
+
+-- bpffs refuses a dot, and no device's name holds a %
+local function spell(device)
+	return (device:gsub("%.", "%%"))
+end
+
+-- a program's name holds no hyphen, so the first one of a pin ends it and the device follows
+local function devices(root)
+	local held = {}
+	for _, pin in ipairs(list(root)) do
+		local device = pin:match("/[^/-]+%-([^/]+)%-link$")
+		if device then
+			held[device] = held[device] or {}
+			table.insert(held[device], pin)
+		end
+	end
+	return held
+end
+
+-- the pins list by name, and the links' ids rise in the order the file declares the programs
+local function read(found)
+	local programs = {}
+	for _, pin in ipairs(found) do
+		local link = must(loader().linkinfo(pin))
+		link.id = must(loader().linkid(pin))
+		link.name = pin:match("/([^/-]+)[^/]*$")
+		table.insert(programs, link)
+	end
+	table.sort(programs, function(one, other) return one.id < other.id end)
+	return programs
+end
+
+-- what is attached before a failure stays
+function links.attach(programs, root, named)
+	for _, device in ipairs(named) do
+		must(programs:attach(root, device))
+	end
+end
+
+local function adopt(programs, root, device)
+	for _, link in ipairs(programs) do
+		local pin = PIN:format(root, link.name, spell(device))
+		must(loader().link(link.program, link.hook or link.type, device, pin))
+	end
+	return true
+end
+
+-- an attach cut short leaves its device with fewer links than the run loaded programs
+local function loaded(held)
+	local fullest = {}
+	for _, found in pairs(held) do
+		if #found > #fullest then fullest = found end
+	end
+	local programs = read(fullest)
+	programs.attach = adopt
+	return programs
+end
+
+local function standing(script, root)
+	local held = root and devices(root) or {}
+	if next(held) == nil then error(script .. " is not running on any device", 0) end
+	return held
+end
+
+-- puts the programs the run holds on more devices, all of them or none
+function links.extend(script, root, named)
+	local held = standing(script, root)
+	for _, device in ipairs(named) do
+		if held[spell(device)] then error(script .. " is already running on " .. device, 0) end
+	end
+	local attached, err = pcall(links.attach, loaded(held), root, named)
+	if not attached then
+		local made = devices(root)
+		for _, device in ipairs(named) do
+			release(made[spell(device)] or {})
+		end
+		error(err, 0)
+	end
+end
+
+-- takes the run off the devices, all of them named before the first is left
+function links.leave(script, root, named)
+	local held = standing(script, root)
+	local leaving = {}
+	for _, device in ipairs(named) do
+		local spelled = spell(device)
+		table.insert(leaving, held[spelled] or error(script .. " is not running on " .. device, 0))
+		held[spelled] = nil
+	end
+	if next(held) == nil then
+		error("detach would leave " .. script .. " on no device; lunatik stop takes it down", 0)
+	end
+	local failure
+	for _, found in ipairs(leaving) do
+		failure = release(found) or failure
+	end
+	if failure then error(failure, 0) end
 end
 
 return links

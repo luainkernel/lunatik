@@ -16,7 +16,9 @@ local USAGE <const> = [=[
 usage: lunatik [-h | -V]
        lunatik [-i] [-e <chunk>]
        lunatik load | unload | reload | status
-       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>] <script>
+       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>]... <script>
+       lunatik attach --dev=<ifname> [--dev=<ifname>]... <script>
+       lunatik detach --dev=<ifname> [--dev=<ifname>]... <script>
        lunatik spawn <script>
        lunatik stop <script>...
        lunatik list
@@ -346,6 +348,14 @@ local function set_context(parsed, word)
 	parsed.context = word
 end
 
+-- the links of a device pin under its name, so a second naming would take the pins of the first
+local function add_device(parsed, device)
+	for _, named in ipairs(parsed.devices) do
+		if named == device then misuse("--dev names " .. device .. " twice") end
+	end
+	table.insert(parsed.devices, device)
+end
+
 local general = accepting(
 	option("help", "h", false, print_usage),
 	option("version", "V", false, print_version),
@@ -354,11 +364,11 @@ local general = accepting(
 local modifying = accepting("--",
 	option("context", "c", true, set_context),
 	option("percpu", "p"))
--- run takes what modifying does, and the device its compiled program attaches to
-local deploying = setmetatable(accepting(option("dev", nil, true)), {__index = modifying})
+-- run, attach and detach take what modifying does, and the devices of a compiled program
+local deploying = setmetatable(accepting(option("dev", nil, true, add_device)), {__index = modifying})
 local compiling = accepting("--", option("output", "o", true), option("btf", nil, true), option("scripts", nil, true),
 	option("errors"))
-local takes = {run = deploying, bpf = compiling}
+local takes = {run = deploying, attach = deploying, detach = deploying, bpf = compiling}
 
 local function parse(i, accepted, parsed)
 	while arg[i] ~= nil and arg[i]:sub(1, 1) == "-" do
@@ -454,7 +464,7 @@ end
 -- a compiled program's run takes a device, and a context or percpu only where a kernel script takes them
 local function deployable(parsed, script)
 	local scripted = exists(SCRIPTS_PATH .. script .. ".lua")
-	if parsed.dev == nil then
+	if #parsed.devices == 0 then
 		misuse(script .. " needs --dev")
 	elseif not scripted and (parsed.context or parsed.percpu) then
 		misuse(script .. " has no kernel script to take a context or percpu")
@@ -481,7 +491,7 @@ local function deploy(parsed, script, object)
 	clear(root)
 	step(root, nil, program:load(root))
 	if scripted then step(root, nil, start(script, parsed)) end
-	step(root, scripted and script, program:attach(root, parsed.dev))
+	step(root, scripted and script, pcall(links().attach, program, root, parsed.devices))
 end
 
 -- the links detach first and the maps go last, the reverse of deploy
@@ -509,11 +519,28 @@ function runners.run(parsed, script, ...)
 	if exists(object) then
 		return deploy(parsed, name, object)
 	end
-	if parsed.dev then misuse(script .. " has no compiled program for --dev") end
+	if #parsed.devices > 0 then misuse(script .. " has no compiled program for --dev") end
 	ensure_stopped(name)
 	ensure_loaded()
 	local started, err = start(script, parsed)
 	if not started then fail(err) end
+end
+
+local function changing(parsed, script, ...)
+	if script == nil then misuse(parsed.verb .. " takes a script") end
+	unmodified(parsed.verb, parsed)
+	if select("#", ...) > 0 then misuse(parsed.verb .. " takes nothing after the script") end
+	if #parsed.devices == 0 then misuse(parsed.verb .. " needs --dev") end
+end
+
+function runners.attach(parsed, script, ...)
+	changing(parsed, script, ...)
+	links().extend(script, rootof(trim(script)), parsed.devices)
+end
+
+function runners.detach(parsed, script, ...)
+	changing(parsed, script, ...)
+	links().leave(script, rootof(trim(script)), parsed.devices)
 end
 
 function runners.spawn(parsed, script, ...)
@@ -586,7 +613,7 @@ function runners.bpf(parsed, program, ...)
 end
 
 local function main()
-	local parsed = {}
+	local parsed = {devices = {}}
 	local i = parse(1, general, parsed)
 	local verb = arg[i]
 	if verb ~= nil and (parsed.eval ~= nil or parsed.interactive) then
@@ -613,6 +640,7 @@ local function main()
 	if handler == nil then
 		misuse("unknown command " .. verb)
 	end
+	parsed.verb = verb
 	i = parse(i + 1, takes[verb] or modifying, parsed)
 	handler(parsed, table.unpack(arg, i))
 end
