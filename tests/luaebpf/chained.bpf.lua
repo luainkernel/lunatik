@@ -2,7 +2,7 @@
 -- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- Program file of two TC programs whose names sort against their order (see devices.sh).
+-- Program file of two TC programs whose names sort against their order (see place.sh and devices.sh).
 
 local tc     = require("bpf.tc")
 local action = require("linux.tc").action

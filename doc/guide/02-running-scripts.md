@@ -6,8 +6,10 @@
 usage: lunatik [-h | -V]
        lunatik [-i] [-e <chunk>]
        lunatik load | unload | reload | status
-       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>]... <script>
-       lunatik attach --dev=<ifname> [--dev=<ifname>]... <script>
+       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>]...
+                   [--first | --before=<script> | --after=<script>] <script>
+       lunatik attach --dev=<ifname> [--dev=<ifname>]...
+                      [--first | --before=<script> | --after=<script>] <script>
        lunatik detach --dev=<ifname> [--dev=<ifname>]... <script>
        lunatik spawn <script>
        lunatik stop <script>...
@@ -27,6 +29,9 @@ usage: lunatik [-h | -V]
 * `-p`, `--percpu`: `run` creates one runtime per CPU id
 * `--dev=<ifname>`: a device `run` or `attach` attaches the script's compiled program to, or `detach`
   takes it off, given once for each device (see [Compiled programs](#compiled-programs))
+* `--first`, `--before=<script>`, `--after=<script>`: the place `run` or `attach` gives the script's TC
+  programs on each device, one of the three at most, last without one (see
+  [The place of a program](#the-place-of-a-program))
 * `-o <object>`, `--output=<object>`: the object `bpf` writes
 * `--btf=<file>`: the kernel BTF `bpf` reads the types of, `/sys/kernel/btf/vmlinux` by default
   (see [Program files](#program-files))
@@ -54,8 +59,8 @@ usage: lunatik [-h | -V]
   [When a program cannot be compiled or computed](https://luainkernel.github.io/luaebpf/topics/08-luaebpf.md.html#when-a-program-cannot-be-compiled-or-computed))
 * `list`: show which runtime environments are currently running, one script a line, in order of name;
   it loads no module, and prints nothing where none is loaded
-* `run [-c softirq | hardirq] [-p] [--dev=<ifname>]... <script>`: create a new runtime environment to run the script `/lib/modules/lua/<script>.lua`; pass `--context=softirq` for hooks that fire in softirq context (netfilter, XDP), or `--context=hardirq` for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass `--percpu` to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with `lunatik.cpu()`; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see [Per-CPU scripts](03-percpu.md). Where `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, `run` also loads and attaches that program: see [Compiled programs](#compiled-programs)
-* `attach --dev=<ifname> [--dev=<ifname>]... <script>`:
+* `run [-c softirq | hardirq] [-p] [--dev=<ifname>]... [--first | --before=<script> | --after=<script>] <script>`: create a new runtime environment to run the script `/lib/modules/lua/<script>.lua`; pass `--context=softirq` for hooks that fire in softirq context (netfilter, XDP), or `--context=hardirq` for hooks that can fire inside an interrupt handler or with interrupts off (kprobes); optionally pass `--percpu` to create one runtime per CPU id, dispatched to the runtime of the CPU the callback runs on. The script runs once per runtime and can read its id with `lunatik.cpu()`; the runtimes share a netfilter hook and a kprobe, and constructors whose registration is global fail at load in a percpu runtime. A runtime is a CPU, not a connection: see [Per-CPU scripts](03-percpu.md). Where `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, `run` also loads and attaches that program: see [Compiled programs](#compiled-programs)
+* `attach --dev=<ifname> [--dev=<ifname>]... [--first | --before=<script> | --after=<script>] <script>`:
   attach the compiled program of a running script to more devices (see
   [The devices of a run](#the-devices-of-a-run))
 * `detach --dev=<ifname> [--dev=<ifname>]... <script>`: take the compiled program of a running script off
@@ -339,4 +344,35 @@ it holds, which is what `lunatik stop` is for, with
 `detach would leave <script> on no device; lunatik stop takes it down`, both before anything is
 detached. A script whose compiled program runs nowhere is refused by both with
 `<script> is not running on any device`. Each of these refusals exits 1.
+
+### The place of a program
+
+A device's tcx ingress and egress each run their programs in a chain, one after the other, up to the
+first that returns a verdict other than `UNSPEC`. `run` and `attach` put a script's TC programs last on
+each device they name, or where one of these options says:
+
+* `--first`: before every program on the chain;
+* `--before=<script>`: before the first program another running script attached there;
+* `--after=<script>`: after the last one it attached there.
+
+```Shell
+sudo lunatik run --dev=eth0 --first marker
+sudo lunatik run --dev=eth0 filter
+sudo lunatik run --dev=eth0 --before=filter counter   # marker, counter, filter
+```
+
+The programs of one script keep the order its file declares them in. The kernel keeps the chain and
+Lunatik no record of the places: a program attached first stays first while others attach with no place,
+or after it, and while any detaches, until a later command asks for the first place or for one before
+it. A script stopped and run again takes the place its new run names.
+
+More than one of the three options, one for a script with no compiled program and a script placed beside
+itself each exit 2 with the usage. The script a place names has to have its own compiled program running,
+or the command exits 1 with `<script> has no compiled program running` before anything is touched. The
+other failures come at the attach, so the command exits 1 and takes back what it attached:
+
+* `couldn't attach <script>: <other script> has no program at <ifname>'s tcx ingress or egress`;
+* `couldn't attach <program>: an XDP program takes no place`;
+* `couldn't attach <program>: No such file or directory`, from the kernel, where the program is at the
+  other hook, ingress or egress, than those of the script the place names.
 

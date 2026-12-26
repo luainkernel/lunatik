@@ -16,8 +16,10 @@ local USAGE <const> = [=[
 usage: lunatik [-h | -V]
        lunatik [-i] [-e <chunk>]
        lunatik load | unload | reload | status
-       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>]... <script>
-       lunatik attach --dev=<ifname> [--dev=<ifname>]... <script>
+       lunatik run [-c process | softirq | hardirq] [-p] [--dev=<ifname>]...
+                   [--first | --before=<script> | --after=<script>] <script>
+       lunatik attach --dev=<ifname> [--dev=<ifname>]...
+                      [--first | --before=<script> | --after=<script>] <script>
        lunatik detach --dev=<ifname> [--dev=<ifname>]... <script>
        lunatik spawn <script>
        lunatik stop <script>...
@@ -356,6 +358,13 @@ local function add_device(parsed, device)
 	table.insert(parsed.devices, device)
 end
 
+local function placing(name, where, hasother)
+	return option(name, nil, hasother, function(parsed, other)
+		if parsed.place then misuse(parsed.verb .. " takes one place: --first, --before or --after") end
+		parsed.place = {option = "--" .. name, where = where, other = other}
+	end)
+end
+
 local general = accepting(
 	option("help", "h", false, print_usage),
 	option("version", "V", false, print_version),
@@ -364,11 +373,15 @@ local general = accepting(
 local modifying = accepting("--",
 	option("context", "c", true, set_context),
 	option("percpu", "p"))
--- run, attach and detach take what modifying does, and the devices of a compiled program
-local deploying = setmetatable(accepting(option("dev", nil, true, add_device)), {__index = modifying})
+-- detach takes what modifying does, and the devices of a compiled program; run and attach, a place on each too
+local detaching = setmetatable(accepting(option("dev", nil, true, add_device)), {__index = modifying})
+local deploying = setmetatable(accepting(
+	placing("first", "before", false), -- before no program is before them all
+	placing("before", "before", true),
+	placing("after", "after", true)), {__index = detaching})
 local compiling = accepting("--", option("output", "o", true), option("btf", nil, true), option("scripts", nil, true),
 	option("errors"))
-local takes = {run = deploying, attach = deploying, detach = deploying, bpf = compiling}
+local takes = {run = deploying, attach = deploying, detach = detaching, bpf = compiling}
 
 local function parse(i, accepted, parsed)
 	while arg[i] ~= nil and arg[i]:sub(1, 1) == "-" do
@@ -473,6 +486,24 @@ local function deployable(parsed, script)
 	return root, scripted
 end
 
+local function rootpinned(script)
+	local root = rootof(trim(script))
+	if not root or #links().pins(root) == 0 then fail(script .. " has no compiled program running") end
+	return root
+end
+
+local function placeof(parsed, script)
+	local place = parsed.place or {}
+	place.script = script
+	if place.other then
+		if trim(place.other) == script then
+			misuse(parsed.verb .. " cannot place " .. script .. " before or after itself")
+		end
+		place.root = rootpinned(place.other)
+	end
+	return place
+end
+
 -- a load adopts the maps a previous run left pinned, and its links still hold the device
 local function clear(root)
 	local stale = links().takedown(root)
@@ -484,6 +515,7 @@ end
 -- the maps are pinned before the runtime starts, since its script opens them, and the programs attach after it
 local function deploy(parsed, script, object)
 	local root, scripted = deployable(parsed, script)
+	local place = placeof(parsed, script)
 	local program, err = require("luaebpf.loader").open(object)
 	if program == nil then fail(err) end
 	ensure_stopped(script) -- the root below would be the live run's
@@ -491,7 +523,7 @@ local function deploy(parsed, script, object)
 	clear(root)
 	step(root, nil, program:load(root))
 	if scripted then step(root, nil, start(script, parsed)) end
-	step(root, scripted and script, pcall(links().attach, program, root, parsed.devices))
+	step(root, scripted and script, pcall(links().attach, program, root, parsed.devices, place))
 end
 
 -- the links detach first and the maps go last, the reverse of deploy
@@ -519,7 +551,8 @@ function runners.run(parsed, script, ...)
 	if exists(object) then
 		return deploy(parsed, name, object)
 	end
-	if #parsed.devices > 0 then misuse(script .. " has no compiled program for --dev") end
+	local unmet = #parsed.devices > 0 and "--dev" or parsed.place and parsed.place.option
+	if unmet then misuse(script .. " has no compiled program for " .. unmet) end
 	ensure_stopped(name)
 	ensure_loaded()
 	local started, err = start(script, parsed)
@@ -535,7 +568,9 @@ end
 
 function runners.attach(parsed, script, ...)
 	changing(parsed, script, ...)
-	links().extend(script, rootof(trim(script)), parsed.devices)
+	local name = trim(script)
+	local place = placeof(parsed, name)
+	links().extend(script, rootof(name), parsed.devices, place)
 end
 
 function runners.detach(parsed, script, ...)
@@ -586,9 +621,7 @@ local function errors(luaebpf, parsed, script, ...)
 	if compiles(parsed) then misuse("bpf --errors takes no -o, --btf or --scripts") end
 	if script == nil then misuse("bpf --errors takes a script") end
 	if select("#", ...) > 0 then misuse("bpf --errors takes nothing after the script") end
-	local root = rootof(trim(script))
-	if not root or #links().pins(root) == 0 then fail(script .. " has no compiled program running") end
-	local places, err = luaebpf.errors(root)
+	local places, err = luaebpf.errors(rootpinned(script))
 	if places == nil then fail(err) end
 	for _, place in ipairs(places) do
 		if place.count > 0 then

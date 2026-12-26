@@ -3,7 +3,8 @@
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- The links that hold a script's compiled programs on its devices, over luaebpf.loader: their pins
--- under the script's root and the devices they name. The CLI, bin/lunatik, requires it as lunatik.links.
+-- under the script's root, the devices they name and the place of each on a tcx chain. The CLI,
+-- bin/lunatik, requires it as lunatik.links.
 
 local shell = require("luaebpf.shell")
 
@@ -97,17 +98,37 @@ local function read(found)
 	return programs
 end
 
--- what is attached before a failure stays
-function links.attach(programs, root, named)
+local function neighbor(place, device)
+	local ids, hook = {}, nil
+	for _, link in ipairs(read(devices(place.root)[spell(device)] or {})) do
+		ids[link.id] = true
+		hook = hook or link.hook -- the loader takes one link to go beside, which is on one hook's chain
+	end
+	local found
+	for _, program in ipairs(hook and must(loader().chain(device, hook)) or {}) do
+		if ids[program.link] and not (found and place.where == "before") then found = program.link end
+	end
+	return found or error(string.format("couldn't attach %s: %s has no program at %s's tcx ingress or egress",
+		place.script, place.other, device), 0)
+end
+
+-- place is {script = <the one attached>, where = <"before" or "after">, other = <the script to go beside>,
+-- root = <its root>}, script alone the end of the chain; what is attached before a failure stays
+function links.attach(programs, root, named, place)
 	for _, device in ipairs(named) do
-		must(programs:attach(root, device))
+		must(programs:attach(root, device, place.where, place.root and neighbor(place, device)))
 	end
 end
 
-local function adopt(programs, root, device)
+-- each goes after the one before it: programs each put first would run in the reverse of their file's order
+local function adopt(programs, root, device, where, relative)
+	local previous = {}
 	for _, link in ipairs(programs) do
+		local hook = link.hook or link.type
 		local pin = PIN:format(root, link.name, spell(device))
-		must(loader().link(link.program, link.hook or link.type, device, pin))
+		local last = previous[hook]
+		must(loader().link(link.program, hook, device, pin, last and "after" or where, last or relative))
+		previous[hook] = link.hook and must(loader().linkid(pin))
 	end
 	return true
 end
@@ -130,12 +151,12 @@ local function standing(script, root)
 end
 
 -- puts the programs the run holds on more devices, all of them or none
-function links.extend(script, root, named)
+function links.extend(script, root, named, place)
 	local held = standing(script, root)
 	for _, device in ipairs(named) do
 		if held[spell(device)] then error(script .. " is already running on " .. device, 0) end
 	end
-	local attached, err = pcall(links.attach, loaded(held), root, named)
+	local attached, err = pcall(links.attach, loaded(held), root, named, place)
 	if not attached then
 		local made = devices(root)
 		for _, device in ipairs(named) do
