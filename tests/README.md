@@ -786,12 +786,13 @@ permission mark allows and only asks whether the mask is taken.
   that tmpfs, and the rest skips. A mount mark reports a file opened under its
   mount and reports neither a file outside it nor the same inode opened through
   the other mount; a superblock mark reports that same open and nothing on
-  another filesystem. `watch:find` then returns the mark of each kind by path
-  and kind, and `nil` for a kind the watch did not mark, and the tmpfs is
-  unmounted under all three, which is the path where the kernel clears a
-  group's marks on its own before the watch walks them. A mount and a
-  superblock mark, each on a watch of its own, are still found by their kind once
-  `mark:mask` has set their mask.
+  another filesystem. A file whose own mark ignores the open is silent under
+  either, and a second watch beside the mount mark still gets it. `watch:find`
+  then returns the mark of each kind by path and kind, and `nil` for a kind the
+  watch did not mark, and the tmpfs is unmounted under all three, which is the
+  path where the kernel clears a group's marks on its own before the watch walks
+  them. A mount and a superblock mark, each on a watch of its own, are still
+  found by their kind once `mark:mask` has set their mask.
 
 - **mask**: a live mark's masks. A mark placed for `FS_OPEN` and set to
   `FS_MODIFY` stops reporting the open and starts reporting the write, which
@@ -871,7 +872,10 @@ permission mark allows and only asks whether the mask is taken.
   as raised, not once per matching mark; a file marked together with its parent
   directory (`FS_EVENT_ON_CHILD`) is delivered once, tagged `FS_EVENT_ON_CHILD`
   and carrying its `name` and `dir`, and the directory's own open still arrives
-  once. The lines are counted by the shell's own pid.
+  once. A file whose mark ignores the open its directory's mark asks for
+  delivers nothing, and neither does one whose mark asks for the open its
+  directory's mark carries and ignores, while a second watch gets both. The
+  lines are counted by the shell's own pid.
 
 - **expired**: an event kept past the callback it was handed to raises when
   read. Two watches in one runtime, so the prober reads the keeper's stashed
