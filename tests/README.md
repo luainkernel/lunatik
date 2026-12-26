@@ -584,8 +584,11 @@ loader loaded.
   file, `--btf` given to `run`, `--scripts` without a directory, `--scripts`
   given to `run`, `--dev` without a device, `--dev` given to `stop`,
   `--dev` given to `run` for a script with no compiled program, a device named
-  twice, and `attach` or `detach` without a script, with a word after it,
-  without `--dev` or with a context or percpu each exit 2
+  twice, `attach` or `detach` without a script, with a word after it, without
+  `--dev` or with a context or percpu, `--before` or `--after` without a
+  script, a value given to `--first`, a place given to `detach` or `stop`, or
+  to `run` for a script with no compiled program, two places given to `run` or
+  `attach`, and a script an `attach` places beside itself each exit 2
   with a line naming it and the usage on stderr; `-V`
   and `--version` print the loaded version, `Lunatik <major>.<minor>`, and with the modules unloaded `-V`
   exits 1, not loaded; each module `status` reports as loaded carries as its
@@ -1413,6 +1416,18 @@ luaebpf` runs only the ones below.
   detach keeps its runtime, through an attach that fails on its second device
   and takes back the link of its first too, and its stop takes it down. The
   case skips where the CLI's loader names a libbpf older than 1.3.0.
+- **place**: the place `--first`, `--before` and `--after` give a script's
+  programs on a device's tcx chain, read with `bpftool net show dev` as three
+  scripts of two programs each run there: the one attached first stays first
+  while the others attach, and is first again once stopped and run again; one
+  goes before the first program of the script it names, or after its last; a run
+  takes its place on each of two devices, and an attach on the device it adds,
+  first, after a script's last program or before its first, the programs always
+  in their file's order. A place beside a script with nothing pinned exits 1
+  and one beside the script itself exits 2, each with the live run of the
+  script untouched; one beside a script with no program on the device, and one
+  for an XDP program, exit 1 and leave nothing. The case skips where the CLI's
+  loader names a libbpf older than 1.3.0.
 - **notarget**: what the command line owes a compiled program, refused before
   anything is created: an XDP program with no `--dev` and an execution context
   for a script with no kernel side exit 2 naming the option, and a name with a
