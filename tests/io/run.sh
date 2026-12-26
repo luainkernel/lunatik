@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Tests for the io library: open, read, write, seek, lines, type, edge cases, and its absence
-# from softirq and hardirq runtimes, which open every library but io.
+# from softirq and hardirq runtimes, which open every library but io. Then runs errno.sh, fault.sh
+# and owner.sh, on what a failed operation answers.
 #
 # A file is released by the time file:close returns, in the process that loads a script and in a
 # kernel thread: reopen.lua is spawned, and its body and then its thread close a file and open it
@@ -20,8 +21,9 @@ SCRIPT_SINGLE="tests/io/single"
 SCRIPT_IRQ="tests/io/irq"
 TMPFILE="/tmp/lunatik_io_test"
 FIFO="/tmp/lunatik_io_test.fifo"
+DIR="$(dirname "$(readlink -f "$0")")"
 
-source "$(dirname "$(readlink -f "$0")")/../lib.sh"
+source "$DIR/../lib.sh"
 
 cleanup() {
 	lunatik stop "$SCRIPT" 2>/dev/null
@@ -76,5 +78,12 @@ lunatik stop "$SCRIPT_IRQ"
 check_dmesg || { ktap_totals; exit 1; }
 ktap_pass "io: not available in hardirq runtime"
 
-ktap_totals
+RESULT=0
+ktap_totals || RESULT=1
+
+for t in errno fault owner; do
+	echo ""
+	bash "$DIR/$t.sh" || RESULT=1
+done
+exit $RESULT
 
