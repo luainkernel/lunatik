@@ -42,10 +42,33 @@ local function cpu_stats()
 	local stats = {}
 	local total_stats = {}
 	for id in cpu.online() do
-		stats[id] = cpu.stats(id)
-		total_stats[id] = sum_stats(stats[id])
+		local current = cpu.stats(id)
+		if current then
+			stats[id] = current
+			total_stats[id] = sum_stats(current)
+		end
 	end
 	return stats, total_stats
+end
+
+-- returns the usage (%) of a CPU between two samples
+local function cpu_percents(stats, last, total_delta)
+	local percents = {}
+	local guest_delta = stats.guest - last.guest
+	local guest_nice_delta = stats.guest_nice - last.guest_nice
+
+	for metric, value in pairs(stats) do
+		local metric_delta = value - last[metric]
+
+		-- the kernel adds a guest tick to user before guest, and cpu.stats can read between the two adds
+		if metric == "user" then
+			metric_delta = math.max(metric_delta - guest_delta, 0)
+		elseif metric == "nice" then
+			metric_delta = math.max(metric_delta - guest_nice_delta, 0)
+		end
+		percents[metric] = format_percentage(metric_delta, total_delta)
+	end
+	return percents
 end
 
 -- returns cpu_usage (%) table
@@ -53,22 +76,10 @@ local function cpu_usage()
 	local usage = {}
 	local current_stats, current_total_stats = cpu_stats()
 
-	for cpu_id, _ in pairs(current_stats) do
-		local total_delta = current_total_stats[cpu_id] - (last_total_stats[cpu_id] or 0)
-		local guest_delta = current_stats[cpu_id].guest - (last_stats[cpu_id].guest or 0)
-		local guest_nice_delta = current_stats[cpu_id].guest_nice - (last_stats[cpu_id].guest_nice or 0)
-
-		usage[cpu_id] = {}
-		for metric, value in pairs(current_stats[cpu_id]) do
-			local metric_delta = value - (last_stats[cpu_id][metric] or 0)
-
-			-- the kernel adds a guest tick to user before guest, and cpu.stats can read between the two adds
-			if metric == "user" then
-				metric_delta = math.max(metric_delta - guest_delta, 0)
-			elseif metric == "nice" then
-				metric_delta = math.max(metric_delta - guest_nice_delta, 0)
-			end
-			usage[cpu_id][metric] = format_percentage(metric_delta, total_delta)
+	for cpu_id, stats in pairs(current_stats) do
+		local last = last_stats[cpu_id]
+		if last then -- the counters run since boot: with no last sample, a CPU has no interval to report
+			usage[cpu_id] = cpu_percents(stats, last, current_total_stats[cpu_id] - last_total_stats[cpu_id])
 		end
 	end
 
@@ -79,7 +90,6 @@ end
 
 local function cpu_metrics()
 	local metrics = ""
-	local ts_ms = linux.time() // 1000000  -- convert nanoseconds to milliseconds
 	local usage_data = cpu_usage()  -- Call once and store the result
 
 	-- Collect all unique metric names from the first available CPU
@@ -95,8 +105,8 @@ local function cpu_metrics()
 	for metric, _ in pairs(cpu_metric_names) do
 		metrics = metrics .. string.format('# TYPE cpu_usage_%s gauge\n', metric)
 		for cpu_id, percents in pairs(usage_data) do
-			metrics = metrics .. string.format('cpu_usage_%s{cpu="cpu%d"} %s %d\n',
-				metric, cpu_id, percents[metric], ts_ms)
+			metrics = metrics .. string.format('cpu_usage_%s{cpu="cpu%d"} %s\n',
+				metric, cpu_id, percents[metric])
 		end
 	end
 
