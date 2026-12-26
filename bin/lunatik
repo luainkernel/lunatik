@@ -127,32 +127,17 @@ local function unload_unused()
 	return removed
 end
 
--- a directory under a root is another script's root, as tests/xdp/pass's is under tests
-local function pins(root)
-	local found = {}
-	-- a name can spell another root's pin, which ls here and remove in unpin refuse with a slash after it
-	for name in readall(io.popen("ls -p " .. quote(root .. "/") .. " 2>/dev/null")):gmatch("[^\n]+") do
-		if name:sub(-1) ~= "/" then table.insert(found, root .. "/" .. name) end
-	end
-	return found
-end
-
--- removing a link's pin alone leaves its detach to a work item, after the command has returned
-local function detach(root)
-	for _, pin in ipairs(pins(root)) do
-		if pin:match("%-link$") then
-			local loader = require("luaebpf.loader")
-			local detached, err = loader.detach(pin)
-			if not detached then return err end
-		end
-	end
+-- only a script with a compiled program needs luaebpf, which it requires
+local function links()
+	return require("lunatik.links")
 end
 
 -- a compiled program outlives its runtime, so a shutdown alone leaves it on the device
 local function unload_programs()
 	local failure
-	for root in readall(io.popen("find " .. quote(PINS_PATH) .. " -type d 2>/dev/null")):gmatch("[^\n]+") do
-		failure = detach(root) or failure
+	for pin in readall(io.popen("find " .. quote(PINS_PATH) .. " -name '*-link' 2>/dev/null")):gmatch("[^\n]+") do
+		local detached, err = links().detach(pin)
+		if not detached then failure = err end
 	end
 	os.execute("rm -rf " .. quote(PINS_PATH) .. " 2>/dev/null")
 	if failure then error(failure, 0) end
@@ -441,8 +426,9 @@ local function rootof(script)
 	return script:match("^[^.]+$") and not ("/" .. script .. "/"):find("//", 1, true) and PINS_PATH .. script
 end
 
+-- a root can spell another root's pin, which remove refuses with a slash after it
 local function unpin(root)
-	local found = pins(root)
+	local found = links().pins(root)
 	for _, pin in ipairs(found) do
 		os.remove(pin)
 	end
@@ -454,7 +440,7 @@ local function unpin(root)
 end
 
 local function undo(root, script, message)
-	detach(root)
+	links().takedown(root)
 	if script then halt(script) end
 	unpin(root)
 	fail(message)
@@ -479,7 +465,7 @@ end
 
 -- a load adopts the maps a previous run left pinned, and its links still hold the device
 local function clear(root)
-	local stale = detach(root)
+	local stale = links().takedown(root)
 	unpin(root)
 	if stale then fail(stale) end
 	os.execute("mkdir -p " .. quote(root))
@@ -503,7 +489,7 @@ local function teardown(script)
 	local name = trim(script)
 	local root = rootof(name)
 	local listed = isrunning(name)
-	local failure = root and detach(root)
+	local failure = root and links().takedown(root)
 	local halted = listed and halt(script)
 	local deployed = root and unpin(root)
 	if failure then
@@ -574,7 +560,7 @@ local function errors(luaebpf, parsed, script, ...)
 	if script == nil then misuse("bpf --errors takes a script") end
 	if select("#", ...) > 0 then misuse("bpf --errors takes nothing after the script") end
 	local root = rootof(trim(script))
-	if not root or #pins(root) == 0 then fail(script .. " has no compiled program running") end
+	if not root or #links().pins(root) == 0 then fail(script .. " has no compiled program running") end
 	local places, err = luaebpf.errors(root)
 	if places == nil then fail(err) end
 	for _, place in ipairs(places) do
