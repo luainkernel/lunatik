@@ -480,6 +480,8 @@ with a pointer for the new created <code>runtime</code> environment,
 sets the <em>reference counter</em> to <code>1</code> and then returns <code>0</code>.
 The script&rsquo;s first return value stays on the state&rsquo;s stack, at index <code>1</code>, below what a handler
 pushes.
+The script&rsquo;s body receives no argument: its <code>...</code> is empty. Only <a href="../modules/lunatik.html#runtime">lunatik.runtime</a> and
+<a href="../modules/lunatik.html#percpu">lunatik.percpu</a>, called from a script, hand the body objects.
 Otherwise, it returns <code>-ENOMEM</code>, if insufficient memory is available;
 <code>-EOPNOTSUPP</code>, if <code>opt</code> is <code>LUNATIK_OPT_HARDIRQ</code> on a kernel built with <code>CONFIG_PREEMPT_RT</code>,
 where that spinlock sleeps, before the script runs;
@@ -1330,6 +1332,19 @@ lunatik_object_t *<span class="function-name">lunatik_checkshareable</span>(lua_
 <p>Returns the Lunatik object at <code>ix</code>, as <code>lunatik_checkobject</code> does, and raises
 <code>cannot share SINGLE object</code> when it is <code>LUNATIK_OPT_SINGLE</code>: for a value about to be handed to
 another runtime.</p>
+
+<h3 id="lunatik_checkobjects">lunatik_checkobjects</h3>
+
+<pre>
+<span class="keyword">int</span> <span class="function-name">lunatik_checkobjects</span>(lua_State *L, <span class="keyword">int</span> ixfrom);
+</pre>
+
+
+<p>Checks every argument from <code>ixfrom</code> to the top of the stack with
+<a href="#lunatik_checkshareable"><code>lunatik_checkshareable</code></a> and returns how many there are, <code>0</code> when the
+call has none there: for the objects a function takes last and hands to another runtime with
+<a href="#lunatik_copyobjects"><code>lunatik_copyobjects</code></a>. That copy refuses the same values in the other
+state, numbered from the first it copies; this check numbers each by its position in the call.</p>
 
 <h3 id="lunatik_privatechecker">LUNATIK_PRIVATECHECKER</h3>
 
@@ -2935,7 +2950,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 14:07:42</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 14:51:22</span>
 </div>
 </footer>
 </body>

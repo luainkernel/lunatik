@@ -205,11 +205,11 @@
 	<td class="summary">Returns the CPU id a percpu runtime serves.</td>
 	</tr>
 	<tr>
-	<td class="name"><a href="#percpu">percpu (script[, context="process"])</a></td>
+	<td class="name"><a href="#percpu">percpu (script[, context="process"], ...)</a></td>
 	<td class="summary">Creates one runtime per CPU id, each loading the given script in the calling context.</td>
 	</tr>
 	<tr>
-	<td class="name"><a href="#runtime">runtime (script[, context="process"])</a></td>
+	<td class="name"><a href="#runtime">runtime (script[, context="process"], ...)</a></td>
 	<td class="summary">Creates a new Lunatik runtime executing the given script.</td>
 	</tr>
 </table></div>
@@ -277,7 +277,7 @@
 
 
 </dd>
-    <dt id="percpu"><a name="percpu"></a><strong>percpu (script[, context="process"])</strong></dt>
+    <dt id="percpu"><a name="percpu"></a><strong>percpu (script[, context="process"], ...)</strong></dt>
     <dd>
     Creates one runtime per CPU id, each loading the given script in the calling context.
  The runtimes are dispatched by CPU: see <a href="../modules/lunatik.html#cpu">lunatik.cpu</a> and <code>runner.run</code>.
@@ -300,6 +300,10 @@
          execution context, as in <a href="../modules/lunatik.html#runtime">lunatik.runtime</a>
          (<em>default</em> "process")
         </li>
+        <li><span class="parameter">...</span>
+         Lunatik objects the body of each runtime receives as its arguments, as in
+   <a href="../modules/lunatik.html#runtime">lunatik.runtime</a>
+        </li>
     </ul>
 
     <h3>Returns</h3>
@@ -310,13 +314,13 @@
     </ol>
 
     <h3>Raises</h3>
-    if allocation fails or the script errors on load, after releasing the runtimes
-   already created
+    if allocation fails, the script errors on load or an object cannot cross, as in
+   <a href="../modules/lunatik.html#runtime">lunatik.runtime</a>, after releasing the runtimes already created
 
 
 
 </dd>
-    <dt id="runtime"><a name="runtime"></a><strong>runtime (script[, context="process"])</strong></dt>
+    <dt id="runtime"><a name="runtime"></a><strong>runtime (script[, context="process"], ...)</strong></dt>
     <dd>
     Creates a new Lunatik runtime executing the given script.
  The runtime closes on <code>stop()</code>, when a to-be-closed variable holding it goes out of scope, or
@@ -351,7 +355,14 @@
    (kprobes), since only a lock that turns interrupts off cannot be taken again by an
    interrupt on the CPU that holds it. A kernel built with <code>CONFIG_PREEMPT_RT</code> creates no
    <code>&quot;hardirq&quot;</code> runtime: its spinlock neither turns interrupts off nor spins there.
+   Spelled out, or <code>nil</code>, when objects follow.
          (<em>default</em> "process")
+        </li>
+        <li><span class="parameter">...</span>
+         Lunatik objects the script&rsquo;s body receives as its arguments, the chunk&rsquo;s <code>...</code>, in
+   the order given, before the runtime is armed. The body holds a reference of its own to each,
+   and the call puts them nowhere else: not in <a href="../modules/lunatik.html#_ENV">lunatik._ENV</a>, nor under any name another runtime
+   or chunk reads. Without objects <code>...</code> is empty.
         </li>
     </ul>
 
@@ -363,11 +374,21 @@
     </ol>
 
     <h3>Raises</h3>
-     if allocation fails or the script errors on load; <code>hardirq runtime not allowed on
+     if allocation fails or the script errors on load; &ldquo;invalid object&rdquo; or &ldquo;cannot share
+   SINGLE object&rdquo; for a value passed to the body, numbered by its position in the call, and
+   <code>&apos;&lt;class&gt;&apos;: process-context class in interrupt-context runtime</code> for an object of such a class
+   passed to a softirq or hardirq runtime, the body not run; <code>hardirq runtime not allowed on
    PREEMPT_RT, where a spinlock sleeps</code> for a <code>&quot;hardirq&quot;</code> runtime on a kernel built with
    <code>CONFIG_PREEMPT_RT</code>, before the script runs
 
 
+    <h3>Usage</h3>
+        <pre class="example"><span class="comment">-- filter.lua, a softirq script whose body reads the key its creator holds
+</span><span class="keyword">local</span> key = ...
+
+<span class="comment">-- the creator, a process runtime
+</span><span class="keyword">local</span> key = data.<span class="function-name">new</span>(<span class="number">32</span>)
+<span class="keyword">local</span> runtime = lunatik.<span class="function-name">runtime</span>(<span class="string">"filter"</span>, <span class="string">"softirq"</span>, key)</pre>
 
 </dd>
 </dl>
@@ -513,7 +534,7 @@
 <a href="../../5.1/modules/lunatik.html">5.1 docs</a> ·
 <a href="../../5.0/modules/lunatik.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 14:07:42</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 14:51:22</span>
 </div>
 </footer>
 </body>
