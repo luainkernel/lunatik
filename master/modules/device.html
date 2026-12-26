@@ -323,7 +323,9 @@
 <li> <code>release</code> (function): runs when the last reference to an open file is closed,
  the final close(2). Signature: <code>function(driver_table, file)</code>.
  Expected to return nothing. A file still open when its device stops gets no <code>release</code>,
- and a <code>release</code> that cannot start for lack of memory is logged and never runs.</li>
+ nor does one closed under the lock of the device&rsquo;s runtime, as when that runtime stops
+ another whose script has the device open, and a <code>release</code> that cannot start for lack of
+ memory is logged and never runs.</li>
 </ul>
 
 
@@ -399,7 +401,7 @@
 <a href="../../5.1/modules/device.html">5.1 docs</a> ·
 <a href="../../5.0/modules/device.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 12:29:05</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-26 13:13:24</span>
 </div>
 </footer>
 </body>
