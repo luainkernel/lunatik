@@ -24,11 +24,8 @@ usage: lunatik [-h | -V]
        lunatik compile [<lunatic argument>...]
        lunatik bpf [--btf=<file>] [--scripts=<dir>] [-o <object>] <program>
        lunatik bpf --errors <script>]=]
-local STARTUP <const> = [[
-	lunatik = lunatik or require("lunatik")
-	lunatik.runner = lunatik.runner or require("lunatik.runner")
-	lunatik.runner.startup()
-]]
+local ANOTHER <const> = "couldn't read " .. DEVICE .. ": loaded from another build"
+local UNREAD <const> = '[string ""]:1: unexpected symbol'
 local SHUTDOWN <const> = [[
 	if lunatik and lunatik.runner then
 		lunatik.runner.shutdown()
@@ -62,17 +59,28 @@ end
 local function receive(session)
 	local reply = must(session:read("a"))
 	local status, result = reply:match("^(%a+)\t(.*)$")
-	if status == nil then error("couldn't read " .. DEVICE .. ": loaded from another build", 0) end
+	if status == nil then error(ANOTHER, 0) end
 	return status == "true", result
+end
+
+local function send(request)
+	local session <close> = open(DEVICE, "r+")
+	session:setvbuf("no") -- the driver answers each write as a request of its own
+	must(session:write(request))
+	session:flush()
+	return receive(session)
 end
 
 local function dostring(chunk)
 	if chunk == "" then return true, "" end -- an empty write never reaches the driver
-	local session <close> = open(DEVICE, "r+")
-	session:setvbuf("no") -- the driver runs each write as a chunk
-	must(session:write(chunk))
-	session:flush()
-	return receive(session)
+	return send(chunk)
+end
+
+-- runs a command of driver.lua, a NUL before each word
+local function call(...)
+	local ok, result = send("\0" .. table.concat({...}, "\0"))
+	if result == UNREAD then return nil, ANOTHER end -- a driver of chunks alone reads the first NUL as Lua
+	return ok, result
 end
 
 local function sh(command, module, loaded)
@@ -87,7 +95,7 @@ local function load_modules()
 	if not probe() then
 		error("couldn't create " .. DEVICE, 0)
 	end
-	local ok, result = dostring(STARTUP)
+	local ok, result = call("startup")
 	if not ok then error(result, 0) end
 end
 
@@ -161,7 +169,8 @@ end
 local function unload_modules()
 	unload_programs()
 	if probe() then
-		local ok, result = dostring(SHUTDOWN)
+		local ok, result = call("shutdown")
+		if ok == nil then ok, result = dostring(SHUTDOWN) end -- a build loaded before the install takes chunks alone
 		if not ok then error(result, 0) end
 	end
 	repeat
@@ -189,7 +198,7 @@ end
 
 local function ensure_loaded()
 	-- modprobe can load lunatik_run without a module lunatik.runner requires
-	if not (probe() and dostring(STARTUP)) then load_modules() end
+	if not (probe() and call("startup")) then load_modules() end
 end
 
 local function test_modules(suite)
@@ -292,9 +301,14 @@ local function repl(read_line)
 	end
 end
 
-local function version()
-	local _, result = dostring("return _LUNATIK_VERSION")
+local function request(...)
+	local ok, result = call(...)
+	if not ok then fail(result) end
 	return result
+end
+
+local function version()
+	return request("version")
 end
 
 local function start_repl()
@@ -308,15 +322,10 @@ local function start_repl()
 	repl(read_line)
 end
 
-local function request(chunk, ...)
-	local ok, result = dostring(string.format(chunk, ...))
-	if not ok then fail(result) end
-	return result
-end
-
 local function eval(chunk)
 	ensure_loaded()
-	local result = request("%s", chunk)
+	local ok, result = dostring(chunk)
+	if not ok then fail(result) end
 	if result ~= "" then print(result) end
 end
 
@@ -404,12 +413,11 @@ local function unmodified(verb, parsed, ...)
 end
 
 local function start(script, parsed)
-	local chunk = "lunatik.runner.run(%q, {context = %q, percpu = %q})"
-	return dostring(string.format(chunk, script, parsed.context, parsed.percpu))
+	return call("run", script, parsed.context or "process", parsed.percpu and "percpu")
 end
 
 local function halt(script)
-	return request("return lunatik.runner.stop(%q)", script) == "true"
+	return request("stop", script) == "true"
 end
 
 -- a read alone, which a driver closed to writes still answers; with no driver nothing runs
@@ -534,7 +542,7 @@ function runners.spawn(parsed, script, ...)
 	if script == nil then misuse("spawn takes a script") end
 	unmodified("spawn", parsed, ...)
 	ensure_loaded()
-	request("lunatik.runner.spawn(%q)", script)
+	request("spawn", script)
 end
 
 function runners.stop(parsed, ...)

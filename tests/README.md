@@ -667,7 +667,11 @@ status the CLI exits by.
   scripts, one a line, however short its reads, and then nothing, as one that
   wrote does past its reply; a reply carries the status before the values,
   `true` and the values of a chunk that returns, `false` and the message of one
-  that raises or does not load.
+  that raises or does not load. A command, whose words each follow a NUL,
+  replies as a chunk does: `startup` leaves the runner to the chunks after it,
+  `version` replies the loaded version, an unknown one `false` and the message,
+  and a word that spells Lua is the name it was sent as. A chunk with a NUL past
+  its first byte runs as a chunk.
 - **status**: the CLI exits by the status the driver replies with. A run of a
   script that does not exist exits 1 with its error on stderr and nothing on
   stdout; a run exits 0 with nothing on either; a second run exits 1, already
@@ -679,7 +683,12 @@ status the CLI exits by.
   unload removes no module; a read or a write that fails, as those of
   `/dev/net/tun` bound there do with no interface set, fails the same commands
   with exit 1 and the system's message alone, with no position of the CLI's
-  (skips where the kernel builds no `CONFIG_TUN`).
+  (skips where the kernel builds no `CONFIG_TUN`). A driver that refuses every
+  chunk, bound the same way, serves `load`, `-V`, `run`, `spawn`, `stop` and
+  `unload`, which hand it commands alone, and `list`, which writes nothing;
+  against one that takes chunks alone and answers no read that wrote nothing, as
+  a build loaded before an install can, `unload` shuts its runner down and the
+  others exit 1, couldn't read, `-e` with them.
 
 ### cpu
 
