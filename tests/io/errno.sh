@@ -19,7 +19,8 @@
 # - file:write past the end of the mount, ENOSPC and the count of the bytes the file then holds, of
 #   a write that stops part way and of one that finds no room for its first byte, after which
 #   file:flush and file:close succeed;
-# - file:seek to a negative position, EINVAL, and in a FIFO, ESPIPE;
+# - file:seek to a negative position, from the start and from where the script is, and past the
+#   largest one, EINVAL, and in a FIFO, ESPIPE, after which the read goes on from where it was;
 # - each method on a closed file raises "attempt to use a closed file", with no errno.
 #
 # Usage: sudo bash tests/io/errno.sh

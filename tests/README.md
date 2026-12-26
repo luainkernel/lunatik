@@ -1099,7 +1099,12 @@ Tests for Lunatik's installed modules among the host's.
 ### io
 
 - **test**: kernel `io` library (open/read/write/seek/lines/type); also
-  asserts `io` is absent from softirq and hardirq runtimes.
+  asserts `io` is absent from softirq and hardirq runtimes. `file:seek("cur")`
+  counts from what the script has read and written, not from what `io` has read
+  ahead: after a partial read, a `read("n")` that pushed a character back, a
+  write and an append, forward and back across the buffer's edge, between a read
+  and a write, in a seq_file and in `/dev/urandom`, which keeps no position and
+  answers 0.
 - **reopen**: a file is released by the time `file:close` returns, in the
   process that loads a script and in a kernel thread: a FIFO closed with unread
   bytes and opened again holds none of them, and a device that refuses a second
@@ -1113,17 +1118,19 @@ Tests for Lunatik's installed modules among the host's.
   for a write to one opened to read, neither reaching the kernel's `WARNING`,
   `ENOSPC` for a write past the end of the mount, stopped part way
   and at its first byte, with the bytes the file then holds, and `EINVAL` and
-  `ESPIPE` for a seek to a negative position and in a FIFO. `file:flush` and
+  `ESPIPE` for a seek to a negative position or past the largest one and in a
+  FIFO, after which the read goes on from where it was. `file:flush` and
   `file:close` succeed after the failed writes, and each method on a closed file
   raises `attempt to use a closed file`.
 - **fault**: the failures no file system of the test host gives, from a device
   the test builds against the running kernel and loads, `io_fault.c`:
   `file:read("a", "a")` answers the `EIO` of its first format though the second
   meets the end of the file; `file:write` goes on from the byte the last write
-  of a device that takes one at a time stopped at, and answers
-  `(no extra info)` and 0 once the device takes nothing and gives no errno; and
-  `file:close` answers the errno of the device's flush. Skipped where the kernel
-  has no build tree.
+  of a device that takes one at a time stopped at, `file:seek` answers the bytes
+  written though the device's `noop_llseek` reads no offset, and `file:write`
+  answers `(no extra info)` and 0 once the device takes nothing and gives no
+  errno; and `file:close` answers the errno of the device's flush. Skipped where
+  the kernel has no build tree.
 - **owner**: the errno is the calling runtime's. Two runtimes on two threads
   fail at once, one opening a missing file and the other a directory to write,
   and each open answers its own errno; one the two shared would hand over the
