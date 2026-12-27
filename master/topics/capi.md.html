@@ -551,8 +551,9 @@ instead.</p>
 
 <p>Clones onto <code>Lto</code>, in order, the <code>nobjects</code> Lunatik objects <code>Lfrom</code> holds from <code>ixfrom</code>, which may
 be negative to count from <code>Lfrom</code>&rsquo;s top. It carries objects and nothing else: a value that is not a
-Lunatik object fails it with <code>invalid object</code>; an object marked <code>SINGLE</code> with
-<code>&apos;&lt;class&gt;&apos;: cannot share SINGLE object</code>; a process-context object copied into a softirq or
+Lunatik object fails it with <code>invalid object</code> and an object marked <code>SINGLE</code> with
+<code>cannot share SINGLE object</code>, each numbered from 1 at <code>ixfrom</code>, as in
+<code>bad argument #2 to &apos;resume&apos; (invalid object)</code>; a process-context object copied into a softirq or
 hardirq runtime with <code>&apos;&lt;class&gt;&apos;: process-context class in interrupt-context runtime</code>; and more
 objects than <code>Lto</code>&rsquo;s stack takes with <code>too many objects</code>. On failure it returns the status of the
 <a href="https://www.lua.org/manual/5.5/manual.html#lua_pcall">protected call</a> and leaves the message on
@@ -2955,7 +2956,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 14:50:46</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:16:58</span>
 </div>
 </footer>
 </body>
