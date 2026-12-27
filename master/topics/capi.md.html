@@ -291,7 +291,11 @@ happen inside monitored methods still collects. A collector the script stopped t
 a method that allocated nothing costs none. A call <span class="keyword">or</span> <span class="keyword">return</span> hook the
 calling thread set with <span class="backtick"><a href="https://www.lua.org/manual/5.5/manual.html#pdf-debug.sethook">debug.sethook</a></span> is cleared <span class="keyword">for</span> the method <span class="keyword">and</span> restored after it, so no
 hook runs under the lock either: the hook sees the <span class="function-name">wrapper</span><span class="string">'s call and return, not the method'</span>s.
-A line <span class="keyword">or</span> count hook, which a method written <span class="keyword">in</span> C never fires, stays set.
+A line <span class="keyword">or</span> count hook, which a method written <span class="keyword">in</span> C never fires, stays set. An argument <span class="global">error</span> the
+method raises, with <span class="backtick"><code>luaL_argerror</code></span> <span class="keyword">or</span> a check built on it, reaches the script as it would from
+a method that is <span class="keyword">not</span> wrapped: with the <span class="function-name">method</span><span class="string">'s name, the script'</span>s line <span class="keyword">and</span>, <span class="keyword">in</span> a call written
+with a colon, self left out of the count. Any other <span class="global">error</span> reaches it as the method raised it,
+a <span class="backtick"><code>luaL_error</code></span> message without the <span class="function-name">script</span>'s line.
 </pre>
 
 
@@ -2951,7 +2955,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 13:51:47</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 14:36:47</span>
 </div>
 </footer>
 </body>

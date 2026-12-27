@@ -69,7 +69,11 @@ Describes a Lunatik object class.
     a method that allocated nothing costs none. A call or return hook the
     calling thread set with `debug.sethook` is cleared for the method and restored after it, so no
     hook runs under the lock either: the hook sees the wrapper's call and return, not the method's.
-    A line or count hook, which a method written in C never fires, stays set.
+    A line or count hook, which a method written in C never fires, stays set. An argument error the
+    method raises, with `luaL_argerror` or a check built on it, reaches the script as it would from
+    a method that is not wrapped: with the method's name, the script's line and, in a call written
+    with a colon, self left out of the count. Any other error reaches it as the method raised it,
+    a `luaL_error` message without the script's line.
   - `LUNATIK_OPT_SINGLE` *(constraint)*: all instances are private and non-shareable by default.
     Like `SOFTIRQ`, this is always inherited and cannot be overridden per instance.
   - `LUNATIK_OPT_EXTERNAL` *(constraint)*: `object->private` holds an external pointer — Lunatik
