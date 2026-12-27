@@ -212,8 +212,12 @@
 <p> Conditional updates (<code>BPF_NOEXIST</code>/<code>BPF_EXIST</code>) and the boolean results
  belong to the raw API.</p>
 
-<p> As in <a href="../modules/bpf.html#">bpf</a>, a softirq or hardirq runtime opens maps only while its script body
- runs; the proxies can then be used from handlers.
+<p> As in <a href="../modules/bpf.html#">bpf</a>, a softirq or hardirq runtime opens maps only while its script body runs; the
+ proxies can then be used from handlers. In a handler that runs with IRQs disabled, a
+ probe&rsquo;s among them, assigning to a hash, an LRU hash or a longest-prefix-match map and the
+ <a href="../modules/bpf.map.html#map_queue:push">push</a>, <a href="../modules/bpf.map.html#map_queue:pop">pop</a> and <a href="../modules/bpf.map.html#map_queue:peek">peek</a> of a queue or a stack raise &ldquo;not allowed with IRQs disabled&rdquo;; an
+ array takes the assignment, unless its value holds a field the kernel manages, as <a href="../modules/bpf.html#">bpf</a>
+ map <code>update</code> says.
     <h3>See also</h3>
     <ul>
          <a href="../modules/bpf.html#">bpf</a>
@@ -668,7 +672,7 @@ networks[{<span class="number">16</span>, <span class="number">0xc0000000</span>
 <a href="../../5.1/modules/bpf.map.html">5.1 docs</a> ·
 <a href="../../5.0/modules/bpf.map.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:23:13</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:40:35</span>
 </div>
 </footer>
 </body>

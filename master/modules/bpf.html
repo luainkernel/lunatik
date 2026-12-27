@@ -330,7 +330,7 @@
 
     <h3>Raises</h3>
     <code>invalid key size</code> when the key does not match the map, or the kernel&rsquo;s errno,
-   such as <code>EINVAL</code> on an array map.
+   such as <code>EINVAL</code> on an array map; &ldquo;not allowed with IRQs disabled&rdquo; as <a href="../modules/bpf.html#bpf_hash:update">update</a> raises it.
 
 
 
@@ -440,8 +440,9 @@ flow:<span class="function-name">close</span>()</pre>
     </ol>
 
     <h3>Raises</h3>
-    <code>invalid key size</code> when the key does not match the map, <code>EOPNOTSUPP</code> when the
-   map does not support it (e.g. array maps), or the kernel&rsquo;s errno.
+     <code>invalid key size</code> when the key does not match the map, <code>EOPNOTSUPP</code> when the
+   map does not support it (e.g. array maps), or the kernel&rsquo;s errno; &ldquo;not allowed with IRQs
+   disabled&rdquo; as <a href="../modules/bpf.html#bpf_hash:update">update</a> raises it.
 
 
 
@@ -481,8 +482,12 @@ flow:<span class="function-name">close</span>()</pre>
     </ol>
 
     <h3>Raises</h3>
-    <code>invalid key size</code> or <code>invalid value size</code> when a string does not match the map, or
-   the kernel&rsquo;s errno, such as <code>E2BIG</code> for an array index past its end or <code>EINVAL</code> for bad flags.
+     <code>invalid key size</code> or <code>invalid value size</code> when a string does not match the map, or the
+   kernel&rsquo;s errno, such as <code>E2BIG</code> for an array index past its end or <code>EINVAL</code> for bad flags; on a
+   hash, an LRU hash or a longest-prefix-match map, and on an array whose value holds a field the
+   kernel manages, such as a <code>bpf_spin_lock</code> or a <code>bpf_timer</code>, &ldquo;not allowed with IRQs disabled&rdquo; when
+   called with IRQs disabled, as in every callback of a hardirq runtime, a probe&rsquo;s handlers among
+   them, where the CPU may already hold a lock the update takes.
 
 
 
@@ -508,6 +513,8 @@ flow:<span class="function-name">close</span>()</pre>
         value Packed value, or <code>nil</code> if the map is empty.
     </ol>
 
+    <h3>Raises</h3>
+    &ldquo;not allowed with IRQs disabled&rdquo; as <a href="../modules/bpf.html#bpf_queue:push">push</a> raises it, or the kernel&rsquo;s errno.
 
 
 
@@ -526,6 +533,8 @@ flow:<span class="function-name">close</span>()</pre>
         value Packed value, or <code>nil</code> if the map is empty.
     </ol>
 
+    <h3>Raises</h3>
+    &ldquo;not allowed with IRQs disabled&rdquo; as <a href="../modules/bpf.html#bpf_queue:push">push</a> raises it, or the kernel&rsquo;s errno.
 
 
 
@@ -558,8 +567,10 @@ flow:<span class="function-name">close</span>()</pre>
     </ol>
 
     <h3>Raises</h3>
-    <code>invalid value size</code> when the value does not match the map, or the kernel&rsquo;s
-   errno, such as <code>EINVAL</code> for bad flags.
+     <code>invalid value size</code> when the value does not match the map, or the kernel&rsquo;s
+   errno, such as <code>EINVAL</code> for bad flags; &ldquo;not allowed with IRQs disabled&rdquo; when called with IRQs
+   disabled, as in every callback of a hardirq runtime, a probe&rsquo;s handlers among them, where the
+   CPU may already hold the map&rsquo;s lock.
 
 
 
@@ -572,7 +583,8 @@ flow:<span class="function-name">close</span>()</pre>
     <dd>
     Opens an array map from a pinned bpffs path.
  Keys are 32-bit indexes, packed as 4-byte strings.
- Same interrupt-context restriction as <a href="../modules/bpf.html#hash">hash</a>.
+ Same interrupt-context restriction as <a href="../modules/bpf.html#hash">hash</a>, though a handler that runs with IRQs disabled can also
+ write the map, unless its value holds a field the kernel manages, as <a href="../modules/bpf.html#bpf_hash:update">update</a> says.
 
 
     <h3>Parameters</h3>
@@ -599,6 +611,8 @@ flow:<span class="function-name">close</span>()</pre>
     <dt id="hash"><a name="hash"></a><strong>hash (path)</strong></dt>
     <dd>
     Opens a hash map from a pinned bpffs path.
+ A handler that runs with IRQs disabled, a probe&rsquo;s among them, can read the map with <a href="../modules/bpf.html#bpf_hash:lookup">lookup</a> and
+ <a href="../modules/bpf.html#bpf_hash:next">next</a> and cannot write it.
 
 
     <h3>Parameters</h3>
@@ -718,7 +732,8 @@ counter:<span class="function-name">close</span>()</pre>
     <dt id="queue"><a name="queue"></a><strong>queue (path)</strong></dt>
     <dd>
     Opens a queue (FIFO) map from a pinned bpffs path.
- Same interrupt-context restriction as <a href="../modules/bpf.html#hash">hash</a>.
+ Same interrupt-context restriction as <a href="../modules/bpf.html#hash">hash</a>, and a handler that runs with IRQs disabled,
+ a probe&rsquo;s among them, cannot <a href="../modules/bpf.html#bpf_queue:push">push</a>, <a href="../modules/bpf.html#bpf_queue:pop">pop</a> or <a href="../modules/bpf.html#bpf_queue:peek">peek</a>.
 
 
     <h3>Parameters</h3>
@@ -752,7 +767,7 @@ counter:<span class="function-name">close</span>()</pre>
     <dt id="stack"><a name="stack"></a><strong>stack (path)</strong></dt>
     <dd>
     Opens a stack (LIFO) map from a pinned bpffs path.
- Same interrupt-context restriction as <a href="../modules/bpf.html#hash">hash</a>.
+ Same interrupt-context restriction as <a href="../modules/bpf.html#queue">queue</a>.
 
 
     <h3>Parameters</h3>
@@ -794,7 +809,7 @@ counter:<span class="function-name">close</span>()</pre>
 <a href="../../5.1/modules/bpf.html">5.1 docs</a> ·
 <a href="../../5.0/modules/bpf.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:23:13</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:40:35</span>
 </div>
 </footer>
 </body>
