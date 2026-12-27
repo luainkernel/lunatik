@@ -150,6 +150,7 @@
 <ul class="mono">
   <li><a href="../modules/linux.arphrd.html">linux.arphrd</a></li>
   <li><a href="../modules/linux.bpf.html" aria-current="page">linux.bpf</a></li>
+  <li><a href="../modules/linux.btf.html">linux.btf</a></li>
   <li><a href="../modules/linux.clock.html">linux.clock</a></li>
   <li><a href="../modules/linux.crypto.html">linux.crypto</a></li>
   <li><a href="../modules/linux.dropreason.html">linux.dropreason</a></li>
@@ -212,7 +213,11 @@
 	</tr>
 	<tr>
 	<td class="name"><a href="#max">max</a></td>
-	<td class="summary">BPF program limits: the bytes of stack a program may use.</td>
+	<td class="summary">BPF program limits: the bytes of stack a program may use and the arguments a function takes in registers.</td>
+	</tr>
+	<tr>
+	<td class="name"><a href="#obj">obj</a></td>
+	<td class="summary">BPF object limits: the bytes of a program&rsquo;s or a map&rsquo;s name, its terminator included.</td>
 	</tr>
 	<tr>
 	<td class="name"><a href="#update">update</a></td>
@@ -264,9 +269,22 @@
 </dd>
     <dt id="max"><a name="max"></a><strong>max</strong></dt>
     <dd>
-    BPF program limits: the bytes of stack a program may use.
+    BPF program limits: the bytes of stack a program may use and the arguments a function takes in registers.
  Mirrors <code>MAX_BPF_*</code> defines in <code>&lt;linux/filter.h&gt;</code>.
  Keys are the kernel names with the prefix stripped: <code>MAX_BPF_&lt;NAME&gt;</code> is <code>linux.bpf.max.&lt;NAME&gt;</code>.
+
+
+
+
+
+
+
+</dd>
+    <dt id="obj"><a name="obj"></a><strong>obj</strong></dt>
+    <dd>
+    BPF object limits: the bytes of a program&rsquo;s or a map&rsquo;s name, its terminator included.
+ Mirrors <code>BPF_OBJ_*</code> defines in <code>&lt;uapi/linux/bpf.h&gt;</code>.
+ Keys are the kernel names with the prefix stripped: <code>BPF_OBJ_&lt;NAME&gt;</code> is <code>linux.bpf.obj.&lt;NAME&gt;</code>.
 
 
 
@@ -306,7 +324,7 @@
 <a href="../../5.1/modules/linux.bpf.html">5.1 docs</a> ·
 <a href="../../5.0/modules/linux.bpf.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 13:49:00</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 13:51:47</span>
 </div>
 </footer>
 </body>
