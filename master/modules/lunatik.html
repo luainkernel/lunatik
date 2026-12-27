@@ -192,8 +192,9 @@
 <div class="crumbs"><a href="../index.html#api-reference">Lua API</a> · <a href="../index.html#api-runtime">Runtime</a></div>
 <h1>lunatik<span class="kind">Module</span></h1>
 <p class="lead">Manages Lunatik runtimes — isolated Lua states running in the kernel.</p>
- In a softirq or hardirq runtime the module holds only <a href="../modules/cpu.html#">cpu</a> and <a href="../modules/lunatik.html#_ENV">_ENV</a>: <a href="../modules/lunatik.html#runtime">runtime</a> and <a href="../modules/lunatik.html#percpu">percpu</a>
- exist in a process runtime alone, and the <a href="https://www.lua.org/manual/5.5/manual.html#6.8">io</a> library is not opened there and <a href="https://www.lua.org/manual/5.5/manual.html#pdf-require">require</a> refuses it.
+ In a softirq or hardirq runtime the module holds only <a href="../modules/cpu.html#">cpu</a> and <a href="../modules/lunatik.html#_ENV">_ENV</a>: <a href="../modules/lunatik.html#runtime">runtime</a>, <a href="../modules/lunatik.html#percpu">percpu</a> and
+ <a href="../modules/lunatik.html#lockeddown">lockeddown</a> exist in a process runtime alone, and the <a href="https://www.lua.org/manual/5.5/manual.html#6.8">io</a> library is not opened there and
+ <a href="https://www.lua.org/manual/5.5/manual.html#pdf-require">require</a> refuses it.
 
 <h2 id="lunatik">lunatik</h2>
 <div class="tbl"><table class="function_list">
@@ -204,6 +205,12 @@
 	<tr>
 	<td class="name"><a href="#cpu">cpu ()</a></td>
 	<td class="summary">Returns the CPU id a percpu runtime serves.</td>
+	</tr>
+	<tr>
+	<td class="name"><a href="#lockeddown">lockeddown ()</a></td>
+	<td class="summary">Tells whether the kernel is locked down, at either level, and so loads no script it did not verify:
+ one with no signature it accepts beside it, <code>&lt;path&gt;.p7s</code>, fails to load with
+ <code>cannot verify &lt;path&gt;: &lt;errno name&gt;</code>.</td>
 	</tr>
 	<tr>
 	<td class="name"><a href="#percpu">percpu (script[, context="process"], ...)</a></td>
@@ -272,6 +279,26 @@
 
            <span class="types"><span class="type">integer</span></span>
         CPU id, or <code>nil</code> on a plain runtime
+    </ol>
+
+
+
+
+</dd>
+    <dt id="lockeddown"><a name="lockeddown"></a><strong>lockeddown ()</strong></dt>
+    <dd>
+    Tells whether the kernel is locked down, at either level, and so loads no script it did not verify:
+ one with no signature it accepts beside it, <code>&lt;path&gt;.p7s</code>, fails to load with
+ <code>cannot verify &lt;path&gt;: &lt;errno name&gt;</code>.  A script that takes Lua from userspace asks before it loads
+ any, since <a href="https://www.lua.org/manual/5.5/manual.html#pdf-load">load</a> verifies nothing.
+
+
+
+    <h3>Returns</h3>
+    <ol>
+
+           <span class="types"><span class="type">boolean</span></span>
+        <code>true</code> on a locked-down kernel
     </ol>
 
 
@@ -535,7 +562,7 @@
 <a href="../../5.1/modules/lunatik.html">5.1 docs</a> ·
 <a href="../../5.0/modules/lunatik.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:40:35</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:55:57</span>
 </div>
 </footer>
 </body>

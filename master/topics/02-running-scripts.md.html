@@ -398,6 +398,53 @@ sudo lunatik run hello
 instead of source, so an error raised from one of them reads <code>?:?:</code>. <a href="../modules/class.html#">class</a> stays source, since the CLI&rsquo;s Lua reads
 it too.</p>
 
+<p><a name="A_locked_down_kernel"></a></p>
+
+<h2 id="a-locked-down-kernel">A locked-down kernel</h2>
+
+<p>A kernel <a href="https://man7.org/linux/man-pages/man7/kernel_lockdown.7.html">locked down</a>, at <code>integrity</code> or
+at <code>confidentiality</code>, loads no module it did not verify, and Lunatik runs no Lua from userspace that
+the kernel did not verify. A script is verified when <code>&lt;script&gt;.lua.p7s</code>, beside <code>&lt;script&gt;.lua</code>, holds
+a detached PKCS#7 signature of its bytes, source or chunk, by a key of the kernel&rsquo;s built-in or
+secondary keyring, where the kernel looks for the key of a module.</p>
+
+<p>Whoever holds the key that signs Lunatik&rsquo;s modules signs the scripts too, after each install, since an
+install replaces the scripts and signs none. Every script a runtime loads needs its signature, Lunatik&rsquo;s
+own among them:</p>
+
+<pre>
+SIGN=/lib/modules/$(uname -r)/build/scripts/sign-file
+sudo find /lib/modules/lua -<span class="function-name">name</span> <span class="string">'*.lua'</span> -exec $SIGN -d sha512 signing_key.pem signing_key.<span class="function-name">x509</span> {} \;
+</pre>
+
+
+<p>What the kernel did not verify is refused, and a line in the kernel log names it:</p>
+
+<ul>
+<li>a script, run by name or loaded by <a href="https://www.lua.org/manual/5.5/manual.html#pdf-require">require</a>, <a href="https://www.lua.org/manual/5.5/manual.html#pdf-loadfile">loadfile</a> or <a href="https://www.lua.org/manual/5.5/manual.html#pdf-dofile">dofile</a>, fails to load with <code>cannot
+verify &lt;path&gt;: &lt;errno name&gt;&lt;code&gt;: &lt;/code&gt;ENODATA&lt;code&gt; with no signature, &lt;/code&gt;ENOKEY</code> with one by a key the kernel does
+not hold, <code>EKEYREJECTED</code> with one of other bytes. On a kernel built without
+<code>CONFIG_SYSTEM_DATA_VERIFICATION</code>, which <code>CONFIG_MODULE_SIG</code> selects, it is <code>EOPNOTSUPP</code> for every
+script;</li>
+<li>a line of the REPL and the chunk of <code>-e</code>, which come from no file, fail with <code>lunatik: Operation not
+permitted</code>. The other commands work as on any kernel.</li>
+</ul>
+
+
+<p><code>lunatik.lockeddown()</code> tells a script whether the kernel is locked down. On a kernel that is not, a
+script loads with no signature, or with one the kernel does not accept.</p>
+
+<p>Three limits:</p>
+
+<ul>
+<li>a signature covers a script&rsquo;s bytes, neither its name nor its version: a signed script runs under
+whatever name it is installed as, and an older signed copy stays verified;</li>
+<li><a href="https://www.lua.org/manual/5.5/manual.html#pdf-load">load</a> verifies nothing, so a verified script answers for the Lua it loads with it, or decrypts with
+<a href="../modules/darken.html#">darken</a>;</li>
+<li>what was loaded before a lockdown at run time, through <code>/sys/kernel/security/lockdown</code>, stays loaded.</li>
+</ul>
+
+
 <p><a name="Program_files"></a></p>
 
 <h2 id="program-files">Program files</h2>
@@ -651,7 +698,7 @@ other hook, ingress or egress, than those of the script the place names.</li>
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:40:35</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:55:57</span>
 </div>
 </footer>
 </body>
