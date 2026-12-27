@@ -280,9 +280,9 @@ and a wrong invocation exits 2 with the usage on stderr.</p>
 Lunatik through the <a href="../modules/lunatik.html#">lunatik</a> command, not through the device. A driver whose reply carries no
 status, as the one a release before 5.0 loads, fails every command that reaches it with
 <code>lunatik: couldn&apos;t read /dev/lunatik: loaded from another build</code>; unload that release with its own
-CLI before installing another over it, or reboot. <code>run</code>, <code>stop</code> and <code>list</code> learn what runs by
-reading the driver, without writing to it, which the driver of a release from 5.0 to 5.2 does not
-answer: they fail with the same message until <code>lunatik reload</code> loads the installed one.</p>
+CLI before installing another over it, or reboot. A driver of a later release that is older than the
+CLI, as those from 5.0 to 5.2 are, can fail them with the same message, all but <code>unload</code> and
+<code>reload</code>: <code>sudo lunatik reload</code> puts the installed build in its place.</p>
 
 <p><a name="Execution_contexts"></a></p>
 
@@ -651,7 +651,7 @@ other hook, ingress or egress, than those of the script the place names.</li>
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:16:58</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 15:23:13</span>
 </div>
 </footer>
 </body>
