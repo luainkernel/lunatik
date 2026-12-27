@@ -49,7 +49,7 @@ static int lunatik_pushfile(lua_State *L, struct file *file)
 #ifdef CONFIG_SYSTEM_DATA_VERIFICATION
 static bool lunatik_verify(lua_State *L, const char *filename, int ix)
 {
-	struct file *file = filp_open(lua_pushfstring(L, "%s.p7s", filename), O_RDONLY, 0600);
+	struct file *file = lunatik_openfile(lua_pushfstring(L, "%s.p7s", filename), O_RDONLY, 0600);
 	int ret;
 
 	if (IS_ERR(file))
@@ -109,7 +109,7 @@ int lunatik_loadfile(lua_State *L, const char *filename, const char *mode)
 		return LUA_ERRFILE;
 	}
 
-	if (IS_ERR(file = filp_open(filename, O_RDONLY, 0600))) {
+	if (IS_ERR(file = lunatik_openfile(filename, O_RDONLY, 0600))) {
 		lua_pushfstring(L, "cannot open %s: ", filename);
 		lunatik_pusherrname(L, PTR_ERR(file));
 		lua_concat(L, 2);

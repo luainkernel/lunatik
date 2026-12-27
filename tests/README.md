@@ -14,7 +14,7 @@ Integration tests for lunatik kernel modules. Output follows
 
 Optional tools, without which the suites that need them skip:
 
-- `bpftool`, from `linux-tools-$(uname -r)`: bpf, scx, tc, xdp
+- `bpftool`, from `linux-tools-$(uname -r)`: bpf, scx, tc, thread, xdp
 - `clang`: scx, tc, xdp
 - `tc`: tc
 - `gcc`, which builds the userspace peers: device, examples, netlink, socket
@@ -3301,6 +3301,25 @@ Regression tests for `luathread`.
   `printk.devkmsg=off`, which refuses the write to `/dev/kmsg`. Without
   the first every suite that spawns stays green over a thread that died;
   without the second a check on the text alone fails `name.sh` at random.
+
+- **path**: a path a thread body looks up resolves from PID 1's root and
+  working directory, on each route Lunatik looks a path up by, a case each,
+  none resting on another: a spawned body writes a file with `io.open` and
+  reads it back, requires a module its runtime never loaded, loads a script
+  with `lunatik.runtime`, reads a file the test wrote with `data.load`, marks
+  it with `fsnotify`, opens a map `bpftool` pinned, binds an `AF_UNIX` datagram
+  socket to a path, and reaches by its path a socket the script body bound,
+  with `send` and with `connect`. From 7.3 a kernel thread's own
+  root is an empty filesystem, so a route Lunatik leaves on that root fails
+  its case on 7.3; before 7.3 every kernel thread shares PID 1's, and the
+  suite passes with the route overridden or not. The map case skips without
+  `bpftool`. The body also loads a script beside a `.p7s` file that is no
+  signature, and that the thread found it is read from a kprobe: only then does
+  `verify_pkcs7_signature` answer the thread, with `EBADMSG`. That case skips
+  where tracefs places no probe. The script body, which runs in the task that
+  ran `lunatik spawn`, opens the file by a path relative to the directory the
+  test runs it from, since a task that is not a kernel thread keeps its own
+  root and directory.
 
 ### xdp
 

@@ -420,7 +420,7 @@ static ssize_t luadata_readfile(lua_State *L, struct file *file, size_t maxbytes
 
 static ssize_t luadata_readpath(lua_State *L, const char *path, size_t maxbytes, void **buf)
 {
-	struct file *file = filp_open(path, O_RDONLY, 0);
+	struct file *file = lunatik_openfile(path, O_RDONLY, 0);
 	ssize_t ret;
 
 	if (IS_ERR(file))
@@ -433,7 +433,8 @@ static ssize_t luadata_readpath(lua_State *L, const char *path, size_t maxbytes,
 /***
 * Reads a file whole into a new buffer, which it owns.
 * The read is the kernel's own for the files it loads, so the file passes the security hooks
-* those pass. The path is resolved by the calling task. Reading sleeps, so call it where it can
+* those pass. The path is resolved by the calling task, from its own root and working directory, or
+* from those of PID 1 where that task is a kernel thread. Reading sleeps, so call it where it can
 * sleep (a process-context runtime, or any runtime's load).
 * @function load
 * @tparam string path the file.
