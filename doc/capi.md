@@ -1532,10 +1532,10 @@ A binding kept outside this tree builds against a Lunatik tree that `make` built
 kernel: its headers, and its `Module.symvers`, which lists what `lunatik.ko` and the modules of
 `lib/` export and which modpost reads to resolve the binding's calls. The binding's `Kbuild` names
 the directories of the headers and defines `_KERNEL`, which configures the Lua headers for the
-kernel:
+kernel, and `_LUNATIK`, which has them include Lunatik's own configuration, `lunatik_conf.h`:
 ```Makefile
 obj-m += luafoo.o
-ccflags-y += -D_KERNEL -I$(LUNATIK) -I$(LUNATIK)/lua -I$(LUNATIK)/include
+ccflags-y += -D_KERNEL -D_LUNATIK -I$(LUNATIK) -I$(LUNATIK)/lua -I$(LUNATIK)/include
 ```
 and its build names that tree as `LUNATIK` and hands its symbols to modpost:
 ```sh
