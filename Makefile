@@ -27,14 +27,14 @@ LN = ln -sf
 DOC_TAGS ?= ${shell git tag --points-at HEAD --list 'v*' 2>/dev/null}
 INSTALL = install -o root -g root
 
-# luac built with the host compiler from the same lua/ sources and _KERNEL configuration as lunatik.ko;
-# LUNATIC_CFLAGS, whose paths are absolute for it, also builds luaebpf's table of what a chunk lunatic writes holds
 HOSTCC ?= cc
+# luac on the host, from the lua/ and the _KERNEL configuration lunatik.ko is built with
 LUNATIC := bin/lunatic
 LUNATIC_CORE := lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes \
 	lparser lstate lstring ltable ltm lundump lvm lzio lauxlib
 LUNATIC_SRCS := luac/luac.c $(addprefix lua/,$(addsuffix .c,$(LUNATIC_CORE)))
-LUNATIC_CFLAGS := -std=gnu99 -O2 -Wall -D_KERNEL -DLUA_USE_LINUX -I${CURDIR} -I${CURDIR}/lua
+# an absolute include path, since luaebpf's make takes these flags too, in its own directory
+LUNATIC_CFLAGS := -std=gnu99 -O2 -Wall -D_KERNEL -DLUA_USE_LINUX -I${CURDIR}/lua
 
 # a program file's object goes under LUAEBPF_OBJECTS_INSTALL_PATH at its script's path, where `lunatik run <script>` looks for it;
 # the compiler reads the context's layout from the running kernel's BTF, so a kernel that publishes none, or an
@@ -94,7 +94,7 @@ all: lunatik_sym.h lunatik_prefix.h autogen ${LUNATIC}
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} $(LUNATIK_CONFIG_FLAGS)
 	${MAKE} -C luaebpf LUNATIK=${CURDIR} LUNATIC_CFLAGS="${LUNATIC_CFLAGS}"
 
-${LUNATIC}: ${LUNATIC_SRCS} $(wildcard lua/*.h) lunatik_conf.h
+${LUNATIC}: ${LUNATIC_SRCS} $(wildcard lua/*.h)
 	${HOSTCC} ${LUNATIC_CFLAGS} -o $@ ${LUNATIC_SRCS}
 
 clean:
