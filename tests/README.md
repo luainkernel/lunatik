@@ -1942,7 +1942,10 @@ from a pid namespace other than the initial one, whose pids are not the ones
   is dropped while the runtimes are still being created, and counted once they
   are up; the same script run as a plain runtime drops a call that reaches its
   kprobe before the script body returned, the path where readiness is the only
-  thing between arming and the handler;
+  thing between arming and the handler; the body of the script those two cases
+  run waits for a dummy netdev the test creates once its calls have returned, so
+  each arrives before the body returns, and they skip where no dummy device can
+  be created or the body gave up first;
   one set holds a kprobe per target, and a second probe on the same
   symbol in one runtime is refused, leaving no kprobe armed; `stop`, `enable`
   and `disable` are refused in a percpu runtime, where the object owns the

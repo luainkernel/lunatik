@@ -26,6 +26,11 @@
 # errors releases the kprobe the earlier ones shared, leaving no kprobe armed, no
 # script registered and no use-count on the probe module.
 #
+# The early script's body waits, after arming its kprobe, for a dummy netdev the
+# test creates once its calls have returned, so each of them arrives before the
+# body returns. Its two cases skip where no dummy device can be created, and where
+# the body stopped waiting before the test created the netdev.
+#
 # Usage: sudo bash tests/probe/percpu_probe.sh
 
 SCRIPT="tests/probe/percpu_probe"
@@ -36,7 +41,11 @@ EARLY="tests/probe/percpu_probe_early"
 LATE="tests/probe/percpu_probe_late"
 ROLLBACK="tests/probe/percpu_probe_rollback"
 ARMED="percpu probe early: armed"
+GAVEUP="percpu probe early: gave up"
+RELEASE="lunatik_release" # must match RELEASE in percpu_probe_early.lua
 TARGETS="percpu probe twice: two targets armed"
+EARLYPERCPU="a call reaching the shared kprobe before the runtimes are published is dropped"
+EARLYPLAIN="a call reaching a plain runtime's kprobe before the script body returns is dropped"
 KPROBES="/sys/kernel/debug/kprobes/list"
 REFCNT="/sys/module/luaprobe/refcnt"
 COUNT=3
@@ -47,6 +56,7 @@ source "$(dirname "$(readlink -f "$0")")/common.sh"
 
 cleanup()
 {
+	wait # a failed run leaves trigger_when_armed running, which creates the netdev
 	lunatik stop "$SCRIPT" > /dev/null 2>&1
 	lunatik stop "$TWICE" > /dev/null 2>&1
 	lunatik stop "$STOP" > /dev/null 2>&1
@@ -54,6 +64,7 @@ cleanup()
 	lunatik stop "$EARLY" > /dev/null 2>&1
 	lunatik stop "$LATE" > /dev/null 2>&1
 	lunatik stop "$ROLLBACK" > /dev/null 2>&1
+	ip link del "$RELEASE" 2> /dev/null
 }
 
 # how many kprobes the kernel holds; nothing where debugfs does not say
@@ -62,7 +73,7 @@ kprobes()
 	[ -r "$KPROBES" ] && grep -c "" "$KPROBES"
 }
 
-# COUNT calls of the test's own to the probed syscall; a pinned one waits out a script body holding that CPU
+# COUNT calls of the test's own to the probed syscall
 trigger()
 {
 	local i
@@ -71,14 +82,36 @@ trigger()
 	done
 }
 
+# waits for the early script to report its kprobe armed, makes the calls, and once they returned
+# creates the netdev its body waits for
 trigger_when_armed()
 {
-	local try
-	for ((try = 0; try < TRIES; try++)); do
-		dmesg_since | grep -qF "$ARMED" && break
-		sleep 0.02
-	done
+	awaited dmesg_reaches "$ARMED" 1 || return
 	trigger "$1"
+	ip link add "$RELEASE" type dummy
+}
+
+# runs the early script with calls made while its body waits: run_early <case> <cpu or empty> <run options...>;
+# where no dummy device can be created, or the body gave up before it was released, skips the case and returns 1
+run_early()
+{
+	local name=$1 pin=$2 calls
+	shift 2
+	if ! { ip link add "$RELEASE" type dummy && ip link del "$RELEASE"; } 2> /dev/null; then
+		ktap_skip "$name: cannot create a dummy device"
+		return 1
+	fi
+	mark_dmesg
+	trigger_when_armed "$pin" &
+	calls=$!
+	run_script "$@" "$EARLY"
+	wait $calls
+	ip link del "$RELEASE" 2> /dev/null
+	check_dmesg || { ktap_totals; exit 1; }
+	dmesg_since | grep -qF "$GAVEUP" || return 0
+	lunatik stop "$EARLY" > /dev/null 2>&1
+	ktap_skip "$name: the body gave up before it was released"
+	return 1
 }
 
 trap cleanup EXIT
@@ -90,8 +123,8 @@ ktap_plan 9
 command -v taskset > /dev/null 2>&1 && command -v setarch > /dev/null 2>&1 || {
 	echo "# SKIP: taskset or setarch not available"
 	ktap_skip "the runtimes share one kprobe: each call is handled once, by the runtime of the CPU it ran on"
-	ktap_skip "a call reaching the shared kprobe before the runtimes are published is dropped"
-	ktap_skip "a call reaching a plain runtime's kprobe before the script body returns is dropped"
+	ktap_skip "$EARLYPERCPU"
+	ktap_skip "$EARLYPLAIN"
 	ktap_skip "one set holds a kprobe per target; a second probe on the same symbol is refused, leaving none armed"
 	ktap_skip "stop, enable and disable are refused in a percpu runtime"
 	ktap_skip "a probe from a handler, after load, is refused"
@@ -123,42 +156,34 @@ if [ -n "$armed" ]; then
 fi
 ktap_pass "the runtimes share one kprobe: each call is handled once, by the runtime of the CPU it ran on"
 
-mark_dmesg
-trigger_when_armed "$cpu" &
-early=$!
-run_script --context=hardirq --percpu "$EARLY"
-wait $early
-check_dmesg || { ktap_totals; exit 1; }
-dmesg_since | grep -qF "couldn't find probe table" && fail "a kprobe fired for a runtime that did not register it"
-early_hits=$(dmesg_since | grep -c "percpu probe early: cpu")
-trigger "$cpu"
-late_hits=$(dmesg_since | grep -c "percpu probe early: cpu $cpu\$")
-lunatik stop "$EARLY" > /dev/null 2>&1
-[ "$early_hits" = "0" ] || fail "$early_hits calls were handled before the runtimes were published"
-[ "$late_hits" = "$COUNT" ] || fail "the same trigger counted $late_hits of $COUNT once the runtimes were published"
-ktap_pass "a call reaching the shared kprobe before the runtimes are published is dropped"
-
-mark_dmesg
-idle=$(kprobes)
-trigger_when_armed &
-early=$!
-run_script --context=hardirq "$EARLY"
-wait $early
-armed=$(kprobes)
-check_dmesg || { ktap_totals; exit 1; }
-dmesg_since | grep -qF "couldn't find probe table" && fail "a kprobe fired before the runtime held its probe table"
-early_hits=$(dmesg_since | grep -c "percpu probe early: cpu plain$")
-trigger
-late_hits=$(dmesg_since | grep -c "percpu probe early: cpu plain$")
-lunatik stop "$EARLY" > /dev/null 2>&1
-stopped=$(kprobes)
-[ "$early_hits" = "0" ] || fail "$early_hits calls were handled before the plain runtime was ready"
-[ "$late_hits" = "$COUNT" ] || fail "the same trigger counted $late_hits of $COUNT once the plain runtime was ready"
-if [ -n "$armed" ]; then
-	[ "$armed" = "$((idle + 1))" ] || fail "the plain runtime armed $((armed - idle)) kprobes"
-	[ "$stopped" = "$idle" ] || fail "stopping the plain runtime left $((stopped - idle)) kprobes armed"
+if run_early "$EARLYPERCPU" "$cpu" --context=hardirq --percpu; then
+	dmesg_since | grep -qF "couldn't find probe table" && fail "a kprobe fired for a runtime that did not register it"
+	early_hits=$(dmesg_since | grep -c "percpu probe early: cpu")
+	trigger "$cpu"
+	late_hits=$(dmesg_since | grep -c "percpu probe early: cpu $cpu\$")
+	lunatik stop "$EARLY" > /dev/null 2>&1
+	[ "$early_hits" = "0" ] || fail "$early_hits calls were handled before the runtimes were published"
+	[ "$late_hits" = "$COUNT" ] || fail "the same trigger counted $late_hits of $COUNT once the runtimes were published"
+	ktap_pass "$EARLYPERCPU"
 fi
-ktap_pass "a call reaching a plain runtime's kprobe before the script body returns is dropped"
+
+idle=$(kprobes)
+if run_early "$EARLYPLAIN" "" --context=hardirq; then
+	armed=$(kprobes)
+	dmesg_since | grep -qF "couldn't find probe table" && fail "a kprobe fired before the runtime held its probe table"
+	early_hits=$(dmesg_since | grep -c "percpu probe early: cpu plain$")
+	trigger
+	late_hits=$(dmesg_since | grep -c "percpu probe early: cpu plain$")
+	lunatik stop "$EARLY" > /dev/null 2>&1
+	stopped=$(kprobes)
+	[ "$early_hits" = "0" ] || fail "$early_hits calls were handled before the plain runtime was ready"
+	[ "$late_hits" = "$COUNT" ] || fail "the same trigger counted $late_hits of $COUNT once the plain runtime was ready"
+	if [ -n "$armed" ]; then
+		[ "$armed" = "$((idle + 1))" ] || fail "the plain runtime armed $((armed - idle)) kprobes"
+		[ "$stopped" = "$idle" ] || fail "stopping the plain runtime left $((stopped - idle)) kprobes armed"
+	fi
+	ktap_pass "$EARLYPLAIN"
+fi
 
 mark_dmesg
 idle=$(kprobes)
