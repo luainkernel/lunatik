@@ -2138,11 +2138,11 @@ with a <code>release</code>.</p>
 kernel: its headers, and its <code>Module.symvers</code>, which lists what <code>lunatik.ko</code> and the modules of
 <code>lib/</code> export and which modpost reads to resolve the binding&rsquo;s calls. The binding&rsquo;s <code>Kbuild</code> names
 the directories of the headers and defines <code>_KERNEL</code>, which configures the Lua headers for the
-kernel:</p>
+kernel, and <code>_LUNATIK</code>, which has them include Lunatik&rsquo;s own configuration, <code>lunatik_conf.h</code>:</p>
 
 <pre>
 obj-m += luafoo.o
-ccflags-y += -D_KERNEL -I$(LUNATIK) -I$(LUNATIK)/lua -I$(LUNATIK)/include
+ccflags-y += -D_KERNEL -D_LUNATIK -I$(LUNATIK) -I$(LUNATIK)/lua -I$(LUNATIK)/include
 </pre>
 
 
@@ -2957,7 +2957,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-28 13:20:38</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-28 14:03:44</span>
 </div>
 </footer>
 </body>
