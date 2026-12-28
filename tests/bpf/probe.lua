@@ -64,7 +64,7 @@ end
 
 local function pre()
 	for name, case in pairs(types) do
-		print(("bpf probe %s: %s"):format(name, verdict(case)))
+		print(string.format("bpf probe %s: %s", name, verdict(case)))
 	end
 end
 

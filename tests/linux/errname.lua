@@ -25,15 +25,15 @@ local refused <const> = {INT_MIN, INT_MAX + 1, (1 << 32) | ENOENT}
 test("linux.errname names an errno of either sign and answers unknown for the ends of an int", function()
 	for err, name in pairs(names) do
 		local got = linux.errname(err)
-		assert(got == name, ("errname(%d) is %s, expected %s"):format(err, got, name))
+		assert(got == name, string.format("errname(%d) is %s, expected %s", err, got, name))
 	end
 end)
 
 test("linux.errname refuses a number past an int, and INT_MIN, which has no absolute value", function()
 	for _, err in ipairs(refused) do
 		local ok, msg = pcall(linux.errname, err)
-		assert(not ok, ("errname(%d) answered %s"):format(err, tostring(msg)))
-		assert(msg:find(OUTOFBOUNDS, 1, true), ("errname(%d) raised something else: %s"):format(err, msg))
+		assert(not ok, string.format("errname(%d) answered %s", err, tostring(msg)))
+		assert(msg:find(OUTOFBOUNDS, 1, true), string.format("errname(%d) raised something else: %s", err, msg))
 	end
 end)
 

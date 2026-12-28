@@ -23,7 +23,7 @@ local options = {
 test("linux.socket.ip carries the IP_ options and nothing else", function()
 	check.carries("socket.ip", sk.ip, options)
 	for key in pairs(sk.ip) do
-		assert(options[key] ~= nil, ("linux.socket.ip.%s is not an option"):format(key))
+		assert(options[key] ~= nil, string.format("linux.socket.ip.%s is not an option", key))
 	end
 end)
 

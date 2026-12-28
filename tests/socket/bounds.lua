@@ -39,8 +39,8 @@ end
 
 local function invalid(addr)
 	local ok, err = pcall(net.aton, addr)
-	assert(not ok, ("net.aton accepted %q"):format(addr))
-	assert(tostring(err):find(INVALID, 1, true), ("net.aton raised something else for %q: %s"):format(addr, err))
+	assert(not ok, string.format("net.aton accepted %q", addr))
+	assert(tostring(err):find(INVALID, 1, true), string.format("net.aton raised something else for %q: %s", addr, err))
 end
 
 local function udp()
@@ -109,7 +109,7 @@ end)
 test("net.aton reads four decimal octets from 0 to 255", function()
 	for addr, ip in pairs(addresses) do
 		local got = net.aton(addr)
-		assert(got == ip, ("net.aton read %q as %d"):format(addr, got))
+		assert(got == ip, string.format("net.aton read %q as %d", addr, got))
 	end
 end)
 

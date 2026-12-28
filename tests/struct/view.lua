@@ -63,21 +63,21 @@ test("a view reads every field as unpack reads it off the same bytes", function(
 	local values, view = {codec:unpack(BYTES)}, codec:view(buffer, AT)
 	for i, field in ipairs(codec.fields) do
 		local got = view[field.name]
-		assert(got == values[i], ("%s reads %s, unpack %s"):format(field.name, got, values[i]))
+		assert(got == values[i], string.format("%s reads %s, unpack %s", field.name, got, values[i]))
 	end
 end)
 
 test("a big-endian field reads its first byte as the most significant, with its sign", function()
 	local view = codec:view(buffer, AT)
 	for name, value in pairs(big) do
-		assert(view[name] == value, ("%s reads %s, not %s"):format(name, view[name], value))
+		assert(view[name] == value, string.format("%s reads %s, not %s", name, view[name], value))
 	end
 end)
 
 test("a bitfield reads its bits out of its load, with its sign", function()
 	local view = codec:view(buffer, AT)
 	for name, value in pairs(bits) do
-		assert(view[name] == value, ("%s reads %s, not %s"):format(name, view[name], value))
+		assert(view[name] == value, string.format("%s reads %s, not %s", name, view[name], value))
 	end
 end)
 

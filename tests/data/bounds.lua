@@ -30,13 +30,13 @@ end
 local function takes(d, width, setter, value, signed, unsigned)
 	d[setter](d, 0, value)
 	local gotsigned, gotunsigned = d[width.signed](d, 0), d[width.unsigned](d, 0)
-	local read = ("%s(%d) reads back %d and %d"):format(setter, value, gotsigned, gotunsigned)
+	local read = string.format("%s(%d) reads back %d and %d", setter, value, gotsigned, gotunsigned)
 	assert(gotsigned == signed and gotunsigned == unsigned, read)
 end
 
 local function refusesat(buffer, offset, methods)
 	for _, method in ipairs(methods) do
-		refuses(("%s at %d"):format(method, offset), buffer[method], buffer, offset, MARK) -- a getter ignores MARK
+		refuses(string.format("%s at %d", method, offset), buffer[method], buffer, offset, MARK) -- a getter ignores MARK
 	end
 end
 
@@ -45,7 +45,7 @@ local function readsmark(buffer, offset, setter, getters)
 	buffer[setter](buffer, offset, MARK)
 	for _, getter in ipairs(getters) do
 		local got = buffer[getter](buffer, offset)
-		assert(got == MARK, ("%s at %d reads back %d by %s"):format(setter, offset, got, getter))
+		assert(got == MARK, string.format("%s at %d reads back %d by %s", setter, offset, got, getter))
 	end
 end
 

@@ -41,7 +41,7 @@ local expected = {
 }
 
 local function show(r)
-	return ("%d, cls {%#x, %#x}"):format(r[1], r[2], r[3])
+	return string.format("%d, cls {%#x, %#x}", r[1], r[2], r[3])
 end
 
 local resumed = env[RESUMED]
@@ -49,7 +49,7 @@ env[RESUMED] = nil
 
 test("scx_keep", function()
 	assert(resumed ~= nil, "resume.lua left no record")
-	print(("scx record: scx_keep raised for its ctx %s, for its task %s"):format(resumed.ctx, resumed.task))
+	print(string.format("scx record: scx_keep raised for its ctx %s, for its task %s", resumed.ctx, resumed.task))
 	assert(resumed.ctx, "the kept ctx did not raise ctx is not set")
 	assert(resumed.task, "the kept task did not raise closed object")
 end)
@@ -59,7 +59,7 @@ local record <close> = map.hash("/sys/fs/bpf/scx_record", "c16", "i8i8i8")
 for comm, want in pairs(expected) do
 	test(comm, function()
 		local got = assert(record[comm], "no enqueue recorded")
-		print(("scx record: %s returned %s"):format(comm, show(got)))
+		print(string.format("scx record: %s returned %s", comm, show(got)))
 		assert(got[1] == want[1] and got[2] == want[2] and got[3] == want[3], "expected " .. show(want))
 	end)
 end

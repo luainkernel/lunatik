@@ -124,7 +124,7 @@ local function newcodec(spec, what, expected)
 		error("invalid " .. what .. " spec")
 	end
 	if codec.size ~= expected then
-		error(("%s spec packs %d bytes, map expects %d"):format(what, codec.size, expected))
+		error(string.format("%s spec packs %d bytes, map expects %d", what, codec.size, expected))
 	end
 	return codec
 end

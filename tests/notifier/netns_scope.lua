@@ -19,16 +19,17 @@ local events = {[netdev.REGISTER] = "register", [netdev.UNREGISTER] = "unregiste
 local function cb(event, name, netns)
 	local kind = events[event]
 	if kind then
-		print(("netns scope: %s %s %d"):format(kind, name, netns))
+		print(string.format("netns scope: %s %s %d", kind, name, netns))
 	end
 	return notify.OK
 end
 
-print(("netns scope: home %d task %d holder %d"):format(linux.netns(), linux.netns(INIT), linux.netns(pids.holder)))
+print(string.format("netns scope: home %d task %d holder %d",
+	linux.netns(), linux.netns(INIT), linux.netns(pids.holder)))
 for _, pid in ipairs({pids.reaped, pids.zombie}) do
 	local inum, err = linux.netns(pid)
 	assert(inum == nil and err == "ESRCH",
-		("pid %d should answer nil and ESRCH, got %s, %s"):format(pid, tostring(inum), tostring(err)))
+		string.format("pid %d should answer nil and ESRCH, got %s, %s", pid, tostring(inum), tostring(err)))
 end
 for _, pid in ipairs({0, PAST_LIMIT, WRAP + pids.holder}) do
 	local ok, err = pcall(linux.netns, pid)

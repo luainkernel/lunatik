@@ -167,7 +167,9 @@ test("bpf.map lpm_trie indexing answers the longest prefix and pairs raises", fu
 end)
 
 test("bpf.map rejects mismatched specs", function()
-	assert(not pcall(map.hash, tbl_path, "I2", "I4"), "expected key size mismatch error")
+	local ok, err = pcall(map.hash, tbl_path, "I2", "I4")
+	assert(not ok and err:find("key spec packs 2 bytes, map expects 4", 1, true),
+		"expected key size mismatch error, got: " .. tostring(err))
 	assert(not pcall(map.hash, tbl_path, "I4", "I8"), "expected value size mismatch error")
 	assert(not pcall(map.hash, tbl_path, "I4"), "expected invalid value spec error")
 	assert(not pcall(map.hash, tbl_path, "I4", {}), "expected invalid table spec error")
