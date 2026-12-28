@@ -16,7 +16,7 @@ test("linux.signal carries the signals and no other name under SIG", function()
 	check.carries("signal", signal, { HUP = 1, KILL = 9, TERM = 15 })
 	for key in pairs(signal) do
 		for _, other in ipairs(others) do
-			assert(not key:match(other), ("linux.signal.%s is not a signal"):format(key))
+			assert(not key:match(other), string.format("linux.signal.%s is not a signal", key))
 		end
 	end
 end)

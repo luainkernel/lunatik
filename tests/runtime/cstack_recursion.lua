@@ -73,13 +73,13 @@ function recursion.throughcollect()
 	local _, err = pcall(collect)
 	collectgarbage()
 	collectgarbage()
-	error(finalized == littered and err or ("%d of %d finalizers ran"):format(finalized, littered))
+	error(finalized == littered and err or string.format("%d of %d finalizers ran", finalized, littered))
 end
 
 function recursion.report(route, expected, f, ...)
 	local _, err = pcall(f, ...)
 	local message = tostring(err)
-	print(("cstack test: %s %s"):format(route, message:find(expected, 1, true) and "raises" or message))
+	print(string.format("cstack test: %s %s", route, message:find(expected, 1, true) and "raises" or message))
 end
 
 return recursion

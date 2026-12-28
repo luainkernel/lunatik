@@ -50,7 +50,7 @@ end)
 
 test("a constant defined as the name of an integer define is carried", function()
 	for _, name in ipairs(aliases) do
-		assert(syscall.numbers[name] ~= nil, ("linux.syscall.numbers.%s is missing"):format(name))
+		assert(syscall.numbers[name] ~= nil, string.format("linux.syscall.numbers.%s is missing", name))
 	end
 end)
 
@@ -63,7 +63,7 @@ test("linux.errno holds each errno positive, keyed by the name linux.errname giv
 	check.carries("errno", errno, { EPERM = 1, ENOENT = 2, EAGAIN = 11, ENOMEM = 12, EACCES = 13, EINVAL = 22 })
 	for key, value in pairs(errno) do
 		local name = linux.errname(value)
-		assert(value > 0 and errno[name] == value, ("linux.errno.%s: %d is %s"):format(key, value, name))
+		assert(value > 0 and errno[name] == value, string.format("linux.errno.%s: %d is %s", key, value, name))
 	end
 end)
 

@@ -177,8 +177,8 @@ jobs:
         make -C "$src" O="$be" olddefconfig
         make -j$(nproc) -C "$src" O="$be" modules_prepare
         make autogen MODULES_BUILD_PATH="$be"
-        lua5.5 -e 'local c = dofile("autogen/lunatik/config.lua") assert(c.cpu_big_endian == true and c.efficient_unaligned_access == false, ("the big-endian MIPS tree read as cpu_big_endian = %s, efficient_unaligned_access = %s"):format(c.cpu_big_endian, c.efficient_unaligned_access))'
-        lua5.5 -e 'local s = dofile("autogen/linux/socket.lua") assert(s.sol.SOCKET == 0xffff and s.so.REUSEADDR == 4, ("the big-endian MIPS tree read as sol.SOCKET = %s, so.REUSEADDR = %s"):format(s.sol.SOCKET, s.so.REUSEADDR))'
+        lua5.5 -e 'local c = dofile("autogen/lunatik/config.lua") assert(c.cpu_big_endian == true and c.efficient_unaligned_access == false, string.format("the big-endian MIPS tree read as cpu_big_endian = %s, efficient_unaligned_access = %s", c.cpu_big_endian, c.efficient_unaligned_access))'
+        lua5.5 -e 'local s = dofile("autogen/linux/socket.lua") assert(s.sol.SOCKET == 0xffff and s.so.REUSEADDR == 4, string.format("the big-endian MIPS tree read as sol.SOCKET = %s, so.REUSEADDR = %s", s.sol.SOCKET, s.so.REUSEADDR))'
     - name: Check setjmp on a Thumb-2 tree
       # clang defaults to ARM mode, under which klibc's setjmp.S picks a half the Thumb-2 assembler refuses
       if: matrix.kernel-version == '6.6' && matrix.defconfig == 'defconfig'

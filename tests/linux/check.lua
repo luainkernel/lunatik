@@ -11,18 +11,18 @@ local check = {}
 function check.carries(name, constants, values)
 	for key, value in pairs(values) do
 		local got = constants[key]
-		assert(got == value, ("linux.%s.%s: %s"):format(name, key, tostring(got)))
+		assert(got == value, string.format("linux.%s.%s: %s", name, key, tostring(got)))
 	end
 end
 
 function check.holds(name, constants, names)
 	local expected = {}
 	for _, key in ipairs(names) do
-		assert(constants[key] ~= nil, ("linux.%s.%s is missing"):format(name, key))
+		assert(constants[key] ~= nil, string.format("linux.%s.%s is missing", name, key))
 		expected[key] = true
 	end
 	for key in pairs(constants) do
-		assert(expected[key], ("linux.%s.%s is outside its family"):format(name, key))
+		assert(expected[key], string.format("linux.%s.%s is outside its family", name, key))
 	end
 end
 
