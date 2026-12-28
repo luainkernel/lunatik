@@ -366,6 +366,15 @@ that never returns keeps it waiting. An error the body raises goes to the kernel
 </pre>
 
 
+<p>A path a script looks up on a kernel thread, a thread body or a callback a kernel thread runs,
+resolves from the root and the working directory of PID 1, as the kernel&rsquo;s own threads resolve
+theirs, and not from those of the task that ran <code>spawn</code> or called <a href="../modules/thread.html#run">thread.run</a>: <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.open">io.open</a>,
+<a href="https://www.lua.org/manual/5.5/manual.html#pdf-require">require</a>, <a href="../modules/lunatik.html#runtime">lunatik.runtime</a>, the signature of a script they load, <a href="../modules/data.html#load">data.load</a>, <a href="../modules/fsnotify.html#">fsnotify</a>&rsquo;s <code>mark</code>,
+<a href="../modules/bpf.html#">bpf</a>&rsquo;s maps and an <code>AF_UNIX</code> socket&rsquo;s <code>bind</code>, <code>connect</code> and <code>send</code> by pathname all do. On 7.3, once
+PID 1 stops sharing its root and working directory, by <code>unshare(CLONE_FS)</code> or <code>CLONE_NEWNS</code>, the
+kernel resolves every path of a kernel thread in an empty filesystem, its own lookups included, and
+none is found.</p>
+
 <p><a name="lunatic"></a></p>
 
 <h2 id="lunatic">lunatic</h2>
@@ -698,7 +707,7 @@ other hook, ingress or egress, than those of the script the place names.</li>
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 21:20:27</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-28 13:20:38</span>
 </div>
 </footer>
 </body>

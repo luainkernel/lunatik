@@ -303,7 +303,11 @@ return body
  which becomes the thread body, called with the objects given here. The thread holds a
  reference to the runtime until <a href="../modules/thread.html#thread:stop">stop</a>, or the end of the runtime that called <a href="../modules/thread.html#run">thread.run</a>,
  releases it, even once its body has returned, so a runtime that keeps starting threads stops
- each one whose body returned.
+ each one whose body returned. A path the body looks up resolves from the root and the working
+ directory of PID 1, as the kernel&rsquo;s own threads resolve theirs, and not from those of the task that
+ called <a href="../modules/thread.html#run">thread.run</a>; on Linux 7.3, once PID 1 has called <code>unshare</code> with <code>CLONE_FS</code> or
+ <code>CLONE_NEWNS</code>, the kernel resolves every path of a kernel thread in an empty filesystem, where
+ none is found.
 
 
     <h3>Parameters</h3>
@@ -391,7 +395,7 @@ return body
 <a href="../../5.1/modules/thread.html">5.1 docs</a> ·
 <a href="../../5.0/modules/thread.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 21:20:27</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-28 13:20:38</span>
 </div>
 </footer>
 </body>

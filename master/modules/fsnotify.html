@@ -656,7 +656,8 @@
 
 <p> The path is the one the accessing task sees: <code>d_path</code> renders it against that
  task&rsquo;s own root, so a chrooted or containerised accessor gets its own view of
- it, and a file already unlinked carries a trailing <code>&quot; (deleted)&quot;</code>.
+ it, or against the root of PID 1 where that task is a kernel thread; a file
+ already unlinked carries a trailing <code>&quot; (deleted)&quot;</code>.
 
 
 
@@ -788,7 +789,7 @@ watch:<span class="function-name">mark</span>(<span class="string">"/tmp/scratch
 <a href="../../5.1/modules/fsnotify.html">5.1 docs</a> ·
 <a href="../../5.0/modules/fsnotify.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-27 21:20:27</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-28 13:20:38</span>
 </div>
 </footer>
 </body>
