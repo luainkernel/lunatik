@@ -1498,6 +1498,21 @@ a <code>static const char</code> the binding declares for a slot of its own.</p>
 
 <p>Removes the value stored in <code>LUA_REGISTRYINDEX</code> at <code>key</code>.</p>
 
+<h3 id="lunatik_tryregister">lunatik_tryregister</h3>
+
+<pre>
+<span class="keyword">void</span> <span class="function-name">lunatik_tryregister</span>(lua_State *L, <span class="keyword">const</span> <span class="keyword">void</span> *key, lua_CFunction f, <span class="keyword">void</span> *ctx);
+</pre>
+
+
+<p>Stores the value on top of the stack in <code>LUA_REGISTRYINDEX</code> at <code>key</code> and then calls <code>f</code> with <code>ctx</code> through
+<a href="#lunatik_cpcall"><code>lunatik_cpcall</code></a>, where <code>f</code> reads the value with <code>lunatik_getregistry(L, key)</code>. The entry
+stays unless <code>f</code> raises: then it is removed, and the error is raised again. A failure <code>f</code> reports without
+raising, an errno it leaves in <code>ctx</code> say, leaves the entry, and the caller removes it with
+<a href="#lunatik_unregister"><code>lunatik_unregister</code></a>. It is for a callback that acquires what a later one releases, as
+a device&rsquo;s <code>open</code> and its <code>release</code>: a store that fails for lack of memory raises before <code>f</code> runs, and the
+removal allocates nothing. It raises, so it is called in the <code>f</code> given to <a href="#lunatik_catch"><code>lunatik_catch</code></a>.</p>
+
 <h3 id="lunatik_registerobject">lunatik_registerobject</h3>
 
 <pre>
@@ -2957,7 +2972,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-29 15:31:16</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-29 15:32:59</span>
 </div>
 </footer>
 </body>

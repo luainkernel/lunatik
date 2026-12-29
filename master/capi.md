@@ -1021,6 +1021,18 @@ void lunatik_unregister(lua_State *L, const void *key);
 ```
 Removes the value stored in `LUA_REGISTRYINDEX` at `key`.
 
+### lunatik\_tryregister
+```C
+void lunatik_tryregister(lua_State *L, const void *key, lua_CFunction f, void *ctx);
+```
+Stores the value on top of the stack in `LUA_REGISTRYINDEX` at `key` and then calls `f` with `ctx` through
+[`lunatik_cpcall`](#lunatik_cpcall), where `f` reads the value with `lunatik_getregistry(L, key)`. The entry
+stays unless `f` raises: then it is removed, and the error is raised again. A failure `f` reports without
+raising, an errno it leaves in `ctx` say, leaves the entry, and the caller removes it with
+[`lunatik_unregister`](#lunatik_unregister). It is for a callback that acquires what a later one releases, as
+a device's `open` and its `release`: a store that fails for lack of memory raises before `f` runs, and the
+removal allocates nothing. It raises, so it is called in the `f` given to [`lunatik_catch`](#lunatik_catch).
+
 ### lunatik\_registerobject
 ```C
 void lunatik_registerobject(lua_State *L, int ix, lunatik_object_t *object);

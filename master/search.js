@@ -648,6 +648,7 @@ window.LUNATIK_SEARCH = [
 ["Registry and Attach/Detach","topics/capi.md.html#registry-and-attachdetach","Guide · Lunatik C API"],
 ["lunatik_register","topics/capi.md.html#lunatik_register","Guide · Lunatik C API"],
 ["lunatik_unregister","topics/capi.md.html#lunatik_unregister","Guide · Lunatik C API"],
+["lunatik_tryregister","topics/capi.md.html#lunatik_tryregister","Guide · Lunatik C API"],
 ["lunatik_registerobject","topics/capi.md.html#lunatik_registerobject","Guide · Lunatik C API"],
 ["lunatik_unregisterobject","topics/capi.md.html#lunatik_unregisterobject","Guide · Lunatik C API"],
 ["lunatik_stopobject","topics/capi.md.html#lunatik_stopobject","Guide · Lunatik C API"],
