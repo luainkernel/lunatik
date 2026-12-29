@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-License-Identifier: MIT OR GPL-2.0-only
+# run over files, and over the headers libc-only.fixture.sh builds
+# file: include/stdio.h
+silent	#ifndef lunatik_stdio_h\n#define lunatik_stdio_h\n#endif
+silent	static inline int fclose(FILE *f)\n{\n\treturn lunatik_close(f);\n}
+silent	static inline int seek(FILE *f, loff_t off, int whence, int *err)\n{\n}
+silent	#define fprintf(f, ...)\t(0)
+silent	typedef int (*reader_t)(struct file *f, u32 n);
+fails	extern int *lunatik_errno(void);
+fails	#define LUNATIK_STDIO\t(1)
+fails	typedef struct {\n\tint x;\n} lunatik_file_t;
+fails	static inline int fclose(FILE *f, int *err)\n{\n}
+fails	static inline size_t fwrite(const void *ptr, size_t sz,\n\tsize_t nmemb, struct file *f)\n{\n}
+fails	int fflush(FILE *f, gfp_t gfp);
+fails	static __maybe_unused int fclose(FILE *f, int *err);
+fails	#define fopen(p, m, err)\topen_it((p), (m), (err))
+# file: include/setjmp.h
+silent	extern void __attribute__((noreturn)) longjmp(jmp_buf, int);
+fails	extern void __attribute__((noreturn)) longjmp(jmp_buf, long);
+# file: include/ctype.h
+fails	int isalpha(int c, int locale);
+# file: lib/luafoo.h
+silent	int lunatik_x(void);
+# file: klibc/usr/include/stdio.h
+silent	int fclose(FILE *f, int *err);
+# file:
+# args
+fails	at3020/include/stdio.h
+fails	at3020/include/string.h
+silent	master/include/assert.h master/include/ctype.h master/include/errno.h master/include/float.h master/include/klibc/diverr.h master/include/limits.h master/include/locale.h master/include/math.h master/include/setjmp.h master/include/stdarg.h master/include/stddef.h master/include/stdint.h master/include/stdio.h master/include/stdlib.h master/include/string.h master/include/time.h
+# env: PATH=nogcc
+named	at3020/include/stdio.h
+
