@@ -93,7 +93,9 @@
   <li><a href="../modules/netlink.nl80211.wiphy.html">netlink.nl80211.wiphy</a></li>
   <li><a href="../modules/netlink.rt.html">netlink.rt</a></li>
   <li><a href="../modules/netlink.rt.addr.html">netlink.rt.addr</a></li>
+  <li><a href="../modules/netlink.rt.class.html">netlink.rt.class</a></li>
   <li><a href="../modules/netlink.rt.link.html">netlink.rt.link</a></li>
+  <li><a href="../modules/netlink.rt.qdisc.html">netlink.rt.qdisc</a></li>
   <li><a href="../modules/netlink.rt.route.html">netlink.rt.route</a></li>
   <li><a href="../modules/netlink.rt.rule.html">netlink.rt.rule</a></li>
   <li><a href="../modules/netlink.session.html">netlink.session</a></li>
@@ -243,6 +245,10 @@
 	<td class="name"><a href="#table">table</a></td>
 	<td class="summary">rtnetlink routing table ids (RT_TABLE_*).</td>
 	</tr>
+	<tr>
+	<td class="name"><a href="#tca">tca</a></td>
+	<td class="summary">rtnetlink traffic control attribute types (TCA_*).</td>
+	</tr>
 </table></div>
 
     <h2 class="section-header" id="Tables-details"><a name="Tables"></a>Tables in detail</h2>
@@ -390,6 +396,19 @@
 
 
 </dd>
+    <dt id="tca"><a name="tca"></a><strong>tca</strong></dt>
+    <dd>
+    rtnetlink traffic control attribute types (TCA_<em>).
+ Mirrors <code>TCA_</em></code> defines in <code>&lt;uapi/linux/rtnetlink.h&gt;</code>.
+ Keys are the kernel names with the prefix stripped: <code>TCA_&lt;NAME&gt;</code> is <code>linux.rtnetlink.tca.&lt;NAME&gt;</code>.
+
+
+
+
+
+
+
+</dd>
 </dl>
 
 
@@ -408,7 +427,7 @@
 <a href="../../5.1/modules/linux.rtnetlink.html">5.1 docs</a> ·
 <a href="../../5.0/modules/linux.rtnetlink.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-30 13:33:57</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-30 15:17:36</span>
 </div>
 </footer>
 </body>

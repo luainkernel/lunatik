@@ -93,7 +93,9 @@
   <li><a href="../modules/netlink.nl80211.wiphy.html">netlink.nl80211.wiphy</a></li>
   <li><a href="../modules/netlink.rt.html">netlink.rt</a></li>
   <li><a href="../modules/netlink.rt.addr.html">netlink.rt.addr</a></li>
+  <li><a href="../modules/netlink.rt.class.html">netlink.rt.class</a></li>
   <li><a href="../modules/netlink.rt.link.html">netlink.rt.link</a></li>
+  <li><a href="../modules/netlink.rt.qdisc.html">netlink.rt.qdisc</a></li>
   <li><a href="../modules/netlink.rt.route.html">netlink.rt.route</a></li>
   <li><a href="../modules/netlink.rt.rule.html">netlink.rt.rule</a></li>
   <li><a href="../modules/netlink.session.html">netlink.session</a></li>
@@ -207,6 +209,18 @@
 	<td class="name"><a href="#h">h</a></td>
 	<td class="summary">TC handles.</td>
 	</tr>
+	<tr>
+	<td class="name"><a href="#htb">htb</a></td>
+	<td class="summary">Limits and protocol version of the htb queueing discipline (TC_HTB_*).</td>
+	</tr>
+	<tr>
+	<td class="name"><a href="#htb.attr">htb.attr</a></td>
+	<td class="summary">Option attribute types of the htb queueing discipline (TCA_HTB_*).</td>
+	</tr>
+	<tr>
+	<td class="name"><a href="#layout">layout</a></td>
+	<td class="summary">Queueing discipline option layouts.</td>
+	</tr>
 </table></div>
 
     <h2 class="section-header" id="Tables-details"><a name="Tables"></a>Tables in detail</h2>
@@ -238,6 +252,44 @@
 
 
 </dd>
+    <dt id="htb"><a name="htb"></a><strong>htb</strong></dt>
+    <dd>
+    Limits and protocol version of the htb queueing discipline (TC_HTB_<em>).
+ Mirrors <code>TC_HTB_</em></code> defines in <code>&lt;uapi/linux/pkt_sched.h&gt;</code>.
+ Keys are the kernel names with the prefix stripped: <code>TC_HTB_&lt;NAME&gt;</code> is <code>linux.tc.htb.&lt;NAME&gt;</code>.
+
+
+
+
+
+
+
+</dd>
+    <dt id="htb.attr"><a name="htb.attr"></a><strong>htb.attr</strong></dt>
+    <dd>
+    Option attribute types of the htb queueing discipline (TCA_HTB_<em>).
+ Mirrors <code>TCA_HTB_</em></code> defines in <code>&lt;uapi/linux/pkt_sched.h&gt;</code>.
+ Keys are the kernel names with the prefix stripped: <code>TCA_HTB_&lt;NAME&gt;</code> is <code>linux.tc.htb.attr.&lt;NAME&gt;</code>.
+
+
+
+
+
+
+
+</dd>
+    <dt id="layout"><a name="layout"></a><strong>layout</strong></dt>
+    <dd>
+    Queueing discipline option layouts.
+ Layout descriptors (per-field offset/size/signedness) generated from <code>&lt;uapi/linux/pkt_sched.h&gt;</code>; consume via <code>require(&quot;struct&quot;)</code>.
+
+
+
+
+
+
+
+</dd>
 </dl>
 
 
@@ -256,7 +308,7 @@
 <a href="../../5.1/modules/linux.tc.html">5.1 docs</a> ·
 <a href="../../5.0/modules/linux.tc.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-30 13:33:57</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-30 15:17:36</span>
 </div>
 </footer>
 </body>

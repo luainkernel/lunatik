@@ -60,7 +60,7 @@ kernel threads and more. A command line tool loads and manages them from user sp
         <a class="btn" href="https://github.com/luainkernel/lunatik">GitHub</a>
     </div>
     <ul class="facts">
-        <li><strong>86</strong> Lua modules</li>
+        <li><strong>88</strong> Lua modules</li>
         <li>Linux <strong>6.6</strong> and later</li>
         <li>Process, softirq and hardirq hooks</li>
     </ul>
@@ -145,7 +145,9 @@ kernel threads and more. A command line tool loads and manages them from user sp
   <li><a href="modules/netlink.nl80211.wiphy.html">netlink.nl80211.wiphy</a></li>
   <li><a href="modules/netlink.rt.html">netlink.rt</a></li>
   <li><a href="modules/netlink.rt.addr.html">netlink.rt.addr</a></li>
+  <li><a href="modules/netlink.rt.class.html">netlink.rt.class</a></li>
   <li><a href="modules/netlink.rt.link.html">netlink.rt.link</a></li>
+  <li><a href="modules/netlink.rt.qdisc.html">netlink.rt.qdisc</a></li>
   <li><a href="modules/netlink.rt.route.html">netlink.rt.route</a></li>
   <li><a href="modules/netlink.rt.rule.html">netlink.rt.rule</a></li>
   <li><a href="modules/netlink.session.html">netlink.session</a></li>
@@ -278,7 +280,7 @@ kernel threads and more. A command line tool loads and manages them from user sp
             <span>netlink.channel</span>
             <span>netlink.genl</span>
             <span>netlink.message</span>
-            <span class="more">+15</span>
+            <span class="more">+17</span>
         </div>
     </a>
     <a class="area" href="#api-tracing">
@@ -563,8 +565,16 @@ For more details, see its <a href="https://github.com/luainkernel/klibc/blob/lun
 		<td class="summary">Interface address listing.</td>
 	</tr>
 	<tr>
+		<td class="name"><a href="modules/netlink.rt.class.html">netlink.rt.class</a></td>
+		<td class="summary">Traffic class interface.</td>
+	</tr>
+	<tr>
 		<td class="name"><a href="modules/netlink.rt.link.html">netlink.rt.link</a></td>
 		<td class="summary">Network interface (link) management.</td>
+	</tr>
+	<tr>
+		<td class="name"><a href="modules/netlink.rt.qdisc.html">netlink.rt.qdisc</a></td>
+		<td class="summary">Queueing discipline interface.</td>
 	</tr>
 	<tr>
 		<td class="name"><a href="modules/netlink.rt.route.html">netlink.rt.route</a></td>
@@ -883,7 +893,7 @@ For more details, see its <a href="https://github.com/luainkernel/klibc/blob/lun
 <a href="../5.1/index.html">5.1 docs</a> ·
 <a href="../5.0/index.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-30 13:33:57</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-30 15:17:36</span>
 </div>
 </footer>
 </body>
