@@ -30,15 +30,8 @@ path = [
 	".claude/.gitignore",
 	".claude/settings.json",
 	".github/FUNDING.yml",
-	"autogen/.gitignore",
-	"autogen/lunatik/.gitignore",
 ]
 SPDX-FileCopyrightText = "(c) 2026 Ring Zero Desenvolvimento de Software LTDA"
-SPDX-License-Identifier = "MIT OR GPL-2.0-only"
-
-[[annotations]]
-path = "autogen/linux/.gitignore"
-SPDX-FileCopyrightText = "(c) 2026 Ashwani Kumar Kamal <ashwanikamal.im421@gmail.com>"
 SPDX-License-Identifier = "MIT OR GPL-2.0-only"
 
 [[annotations]]

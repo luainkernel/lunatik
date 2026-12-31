@@ -83,6 +83,7 @@ jobs:
       run: |
         make -C "$GITHUB_WORKSPACE" clean MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"
         # a table an earlier build left and no spec generates, which make must not install
+        mkdir -p "$GITHUB_WORKSPACE/autogen/linux"
         touch "$GITHUB_WORKSPACE/autogen/linux/stale.lua"
         # with no PWD at all, as sudo make runs it
         env -u PWD make -j$(nproc) -C "$GITHUB_WORKSPACE" MODULES_BUILD_PATH="${{ env.KERNEL_DIR }}"

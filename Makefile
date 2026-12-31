@@ -101,14 +101,9 @@ ${LUNATIC}: ${LUNATIC_SRCS} $(wildcard lua/*.h)
 
 clean:
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} clean
-	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR}/autogen clean
 	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} clean
 	${RM} lunatik_sym.h lunatik_prefix.h ${LUNATIC}
-	${RM} -r lib/linux
-	${RM} autogen/lunatik/*.lua autogen/linux/*.lua \
-		autogen/dump_*.c autogen/dump_*.pp \
-		autogen/extract.c autogen/extract.s \
-		autogen/targets.mk ${AUTOGEN_STAMP} ${AUTOGEN_CONFIG}
+	${RM} -r lib/linux autogen
 
 scripts_install:
 	${MKDIR} ${SCRIPTS_INSTALL_PATH}
@@ -285,12 +280,13 @@ lunatik_prefix.h: $(LUA_API) gensymbols.sh
 # Only rewrite .config when the key actually changes, so its mtime
 # advances exactly when KERNEL_RELEASE or the enabled module set does.
 $(AUTOGEN_CONFIG): FORCE
+	@${MKDIR} $(@D)
 	@printf '%s\n' '$(AUTOGEN_KEY)' | cmp -s - $@ 2>/dev/null || \
 		printf '%s\n' '$(AUTOGEN_KEY)' > $@
 
-$(AUTOGEN_STAMP): autogen.lua autogen/specs.lua $(AUTOGEN_CONFIG)
-	${RM} autogen/linux/*.lua
-	CC='$(CC)' "$(LUA)" autogen.lua "$(MODULES_BUILD_PATH)" "$(KERNEL_RELEASE)" "$(LUNATIK_MODULES)"
+$(AUTOGEN_STAMP): crater/autogen.lua $(wildcard crater/autogen/*) $(AUTOGEN_CONFIG)
+	CC='$(CC)' "$(LUA)" crater/autogen.lua "$(MODULES_BUILD_PATH)" "$(KERNEL_RELEASE)" "$(CURDIR)/autogen" \
+		"lunatik $(addprefix lua,$(shell echo $(LUNATIK_MODULES) | tr A-Z a-z)) lunatik_run"
 	@touch $@
 
 autogen: $(AUTOGEN_STAMP)
@@ -308,9 +304,10 @@ moontastik_uninstall_%:
 	[ $* ] || (echo "usage: make moontastik_uninstall_TARGET" ; exit 1)
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/$*
 
+# the site builds an older release's tree with this file, and that release carries a generator of its own
 doc-stubs:
 	${RM} -r lib/linux
-	"$(LUA)" autogen/ldoc.lua
+	"$(LUA)" $(firstword $(wildcard autogen/ldoc.lua) crater/autogen/ldoc.lua) lib/linux
 
 # DOC_RELEASES lists the release tags the site serves, latest first, for the header's version switch
 doc-site: doc-stubs

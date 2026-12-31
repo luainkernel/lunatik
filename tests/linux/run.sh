@@ -15,7 +15,7 @@
 #
 # fsnotify: linux.fsnotify carries each event mask at the value the FAN_* and IN_* uapi pins it to,
 # each entry is a single bit and no bit repeats, and it carries none of the composites and private
-# names the include list of autogen/specs.lua leaves out: MOVE, IN_IGNORED, DN_MULTISHOT and
+# names the include list of crater/autogen/specs.lua leaves out: MOVE, IN_IGNORED, DN_MULTISHOT and
 # EVENTS_POSS_ON_CHILD.
 #
 # notifier: linux.netdev.cmd carries the events of enum netdev_cmd and linux.vt.event the notifier events of
