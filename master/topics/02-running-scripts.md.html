@@ -556,10 +556,11 @@ device&rsquo;s name <code>%</code>, and the suffix takes a hyphen, which no map 
            |                             the kernel script, if any
            | 1. open the object                       |
            | 2. remove what a previous run pinned     |
-           | 3. load: create and pin each map, then   |
-           |    the verifier checks each program; if  |
-           |    it refuses one, its log, quoting the  |
-           |    Lua line, and exit 1                  |
+           | 3. load: create each map, then the       |
+           |    verifier checks each program; if it   |
+           |    refuses one, its log, quoting the     |
+           |    Lua line, and exit 1; then pin the    |
+           |    maps                                  |
            v                                          |
 /sys/fs/bpf/lunatik/filter/counts                     |
            ^                                          | 4. the runtime
@@ -709,7 +710,7 @@ other hook, ingress or egress, than those of the script the place names.</li>
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 10:48:14</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 12:07:01</span>
 </div>
 </footer>
 </body>
