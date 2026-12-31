@@ -6,7 +6,10 @@ block	gh api repos/luainkernel/lunatik/pulls -f head=fifo-test -f base=master -F
 block	gh api repos/luainkernel/lunatik/pulls -f head=fifo-test -F body=@silent.md
 block	gh api repos/luainkernel/lunatik/pulls -f head=fifo-test -f base=master -F body=@bare.md
 block	gh api repos/luainkernel/lunatik/pulls -f head=fifo-test -f base=gone -F draft=true -F body=@silent.md
-block	gh api repos/luainkernel/lunatik/pulls -f head=spec -f base=master -F draft=true -F body=@silent.md
+block	gh api repos/luainkernel/lunatik/pulls -f head=list -f base=mounted -F draft=true -F body=@silent.md
+block	gh api repos/luainkernel/lunatik/pulls -f head=generator -f base=mounted -F draft=true -F body=@silent.md
+pass	gh api repos/luainkernel/lunatik/pulls -f head=readme -f base=mounted -F draft=true -F body=@silent.md
+block	gh api repos/luainkernel/lunatik/pulls -f head=lost -f base=mounted -F draft=true -F body=@silent.md
 block	gh api repos/luainkernel/lunatik/pulls -f head=spawn -f base=master -F draft=true -F body=@silent.md
 pass	gh api repos/luainkernel/lunatik/pulls -f head=run -f base=master -F draft=true -F body=@silent.md
 block	gh api repos/luainkernel/lunatik/pulls --input master.json

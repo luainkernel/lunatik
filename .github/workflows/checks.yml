@@ -57,6 +57,12 @@ jobs:
     - name: Hooks wired
       # each hook a script of this tree or of the mount declares that .claude/settings.json does not run fails the run
       run: bash harness/tools/checks/wired.sh
+    - name: Examples a move of crater reaches
+      # the advisory checks below are handed no submodule
+      run: |
+        git diff --cached --quiet -- crater ||
+          named=$(CHECK_BASE="origin/${{ github.base_ref }}" bash tools/checks/examples-touched.sh crater) ||
+          echo "::warning title=examples-touched::$named"
     - name: Advisory checks
       # heuristics that nudge a review; they annotate the run and do not fail it
       run: bash harness/tools/checks/advisory.sh --github "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}"

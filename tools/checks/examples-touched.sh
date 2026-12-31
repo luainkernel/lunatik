@@ -11,11 +11,12 @@
 # hit; its first run on the merged code took the host down.
 #
 # For each file given that defines a Lua module, a binding, a library under lib/ or common/,
-# the core or a linux.* table autogen builds, prints the examples that require it
+# the core or, by a move of the mount of crater, a linux.* table, prints the examples that require it
 # or reach it through what tools/checks/modules.sh names, a library or a binding
 # that hands its objects to a callback, so the reviewer and the Build phase know
 # what to run. A deleted module is named from the base, which lists the examples
-# the change left on it. Exits 1 when there is something to run.
+# the change left on it. Exits 1 when there is something to run, and 2, saying so,
+# at a move of crater this checkout cannot read.
 #
 # Usage: bash tools/checks/examples-touched.sh <file>...
 
@@ -46,7 +47,7 @@ for file in "$@"; do
 			continue
 			;;
 	esac
-	mods=$(reaching_modules "$file")
+	mods=$(reaching_modules "$file") || { echo "$mods"; exit 2; }
 	[ -n "$mods" ] || continue
 	required=$(printf '%s\n' $mods | sed 's/\./\\./g' | paste -sd'|')
 	examples=$({

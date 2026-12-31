@@ -11,15 +11,17 @@
 # ran them. Takes the body file and the changed files; prints each example the list carries that
 # the body does not name and exits 1, silent otherwise. An example is named as examples/<name>, as
 # the list prints it, ended by a character a name cannot carry, or as <name> in backticks, never as
-# a bare word, which a body uses for something else, as shared in "the shared host".
+# a bare word, which a body uses for something else, as shared in "the shared host". A list that
+# examples-touched.sh cannot make fails the body with what it says.
 # Usage: examples-named.sh <body> <changed file>...
 
 body=$1
 shift
 [ -f "$body" ] || { echo "examples-named: no body file at $body"; exit 2; }
 
-listed=$(bash "$(dirname "$0")/examples-touched.sh" "$@" 2> /dev/null |
-	grep -oE 'examples/[A-Za-z0-9_.-]+' | sed 's|^examples/||; s|\.lua$||' | sort -u)
+touched=$(bash "$(dirname "$0")/examples-touched.sh" "$@" 2> /dev/null)
+[ $? -ne 2 ] || { tail -1 <<< "$touched"; exit 1; }
+listed=$(grep -oE 'examples/[A-Za-z0-9_.-]+' <<< "$touched" | sed 's|^examples/||; s|\.lua$||' | sort -u)
 [ -z "$listed" ] && exit 0
 
 status=0
