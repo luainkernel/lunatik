@@ -24,7 +24,6 @@ In Lunatik, two rules outrank everything else in this document:
 | `include/` | the C library headers the kernel's Lua includes, written over the kernel's headers and klibc's setjmp |
 | `lib/lua*.c` | kernel modules, one `.ko` each, exposing a Lua module |
 | `lib/*.lua`, `lib/*/*.lua` | kernel side Lua libraries, installed to `/lib/modules/lua/` |
-| `common/` | Lua both sides run |
 | `autogen/` | what the build generates and git ignores: the `linux.*` constant tables, from the kernel headers, and `lunatik.config` |
 | `driver.lua` | the script of the runtime `lunatik_run.ko` creates for the `/dev/lunatik` driver, installed as `lunatik/driver` |
 | `bin/` | the host side: the CLI, `bin/lunatik`, which talks to the kernel through `/dev/lunatik`, and what it builds or loads, installed where the host finds it |
@@ -32,7 +31,7 @@ In Lunatik, two rules outrank everything else in this document:
 | `examples/` | example kernel scripts |
 | `tools/` | Lunatik's own maintenance scripts, and its checks in `tools/checks/`, which `.agents/rules/lunatik-checks.md` describes |
 | `harness/` | the harness (luainkernel/harness), a submodule; it runs on the host, in a session and in CI, and installs nowhere |
-| `crater/` | what Lunatik and luaebpf share (luainkernel/crater), a submodule, read on the host as both are built; the `linux.*` tables are generated from its list, `crater/autogen/specs.lua`, where a constant is added |
+| `crater/` | what Lunatik and luaebpf share (luainkernel/crater), a submodule: `class` and `struct`, installed from its `lib/`, the rule that builds `lunatic`, and the list the `linux.*` tables are generated from, `crater/autogen/specs.lua`, where a constant is added |
 | `luaebpf/` | the Lua to eBPF compiler (luainkernel/luaebpf), mounted as a submodule and built and installed by its own Makefile, which this tree's calls |
 | `.agents/` | Lunatik's own skills, its host cycle (lunatik-cycle), a new binding and a new test suite, its rules for a kind of file, and the `harness.conf` the mount's scripts read |
 | `.claude/` | Claude Code's wiring of both trees, which runs Lunatik's own guards, `example-guard.sh` and `consumers-guard.sh` |
@@ -40,7 +39,7 @@ In Lunatik, two rules outrank everything else in this document:
 | `doc/` | all documentation: the guide pages (`doc/guide/`), the hand written C API reference (`doc/capi.md`), design notes (`doc/design/`), the site's style (`doc/style/`), and generated LDoc output (everything else, gitignored) |
 | `doc/design/` | design notes for work in progress: gap analysis, proposed APIs, verified kernel references, test strategy |
 
-The rows of `lua/`, `luac/`, `klibc/`, `common/`, `crater/` and `luaebpf/` in full, and the paragraphs on where
+The rows of `lua/`, `luac/`, `klibc/`, `crater/` and `luaebpf/` in full, and the paragraphs on where
 documentation, code and a definition live and install: `.agents/rules/tree.md`.
 
 ## Build, install, test

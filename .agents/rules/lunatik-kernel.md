@@ -4,7 +4,6 @@ paths:
   - "**/lunatik*.c"
   - "**/lunatik*.h"
   - "**/include/**"
-  - "**/common/**"
   - "**/examples/**"
   - "**/tests/**"
   - "**/autogen/**"

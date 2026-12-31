@@ -7,7 +7,6 @@ paths:
   - "**/luaebpf/**"
   - "**/include/**"
   - "**/lib/**"
-  - "**/common/**"
   - "**/bin/**"
   - "**/tests/**"
   - "**/examples/**"
@@ -34,8 +33,7 @@ The rows of the table that Lunatik's AGENTS.md shortens to a phrase, in full:
 * `lua/`: the Lua fork (luainkernel/lua): upstream's git mirror plus the `_KERNEL` patch, which adapts Lua to the kernel and gives the VM no behaviour upstream's lacks, modifying only, `#ifndef _KERNEL` with upstream first; code the kernel side needs is added on the Lunatik side, `luac/` included, never to the fork
 * `luac/`: the luac fork (luainkernel/luac): the release tarball's `luac.c`, which the git mirror does not carry, plus the `_KERNEL` patch; a bump is an "update to Lua x.y.z" commit made from the tarball
 * `klibc/`: the klibc fork (luainkernel/klibc): upstream's tags mirrored, and per release a `klibc-x.y.z-kernel` branch, upstream's tag plus Lunatik's two setjmp patches (arm64 saves x18, x86_64 returns through the retpoline and rethunk thunks), which the fork's `lunatik` branch follows; the tree links only each architecture's `setjmp.S`, `archsetjmp.h` and `archconfig.h` and libgcc's 64-bit division helpers, so a bump is read against those files
-* `common/`: Lua both sides run: installed under `/lib/modules/lua/`, where kernel scripts require it, as source whatever `BYTECODE` says, since the CLI's Lua refuses a chunk `lunatic` writes, and linked into the host's `LUA_PATH` under `lunatik/`, as `lunatik/config.lua` is, where the CLI requires it by that name, so that a program file's body, requiring it by the kernel's name, loads it from the kernel scripts through `lunatic`
-* `crater/`: what Lunatik and luaebpf share (luainkernel/crater), which luaebpf mounts too: the generator of the `linux.*` tables and its list of constants, `class`, `struct`, the rule that builds `lunatic`, the suites' `lib.sh` and the site's style. luaebpf's Makefile, called from this tree's, reads this mount, and Lunatik's own build and site read only the generator; a constant is added to `crater/autogen/specs.lua`, a pull request of crater, which reaches Lunatik as one that moves the mount; the mount is at the commit the mounted luaebpf records or a later one
+* `crater/`: what Lunatik and luaebpf share (luainkernel/crater), which luaebpf mounts too: the generator of the `linux.*` tables and its list of constants, `class`, `struct`, the rule that builds `lunatic`, the compiler of bytecode for the kernel's Lua, the suites' `lib.sh` and the site's style. luaebpf's Makefile, called from this tree's, reads this mount, and Lunatik's own build and site read the generator, `class`, `struct` and, in the build, the rule. Both sides run `class`: it is installed under `/lib/modules/lua/`, where kernel scripts require it, always as source, since the CLI's Lua refuses the bytecode `lunatic` writes, and linked into the host's `LUA_PATH` beside `lunatik/config.lua`, where the CLI requires it as `lunatik.class`; a program file's body requires it as `class`, as a kernel script does, and gets the installed copy, compiled by `lunatic`; a constant is added to `crater/autogen/specs.lua`, a pull request of crater, which reaches Lunatik as one that moves the mount; the mount is at the commit the mounted luaebpf records or a later one
 * `luaebpf/`: the Lua to eBPF compiler (luainkernel/luaebpf), mounted as a submodule and built and installed by its own Makefile, which this tree's calls with `CRATER`, `LUNATIC_LUA` and `LUNATIC_LUAC` naming this tree's mounts, so that its own can stay empty: a package of the CLI's Lua installed under the host's `LUA_PATH` as `luaebpf/`, and `luaebpf.loader`, the C module over libbpf that loads, attaches and pins what it writes, installed under `LUA_CPATH`, with its command, `luaebpf`, under `/usr/local/bin`; its `lib/` holds the modules a program file's body requires to declare what the object carries, `bpf.xdp` among them, and one named as a kernel module is that module's compile-time twin; its guide pages, `luaebpf/doc/guide/`, are its own site's; `tests/luaebpf` holds the cases of `lunatik run --dev`, `attach`, `detach`, `stop` and `unload` alone, and the compiler's are luaebpf's, which `tests/run.sh` runs too; and a change to it is a pull request of luaebpf, which reaches Lunatik as one that moves the mount to a release
 
 All documentation lives under `doc/`. A guide page goes in `doc/guide/` and in the `topics` of
@@ -46,7 +44,7 @@ What runs in the kernel, the bindings, their Lua libraries, the examples and the
 in `lib/`, `examples/` and `tests/`, with `driver.lua` and the tables the build writes in `autogen/`, and installs
 under `/lib/modules/lua/`, the tree the kernel's `require` reads; what runs in the CLI, on the host,
 lives in `bin/` and installs where the host finds it, its Lua where the host's Lua does, as
-`lunatik/config.lua` is linked into the host's `LUA_PATH`; what both run lives in `common/`, and
+`lunatik/config.lua` is linked into the host's `LUA_PATH`; what both run lives in `crater/lib/`, and
 installs on both sides.
 `tools/checks/layout.sh` names a top-level directory the table does not list, a file `make install` puts
 in the kernel's script tree from outside the trees that run there, one it puts in the host's Lua path

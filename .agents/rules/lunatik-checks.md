@@ -107,7 +107,7 @@ it takes. It catches a name missing, not an entry that no longer says what the c
 `layout.sh` reads the tree from its top and names a top-level directory the Layout table of AGENTS.md
 does not list, a tracked directory named as the directory that holds it, a file the Makefile installs
 into `SCRIPTS_INSTALL_PATH`, or into a variable defined over it, from outside `lib/`, `examples/`,
-`tests/`, `autogen/`, `common/` and the root files the table lists, and a file it installs or links into
+`tests/`, `autogen/`, `crater/lib/` and the root files the table lists, and a file it installs or links into
 the host's Lua path, `LUA_PATH`, `LUA_CPATH` or a variable defined over them, from `lib/`, `examples/` or
 `tests/`, which run only in the kernel; the `Checks` workflow fails on any. Code lives and installs where
 it runs (`.agents/rules/tree.md`, *Layout*), and the luaebpf compiler, which runs only in the CLI's Lua, reached review
