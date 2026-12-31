@@ -327,19 +327,6 @@ skip without `cryptd` and `ansi_cprng`, which select the APIs they reach.
   an output shorter than the input raises from either the `EINVAL` the
   completion carries; the module counts one completion from the worker per
   call. Skips where the running kernel has no build tree.
-- **irqsoff**: a `crypto.shash` and a `crypto.skcipher` method raise
-  `not allowed with IRQs disabled` in a softirq runtime's callback reached with
-  IRQs off, where `hid`'s `raw_event` runs for a device behind an HCD without
-  `HCD_BH`, OHCI's. No test host carries one, so the test builds `irqsoff.c`
-  against the running kernel and loads it: a HID transport whose one device
-  gets one input report from a hard `irq_work`, in hardirq context. A softirq
-  runtime's body creates `sha256` and a keyed `ctr(aes)` and registers a driver
-  only that device matches, whose `raw_event` calls `digest`, `setkey` and
-  `encrypt` and answers `-EPROTO` once each method refused; `hid_input_report`
-  returns that `-EPROTO`, and `dmesg` holds no Lua error, warning or oops. Skips
-  unless the loaded `luacrypto` carries the refusal, since without it
-  `ctr-aes-ce` keys in NEON with IRQs off, a `BUG` on arm64, and where the
-  kernel has no HID bus or build tree, or serves no `sha256` or `ctr(aes)`.
 - **seed**: `rng` and `reset` without a seed seed an algorithm with `seedsize()`
   random bytes the kernel draws. `ansi_cprng`, which refuses a seed under 32
   bytes with `EINVAL`, is created, reports a seed size of 48 and gives other
@@ -1148,6 +1135,19 @@ after the watch is stopped.
   `/dev/uhid` (`CONFIG_UHID`), `CONFIG_HIDRAW` or gcc; those cases skip without
   `hid-generic`, or unless the loaded `luahid` is the installed one and carries
   the refusal, without which the nested call waits forever.
+- **hardirq**: a report delivered in hardirq is dropped before it reaches the
+  driver, as the reports of a device behind an OHCI, UHCI or musb controller
+  are. The test builds `transport.c` against the running kernel and loads it
+  once a delivery: a HID transport whose one device gets 30 reports from a hard
+  `irq_work`, in hardirq context, or on a task with bottom halves and IRQs off,
+  as the thread that runs such a controller's handler under `threadirqs`
+  delivers them. For the reports in hardirq `raw_event` does not run and
+  `hid_input_report` returns `-EDEADLK`, and the log holds the warning that
+  names the driver, fewer times than reports were dropped; `raw_event` runs for
+  each report of the thread, so a drop keyed on IRQs rather than on hardirq
+  fails the case. Nothing holds the runtime's lock when a report comes, so no
+  case provokes the hang the drop prevents. Skips without a HID bus or a build
+  tree.
 - **order**: a device's table is in the registry before the `probe` callback
   runs, so an insert that fails for lack of memory fails with nothing for a
   `remove` to undo. The peer of **device** creates one device and destroys it,
@@ -2546,10 +2546,10 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   as does one that refuses after the release (skips without `CONFIG_KPROBES`
   or `setarch`). No case closes in a softirq callback entered with IRQs
   off, the same `lunatik_checkirqs` branch: a softirq runtime runs there only
-  from a hook the kernel calls with IRQs off, a hid `raw_event` that a USB host
-  controller completes with IRQs off, which a case could drive only as a HID
-  gadget on `dummy_hcd`, a driver Ubuntu's kernels do not build, and a hardirq
-  runtime, whose `lunatik` module is the stub, cannot resume a softirq one.
+  from a hook the kernel calls with IRQs off, a hid `raw_event` that the thread
+  of a USB host controller's handler delivers under `threadirqs`, as
+  `hid/hardirq` delivers one, and a hardirq runtime, whose `lunatik` module is
+  the stub, cannot resume a softirq one.
 
 - **cstack**: a recursion that crosses C raises "C stack overflow" once it has
   used the kernel stack the core allows past where it entered Lua. The driver's

@@ -13,6 +13,12 @@
 * lock, must not sleep. The driver stays registered until its `stop` or the end of
 * the runtime.
 *
+* While the driver holds a device, a report delivered in hardirq is dropped, whether or not the
+* driver has a `raw_event`, with a rate-limited warning in the kernel log. A USB host controller that
+* completes in its interrupt handler, as OHCI, UHCI and musb do, delivers its reports there, so a
+* device behind one stops reporting, unless the kernel runs interrupt handlers in threads
+* (`threadirqs`, `CONFIG_PREEMPT_RT`).
+*
 * See `examples/gesture` and `examples/xiaomi`.
 * @usage
 *   -- run with `lunatik run -c softirq <script>`
@@ -363,6 +369,12 @@ static int luahid_raw_event(struct hid_device *hdev, struct hid_report *report, 
 	luahid_ctx_t ctx = {.data = data, .size = size, .report = report};
 	int ret;
 
+	if (in_hardirq()) { /* the context it interrupted may hold the runtime's lock */
+		pr_warn_ratelimited("%s: dropped a report delivered in hardirq, where a softirq runtime cannot run\n",
+			hid->driver.name);
+		return -EDEADLK;
+	}
+
 	luahid_run(raw_event, &ctx, hid, hdev, ret);
 	return ret != 0 ? ret : ctx.ret;
 }
@@ -390,7 +402,7 @@ static const char *const luahid_callbacks[] = {"probe", "report_fixup", "raw_eve
 *   - `raw_event(driver, hdev, report, raw)`: `raw` is a `data` over the report, edited
 *     in place and valid only during the call. Returning nothing or zero passes the report
 *     on and a negative errno drops it; an error, or any other return, drops it with
-*     `ECANCELED`.
+*     `ECANCELED`. It does not run for a report delivered in hardirq, which is dropped.
 *   - `remove(driver, hdev)`: the device left the driver, or the HID core failed its probe
 *     after `probe` returned, so each `probe` that returned gets one `remove`; a device the
 *     driver still holds when its runtime stops gets none, and a `remove` that cannot start for

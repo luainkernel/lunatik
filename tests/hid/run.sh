@@ -100,6 +100,9 @@ echo ""
 bash "$DIR/device.sh" || RESULT=1
 
 echo ""
+bash "$DIR/hardirq.sh" || RESULT=1
+
+echo ""
 bash "$DIR/order.sh" || RESULT=1
 
 echo ""

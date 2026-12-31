@@ -12,9 +12,9 @@
 * dedicated kernel object. A channel is created and used from a process or softirq
 * runtime only, and `new` refuses a hardirq one: with an nlmon tap up, a send hands a copy of
 * the message to `dev_queue_xmit`, which re-enables bottom halves, and the kernel warns
-* when that happens in a hardirq. `multicast` and `unicast` refuse a call with IRQs disabled,
-* where a softirq runtime's callback can run too, as `hid`'s `raw_event` does behind a USB host
-* controller that completes in its interrupt handler.
+* when that happens in a hardirq. `multicast` and `unicast` refuse a call with IRQs disabled.
+* A softirq runtime's callback can run that way too: with `threadirqs`, the thread of a USB host
+* controller's interrupt handler calls `hid`'s `raw_event` with IRQs disabled.
 *
 * @module netlink.channel
 * @usage
