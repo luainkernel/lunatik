@@ -539,7 +539,8 @@ end
 -- the links detach first and the maps go last, the reverse of deploy
 local function teardown(script)
 	local name = trim(script)
-	local root = rootof(name)
+	local path = rootof(name)
+	local root = path and exists(path) and path
 	local listed = isrunning(name)
 	local failure = root and links().takedown(root)
 	local halted = listed and halt(script)
