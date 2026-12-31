@@ -11,10 +11,10 @@
 # which changes only the README and is the branch checked out, with the library's require and the call that
 # builds the third binding's objects taken out of its working tree;
 # beside them consumer/, scripts out of the tree that require the first binding, the library, the binding
-# that builds the third's objects, the fourth binding and the table of crater's spec, the JSON gh api sends for a
-# create of bump, under sub/, read only after a cd into it, the one for a create of docs, and a gh on
-# stub/ that answers for GitHub's pulls/9, bump on master, pulls/8, stacked on bump, pulls/6, a head this
-# checkout lacks, the tip of lag, forker/lunatik as a fork of the repository and other/lunatik as no fork,
+# that builds the third's objects, the fourth binding, the table of crater's spec and the module of its lib/, the
+# JSON gh api sends for a create of bump, under sub/, read only after a cd into it, the one for a create of docs,
+# and a gh on stub/ that answers for GitHub's pulls/9, bump on master, pulls/8, stacked on bump, pulls/6, a head
+# this checkout lacks, the tip of lag, forker/lunatik as a fork of the repository and other/lunatik as no fork,
 # and one on keyed/ that answers as it only with the token in key.
 #
 # Usage: bash tools/checks/cases/consumers-guard.fixture.sh <dir>
@@ -65,6 +65,7 @@ printf 'local spool = require("spool")\n' > consumer/spooler.lua
 printf 'local coil = require("coil")\n' > consumer/winder.lua
 printf 'local spin = require("spin")\n' > consumer/spinner.lua
 printf 'local foo = require("linux.foo")\n' > consumer/constants.lua
+printf 'local class = require("class")\n' > consumer/point.lua
 jq -n '{head: "bump", base: "master", body: "A fifo."}' > bump.json
 mkdir -p sub
 jq -n '{head: "docs", base: "master", body: "A fifo."}' > sub/docs.json

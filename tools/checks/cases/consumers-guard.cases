@@ -24,6 +24,8 @@ block	gh api repos/luainkernel/lunatik/pulls -f head=reel -f base=master -F body
 block	gh api repos/luainkernel/lunatik/pulls -f head=coil -f base=master -F body=@b.md
 block	gh api repos/luainkernel/lunatik/pulls -f head=list -f base=mounted -F body=@b.md
 block	gh api repos/luainkernel/lunatik/pulls -f head=generator -f base=mounted -F body=@b.md
+block	gh api repos/luainkernel/lunatik/pulls -f head=module -f base=mounted -F body=@b.md
+block	gh api repos/luainkernel/lunatik/pulls -f head=renamed -f base=mounted -F body=@b.md
 pass	gh api repos/luainkernel/lunatik/pulls -f head=readme -f base=mounted -F body=@b.md
 block	gh api repos/luainkernel/lunatik/pulls -f head=lost -f base=mounted -F body=@b.md
 pass	gh api repos/luainkernel/lunatik/pulls -f head=stacked -f base=bump -F draft=true -F body=@b.md

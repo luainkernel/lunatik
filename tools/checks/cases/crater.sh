@@ -3,15 +3,16 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Sourced by the fixtures here, from the top of the repository each one builds. Creates crater/, a repository of
-# its own as a submodule is, with a generator, a list of one spec and a README, and, in the fixture's repository,
-# the branches that mount it: mounted, on top of master, mounts crater's first commit, and list, generator,
-# readme and lost, each on top of mounted, move the mount to a commit that changes the spec, the generator or the
-# README, and to one crater/ does not hold. The fixture's checked out branch, its index and its tracked files are
-# left as they are.
+# its own as a submodule is, with a generator, a list of one spec, a module of lib/ and a README, and, in the
+# fixture's repository, the branches that mount it: mounted, on top of master, mounts crater's first commit, and
+# list, generator, module, readme, renamed and lost, each on top of mounted, move the mount to a commit that changes
+# the spec, the generator, the module or the README, to one that renames the module, and to one crater/ does not hold.
+# The fixture's checked out branch, its index and its tracked files are left as they are.
 
-git init -q -b master crater && mkdir crater/autogen || exit 1
+git init -q -b master crater && mkdir crater/autogen crater/lib || exit 1
 printf 'return {\n\t{ header = "uapi/linux/foo.h", prefix = "FOO_", module = "foo" },\n}\n' > crater/autogen/specs.lua
 printf 'print("foo")\n' > crater/autogen.lua
+printf 'return "foo"\n' > crater/lib/class.lua
 printf 'A list of foo.\n' > crater/README.md
 git -C crater add . && git -C crater commit -q -m mounted || exit 1
 
@@ -29,6 +30,9 @@ while read -r branch file; do
 	sed -i 's/foo/bar/' "crater/$file"
 	git -C crater commit -q -am "$branch" || exit 1
 	mount "$branch" mounted "$(git -C crater rev-parse "$branch")"
-done <<< $'list autogen/specs.lua\ngenerator autogen.lua\nreadme README.md'
+done <<< $'list autogen/specs.lua\ngenerator autogen.lua\nmodule lib/class.lua\nreadme README.md'
+git -C crater checkout -q -b renamed master
+git -C crater mv lib/class.lua lib/record.lua && git -C crater commit -q -m renamed || exit 1
+mount renamed mounted "$(git -C crater rev-parse renamed)"
 mount lost mounted 0123456789abcdef0123456789abcdef01234567
 
