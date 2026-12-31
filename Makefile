@@ -309,7 +309,7 @@ doc-site: doc-stubs
 	printf '%s\n' ${DOC_RELEASES} > doc/.releases
 	ldoc .
 	${RM} doc/.tags doc/.releases
-	cp doc/style/site.js doc/site.js
-	cp -r doc/style/fonts doc/
-	"$(LUA)" doc/style/search.lua doc
+	cp crater/doc/style/site.js doc/site.js
+	cp -r crater/doc/style/fonts doc/
+	"$(LUA)" crater/doc/style/search.lua doc
 

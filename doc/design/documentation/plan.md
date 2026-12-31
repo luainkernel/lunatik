@@ -130,6 +130,6 @@ lacks (hid, xiaomi, gesture), which its README says.
 - Changing an API to make it easier to document. Where the audit found the code wrong, the fix is an
   issue of phase 0, argued on its own.
 - A second documentation toolchain. The site stays LDoc with the template and stylesheet in
-  `doc/style/`.
+  `crater/doc/style/`.
 - Translating the documentation.
 
