@@ -6,17 +6,16 @@
 # A change to a binding is proven on the examples that use it, run through
 # harness/tools/watchdog.sh, not only on the suite: the suite covers what a test author
 # thought of, and an example is what a user does with the binding at the rate
-# they do it. Reviews of #795 and #837 ran the probe suite and never systrack,
-# which arms a kprobe on every syscall and counts into an rcu table from each
-# hit; its first run on the merged code took the host down.
+# they do it.
 #
 # For each file given that defines a Lua module, a binding, a library under lib/,
-# the core or, by a move of the mount of crater, a linux.* table, prints the examples that require it
-# or reach it through what tools/checks/modules.sh names, a library or a binding
-# that hands its objects to a callback, so the reviewer and the Build phase know
-# what to run. A deleted module is named from the base, which lists the examples
-# the change left on it. Exits 1 when there is something to run, and 2, saying so,
-# at a move of crater this checkout cannot read.
+# the core or, by a move of the mount of crater, a module of its lib/ or a linux.*
+# table, prints the examples that require it or reach it through what
+# tools/checks/modules.sh names, a library or a binding that hands its objects to
+# a callback; for a file of an example, prints that example. A module the change
+# deletes is read from the base, so the examples that still require it are printed.
+# Exits 1 when there is something to run, and 2, saying so, at a move of crater
+# this checkout cannot read.
 #
 # Usage: bash tools/checks/examples-touched.sh <file>...
 

@@ -31,15 +31,16 @@ holding() {
 	fi 2>/dev/null
 }
 
-# the linux.* tables crater builds from the specs a move of its mount changes, or from every spec when
-# the move changes the generator; fails where this checkout cannot read both commits of the move
-linux_tables() {
-	local base head changed specs every=""
+# the modules a move of crater's mount changes: those of its lib/, and the linux.* tables of the specs it
+# changes, or of every spec when it changes the generator; fails where this checkout cannot read both commits
+crater_modules() {
+	local base head changed specs file every=""
 	read -r base head < <(git diff --submodule=short "$CHECK_BASE" $CHECK_HEAD -- crater 2>/dev/null |
 		sed -nE 's/^[-+]Subproject commit ([0-9a-f]+)$/\1/p' | paste -sd' ')
 	changed=$(git -C crater diff -U0 "$base" "$head" -- autogen/specs.lua 2>/dev/null) &&
 		specs=$(git -C crater show "$head:autogen/specs.lua" 2>/dev/null) || return 1
 	git -C crater diff --quiet "$base" "$head" -- autogen.lua autogen/lists.lua autogen/Kbuild || every=1
+	for file in $(git -C crater diff --name-only --no-renames "$base" "$head" -- lib); do defined_modules "$file"; done
 	changed=$(sed -nE 's/^@@ -[0-9,]+ \+([0-9]+)(,([0-9]+))? @@.*/\1:\3/p' <<< "$changed" | paste -sd' ')
 	awk -v changed="$changed" -v every="$every" '
 	BEGIN {
@@ -69,7 +70,7 @@ defined_modules() {
 			s/^LUNATIK_OPENER\(([a-z0-9_]+)\);.*/\1/p' | head -1 | tr _ . ;;
 		lib/*.lua) local m=${1#*/}; m=${m%.lua}; echo "${m//\//.}" ;;
 		lunatik.h|lunatik_*.[ch]) echo lunatik ;;
-		crater) linux_tables ;;
+		crater) crater_modules ;;
 	esac
 }
 
@@ -84,8 +85,8 @@ reach() {
 # that requires one or a binding that builds its objects, one a line; fails, printing why, at a move of crater
 # this checkout cannot read
 reaching_modules() {
-	if [ "$1" = crater ] && ! linux_tables > /dev/null; then
-		echo "crater: this checkout cannot read both commits of the move, so the linux.* tables it changes cannot be listed; run git submodule update --init crater, then git -C crater fetch"
+	if [ "$1" = crater ] && ! crater_modules > /dev/null; then
+		echo "crater: this checkout cannot read both commits of the move, so the modules it changes cannot be listed; run git submodule update --init crater, then git -C crater fetch"
 		return 1
 	fi
 	local queue=("$1") seen=" $1 " file mod next
