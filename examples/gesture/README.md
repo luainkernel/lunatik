@@ -18,10 +18,13 @@ QEMU's USB keyboard and mouse carry the same ids: only a device with `Tablet` in
 </features>
 <devices>
 	<!-- ... -->
+	<controller type="usb" model="qemu-xhci"/>
 	<input type="tablet" bus="usb"/>
 	<!-- ... -->
 </devices>
 ```
+
+Keep the `qemu-xhci` controller. On a UHCI or OHCI one, the pointer stops moving while the script runs: those controllers deliver input inside a hardware interrupt, where `hid` drops it and logs `dropped a report delivered in hardirq`.
 
 2. run the gesture script:
 
