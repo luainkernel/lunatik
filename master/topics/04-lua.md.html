@@ -225,8 +225,13 @@ no default input/output (<a href="https://www.lua.org/manual/5.5/manual.html#pdf
 (<a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.popen">io.popen</a>), no temporary files (<a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.tmpfile">io.tmpfile</a>), and no buffering control (<a href="https://www.lua.org/manual/5.5/manual.html#pdf-file:setvbuf">file:setvbuf</a>).
 The available functions are <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.open">io.open</a>, <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.lines">io.lines</a>, <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.type">io.type</a>, and the file handle methods
 <code>read</code>, <code>write</code>, <code>lines</code>, <code>flush</code>, <code>seek</code>, and <code>close</code>.
-On failure no errno reaches the script: <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.open">io.open</a> returns <code>nil</code>, <code>&quot;&lt;file&gt;: (no extra info)&quot;</code> and
-<code>0</code>, and a function that raises, such as <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.lines">io.lines</a>, says <code>I/O error</code>.
+On failure, <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.open">io.open</a> and the methods <code>read</code>, <code>write</code>, <code>seek</code> and <code>close</code> return <code>nil</code>, the errno&rsquo;s
+name and the errno, positive as <a href="../modules/linux.errno.html#">linux.errno</a> holds it. <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.open">io.open</a> puts the file&rsquo;s name ahead of the
+errno&rsquo;s, <code>nil</code>, <code>&quot;&lt;file&gt;: ENOENT&quot;</code> and <code>2</code> for a missing file, and <code>write</code> returns the bytes it wrote
+as a fourth result. <a href="https://www.lua.org/manual/5.5/manual.html#pdf-io.lines">io.lines</a> raises <code>cannot open file &apos;&lt;file&gt;&apos; (ENOENT)</code>, and the iterator it or
+<a href="https://www.lua.org/manual/5.5/manual.html#pdf-file:lines">file:lines</a> returns raises the name alone, <code>EINVAL</code> for a directory. The name is <code>unknown</code> where the
+kernel has none for the errno, as for every errno without <code>CONFIG_SYMBOLIC_ERRNAME</code>; a write that
+stops with no errno from the kernel returns <code>(no extra info)</code> and <code>0</code>.
 A file <a href="https://www.lua.org/manual/5.5/manual.html#pdf-loadfile">loadfile</a>, <a href="https://www.lua.org/manual/5.5/manual.html#pdf-dofile">dofile</a> or <a href="https://www.lua.org/manual/5.5/manual.html#pdf-require">require</a> opens and cannot read fails with the errno&rsquo;s name:
 <code>EINVAL</code> for a directory. A file <a href="https://www.lua.org/manual/5.5/manual.html#pdf-loadfile">loadfile</a> or <a href="https://www.lua.org/manual/5.5/manual.html#pdf-dofile">dofile</a> cannot open fails with <code>cannot open &lt;file&gt;: </code>
 and the errno&rsquo;s name, <code>ENOENT</code> for a missing one.</p>
@@ -311,7 +316,7 @@ raise <code>not allowed once the runtime is armed</code>, and <a href="https://w
 <a href="../../5.1/topics/04-lua.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/04-lua.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-30 15:37:04</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 02:14:37</span>
 </div>
 </footer>
 </body>
