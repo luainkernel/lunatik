@@ -31,13 +31,17 @@ holding() {
 	fi 2>/dev/null
 }
 
-# the linux.* tables autogen builds from the specs a change to autogen/specs.lua touches, or from
-# every spec when the change is to the generator, autogen.lua
+# the linux.* tables crater builds from the specs a move of its mount changes, or from every spec when
+# the move changes the generator; fails where this checkout cannot read both commits of the move
 linux_tables() {
-	local changed=""
-	[ "$1" = autogen/specs.lua ] && changed=$(git diff -U0 "$CHECK_BASE" $CHECK_HEAD -- "$1" 2>/dev/null |
-		sed -nE 's/^@@ -[0-9,]+ \+([0-9]+)(,([0-9]+))? @@.*/\1:\3/p' | paste -sd' ')
-	head_or_base autogen/specs.lua | awk -v changed="$changed" -v every="$([ "$1" = autogen.lua ] && echo 1)" '
+	local base head changed specs every=""
+	read -r base head < <(git diff --submodule=short "$CHECK_BASE" $CHECK_HEAD -- crater 2>/dev/null |
+		sed -nE 's/^[-+]Subproject commit ([0-9a-f]+)$/\1/p' | paste -sd' ')
+	changed=$(git -C crater diff -U0 "$base" "$head" -- autogen/specs.lua 2>/dev/null) &&
+		specs=$(git -C crater show "$head:autogen/specs.lua" 2>/dev/null) || return 1
+	git -C crater diff --quiet "$base" "$head" -- autogen.lua autogen/lists.lua autogen/Kbuild || every=1
+	changed=$(sed -nE 's/^@@ -[0-9,]+ \+([0-9]+)(,([0-9]+))? @@.*/\1:\3/p' <<< "$changed" | paste -sd' ')
+	awk -v changed="$changed" -v every="$every" '
 	BEGIN {
 		n = split(changed, hunks, " ")
 		for (i = 1; i <= n; i++) {
@@ -53,7 +57,7 @@ linux_tables() {
 		for (s = 1; s <= spec; s++)
 			if ((every || touched[s]) && table[s] != "")
 				print "linux." table[s]
-	}'
+	}' <<< "$specs"
 }
 
 # the modules <file> defines, one a line: a binding by its LUNATIK_NEWLIB name, with the dot require
@@ -65,7 +69,7 @@ defined_modules() {
 			s/^LUNATIK_OPENER\(([a-z0-9_]+)\);.*/\1/p' | head -1 | tr _ . ;;
 		lib/*.lua|common/*.lua) local m=${1#*/}; m=${m%.lua}; echo "${m//\//.}" ;;
 		lunatik.h|lunatik_*.[ch]) echo lunatik ;;
-		autogen.lua|autogen/specs.lua) linux_tables "$1" ;;
+		crater) linux_tables ;;
 	esac
 }
 
@@ -76,8 +80,14 @@ reach() {
 	queue+=("$1")
 }
 
-# the modules a script reaches what <file> defines through, those included, one a line
+# the modules <file> defines and the ones through which a script reaches them without requiring them, a library
+# that requires one or a binding that builds its objects, one a line; fails, printing why, at a move of crater
+# this checkout cannot read
 reaching_modules() {
+	if [ "$1" = crater ] && ! linux_tables > /dev/null; then
+		echo "crater: this checkout cannot read both commits of the move, so the linux.* tables it changes cannot be listed; run git submodule update --init crater, then git -C crater fetch"
+		return 1
+	fi
 	local queue=("$1") seen=" $1 " file mod next
 	while [ ${#queue[@]} -gt 0 ]; do
 		file=${queue[0]}

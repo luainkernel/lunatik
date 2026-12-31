@@ -4,14 +4,14 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Builds, in the empty directory <dir>, the repository consumers-guard.cases reads: on master a binding,
-# a second one and a library that requires it, a third one and a binding that builds its objects, and a
-# spec of autogen; bump, which changes the first binding and which origin/bump holds too, stacked, which
+# a second one and a library that requires it, a third one and a binding that builds its objects, and the
+# branches of crater.sh; bump, which changes the first binding and which origin/bump holds too, stacked, which
 # changes only a test on top of it, origin/lag, a base fetched before GitHub moved it to bump, ring,
-# which changes the second binding, reel, which changes the third, coil, which adds a fourth, spec, which
-# changes the spec, and docs, which changes only the README and is the branch checked out, with the
-# library's require and the call that builds the third binding's objects taken out of its working tree;
+# which changes the second binding, reel, which changes the third, coil, which adds a fourth, and docs,
+# which changes only the README and is the branch checked out, with the library's require and the call that
+# builds the third binding's objects taken out of its working tree;
 # beside them consumer/, scripts out of the tree that require the first binding, the library, the binding
-# that builds the third's objects, the fourth binding and the spec's table, the JSON gh api sends for a
+# that builds the third's objects, the fourth binding and the table of crater's spec, the JSON gh api sends for a
 # create of bump, under sub/, read only after a cd into it, the one for a create of docs, and a gh on
 # stub/ that answers for GitHub's pulls/9, bump on master, pulls/8, stacked on bump, pulls/6, a head this
 # checkout lacks, the tip of lag, forker/lunatik as a fork of the repository and other/lunatik as no fork,
@@ -19,22 +19,23 @@
 #
 # Usage: bash tools/checks/cases/consumers-guard.fixture.sh <dir>
 
+cases=$(cd "$(dirname "$0")" && pwd)
 cd "$1" || exit 1
 export GIT_AUTHOR_NAME=cases GIT_AUTHOR_EMAIL=cases@example.invalid
 export GIT_COMMITTER_NAME=cases GIT_COMMITTER_EMAIL=cases@example.invalid
 git init -q -b master . || exit 1
 git remote add origin https://github.com/luainkernel/lunatik.git
-mkdir -p lib tests/fifo autogen consumer stub
+mkdir -p lib tests/fifo consumer stub
 printf 'LUNATIK_NEWLIB(fifo, luafifo, &luafifo_class, NULL);\n' > lib/luafifo.c
 printf 'LUNATIK_NEWLIB(ring, luaring, &luaring_class, NULL);\n' > lib/luaring.c
 printf 'local ring = require("ring")\n' > lib/spool.lua
 printf 'LUNATIK_NEWLIB(reel, luareel, &luareel_class, NULL);\n' > lib/luareel.c
 printf 'LUNATIK_NEWLIB(spin, luaspin, &luaspin_class, NULL);\nluareel_new(L);\n' > lib/luaspin.c
 printf 'run_test fifo/bounds\n' > tests/fifo/run.sh
-printf 'return {\n\t{ header = "uapi/linux/foo.h", prefix = "FOO_", module = "foo" },\n}\n' > autogen/specs.lua
 printf 'A fifo.\n' > README.md
-git add lib tests autogen README.md && git commit -q -m binding || exit 1
+git add lib tests README.md && git commit -q -m binding || exit 1
 git update-ref refs/remotes/origin/master master
+. "$cases/crater.sh"
 
 git checkout -q -b bump
 printf '/* the buffer */\n' >> lib/luafifo.c
@@ -53,9 +54,6 @@ git commit -q -am hub || exit 1
 git checkout -q -b coil master
 printf 'LUNATIK_NEWLIB(coil, luacoil, &luacoil_class, NULL);\n' > lib/luacoil.c
 git add lib && git commit -q -m coil || exit 1
-git checkout -q -b spec master
-sed -i 's|linux/foo.h|linux/foo_defs.h|' autogen/specs.lua
-git commit -q -am spec || exit 1
 git checkout -q -b docs master
 printf 'A fifo of a page.\n' > README.md
 git commit -q -am docs || exit 1
