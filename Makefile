@@ -1,5 +1,5 @@
 #
-# SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 
@@ -202,7 +202,7 @@ examples_uninstall:
 
 # Flat test subdirs follow the pattern `.sh -> TESTS/<x>, .lua -> SCRIPTS/tests/<x>`.
 # `socket/` is nested (unix/ underneath) and handled separately below.
-TEST_DIRS := $(filter-out socket,$(patsubst tests/%/,%,$(wildcard tests/*/)))
+TEST_DIRS := $(filter-out socket,$(patsubst tests/%/.,%,$(wildcard tests/*/.))) # tests/*/ matches a link to a file too
 TEST_PEERS := $(filter-out %.bpf.c,$(wildcard tests/*/*.c tests/*/*/*.c))
 
 tests_install:

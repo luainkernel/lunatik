@@ -58,6 +58,10 @@ sudo bash tests/runtime/run.sh
 sudo bash tests/runtime/refcnt_leak.sh
 ```
 
+The KTAP helpers every script sources, `tests/lib.sh`, are crater's: the file is
+a link into the `crater` submodule, so a change to a helper is a pull request of
+luainkernel/crater.
+
 ## Suites
 
 ### bpf
