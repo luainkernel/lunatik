@@ -82,7 +82,7 @@ return {
 	{ header = "uapi/linux/bpf.h", prefix = "BPF_FUNC_", module = "bpf.func",
 		desc = "BPF helper function IDs (`enum bpf_func_id`), the number a program's call names.",
 		include = { "map_lookup_elem", "map_update_elem", "map_delete_elem", "map_push_elem", "skb_load_bytes",
-			"jiffies64", "trace_printk" } },
+			"jiffies64", "ktime_get_ns", "trace_printk" } },
 	{ header = "linux/filter.h", prefix = "MAX_BPF_", module = "bpf.max",
 		desc = "BPF program limits: the bytes of stack a program may use and the arguments a function takes in registers.",
 		include = { "STACK", "FUNC_REG_ARGS" } },
