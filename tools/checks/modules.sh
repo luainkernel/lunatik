@@ -67,7 +67,7 @@ defined_modules() {
 		lib/luacrypto_*.c) echo crypto ;;
 		lib/lua*.c) head_or_base "$1" | sed -nE 's/^(LUNATIK|LUAKFUNC)_NEWLIB\(([a-z0-9_]+),.*/\2/p;
 			s/^LUNATIK_OPENER\(([a-z0-9_]+)\);.*/\1/p' | head -1 | tr _ . ;;
-		lib/*.lua|common/*.lua) local m=${1#*/}; m=${m%.lua}; echo "${m//\//.}" ;;
+		lib/*.lua) local m=${1#*/}; m=${m%.lua}; echo "${m//\//.}" ;;
 		lunatik.h|lunatik_*.[ch]) echo lunatik ;;
 		crater) linux_tables ;;
 	esac
@@ -94,7 +94,7 @@ reaching_modules() {
 		queue=("${queue[@]:1}")
 		for mod in $(defined_modules "$file"); do
 			echo "$mod"
-			for next in $(holding "require\(\"${mod//./\\.}\"\)" 'lib/*.lua' 'common/*.lua'); do
+			for next in $(holding "require\(\"${mod//./\\.}\"\)" 'lib/*.lua'); do
 				reach "$next"
 			done
 		done

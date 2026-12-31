@@ -4,18 +4,15 @@
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Code lives and installs where it runs (.agents/rules/tree.md, "Layout"): what runs in the kernel comes from lib/,
-# examples/, tests/, autogen/ and the root files the table lists, and installs under /lib/modules/lua/,
-# where the kernel's require reads; what runs in the CLI installs where the host's Lua finds it; what both
-# run comes from common/ and installs on both sides. The luaebpf compiler, which runs only in the CLI's
-# Lua, reached review after review at the root of the tree, installing into the kernel's script tree, and
-# once in bin/ it required class from lib/ through a copy make install put in its own root, from a package
-# at bin/luaebpf/luaebpf/.
-# Names a top-level directory of the tree the Layout table of AGENTS.md does not list, a tracked directory
+# examples/, tests/, autogen/ and the root files the Layout table of AGENTS.md lists, and installs under
+# /lib/modules/lua/, where the kernel's require reads; what runs in the CLI installs where the host's Lua
+# finds it; what both run comes from crater/lib/ and installs on both sides.
+# Names a top-level directory of the tree the Layout table does not list, a tracked directory
 # named as the directory that holds it, a file the Makefile installs into SCRIPTS_INSTALL_PATH, or into a
 # variable it defines over it, from outside the trees that run in the kernel, and a file it installs or
 # links into the host's Lua path, LUA_PATH, LUA_CPATH or a variable it defines over them, from a tree that
 # runs only in the kernel, and, in a C file, a libgcc helper defined outside lunatik_libgcc.c or a C source
-# of klibc included, since the compiler's runtime a module of the tree calls lives in the core, klibc's
+# of klibc included, since the libgcc helpers a module of the tree calls live in the core, klibc's
 # objects Kbuild links into lunatik.ko and lunatik_libgcc.c, which exports them; exits 1 when it names one.
 # Run from the top of the tree.
 #
@@ -23,7 +20,7 @@
 
 agents=AGENTS.md
 makefile=Makefile
-kernel='^(lib|examples|tests|autogen|common)/'
+kernel='^(lib|examples|tests|autogen|crater/lib)/'
 kernelonly='^(lib|examples|tests)/'
 status=0
 set -f # a source is read as the Makefile spells it, a glob included
@@ -84,7 +81,7 @@ done < <(installs "$(trees SCRIPTS_INSTALL_PATH)")
 
 while read -r line source; do
 	grep -qE "$kernelonly" <<< "$source" || continue
-	echo "$makefile:$line: puts $source in the host's Lua path, from a tree that runs only in the kernel; what both sides run lives in common/"
+	echo "$makefile:$line: puts $source in the host's Lua path, from a tree that runs only in the kernel; what both sides run lives in crater/lib/"
 	status=1
 done < <(installs "$(trees LUA_PATH LUA_CPATH)")
 

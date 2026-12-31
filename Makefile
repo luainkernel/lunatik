@@ -27,14 +27,6 @@ LN = ln -sf
 DOC_TAGS ?= ${shell git tag --points-at HEAD --list 'v*' 2>/dev/null}
 INSTALL = install -o root -g root
 
-HOSTCC ?= cc
-# luac on the host, from the lua/ and the _KERNEL configuration lunatik.ko is built with
-LUNATIC := bin/lunatic
-LUNATIC_CORE := lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes \
-	lparser lstate lstring ltable ltm lundump lvm lzio lauxlib
-LUNATIC_SRCS := luac/luac.c $(addprefix lua/,$(addsuffix .c,$(LUNATIC_CORE)))
-LUNATIC_CFLAGS := -std=gnu99 -O2 -Wall -D_KERNEL -DLUA_USE_LINUX -Ilua
-
 # luaebpf builds from this tree's mounts, since git submodule update --init leaves its own empty
 LUAEBPF_MOUNTS := CRATER=${CURDIR}/crater LUNATIC_LUA=${CURDIR}/lua LUNATIC_LUAC=${CURDIR}/luac
 
@@ -92,12 +84,13 @@ AUTOGEN_KEY := $(KERNEL_RELEASE)|$(LUNATIK_MODULES)
 	tests_install tests_uninstall \
 	ebpf ebpf_install ebpf_uninstall
 
-all: lunatik_sym.h lunatik_prefix.h autogen ${LUNATIC}
+all: lunatik_sym.h lunatik_prefix.h autogen
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} $(LUNATIK_CONFIG_FLAGS)
 	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS}
 
-${LUNATIC}: ${LUNATIC_SRCS} $(wildcard lua/*.h)
-	${HOSTCC} ${LUNATIC_CFLAGS} -o $@ ${LUNATIC_SRCS}
+# -include, since the site builds an older release's tree with this file, one with no crater/lunatic/Makefile
+-include crater/lunatic/Makefile
+all: ${LUNATIC}
 
 clean:
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} clean
@@ -127,10 +120,10 @@ scripts_install:
 	${MKDIR} ${LUA_PATH}/lunatik
 	${RM} ${SCRIPTS_INSTALL_PATH}/driver.lua
 	# source whatever BYTECODE says: the CLI's Lua reads it through the link below, and refuses a chunk lunatic writes
-	${INSTALL} -m 0644 common/class.lua ${SCRIPTS_INSTALL_PATH}/
+	${INSTALL} -m 0644 crater/lib/class.lua ${SCRIPTS_INSTALL_PATH}/
 	$(call INSTALL_LUA,lib/mailbox.lua,${SCRIPTS_INSTALL_PATH}/)
 	$(call INSTALL_LUA,lib/net.lua,${SCRIPTS_INSTALL_PATH}/)
-	$(call INSTALL_LUA,lib/struct.lua,${SCRIPTS_INSTALL_PATH}/)
+	$(call INSTALL_LUA,crater/lib/struct.lua,${SCRIPTS_INSTALL_PATH}/)
 	$(call INSTALL_LUA,lib/netlink.lua,${SCRIPTS_INSTALL_PATH}/)
 	$(call INSTALL_LUA,lib/util.lua,${SCRIPTS_INSTALL_PATH}/)
 	$(call INSTALL_LUA,lib/lighten.lua,${SCRIPTS_INSTALL_PATH}/)

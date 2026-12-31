@@ -10,7 +10,7 @@
 # which arms a kprobe on every syscall and counts into an rcu table from each
 # hit; its first run on the merged code took the host down.
 #
-# For each file given that defines a Lua module, a binding, a library under lib/ or common/,
+# For each file given that defines a Lua module, a binding, a library under lib/,
 # the core or, by a move of the mount of crater, a linux.* table, prints the examples that require it
 # or reach it through what tools/checks/modules.sh names, a library or a binding
 # that hands its objects to a callback, so the reviewer and the Build phase know
