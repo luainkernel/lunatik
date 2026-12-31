@@ -636,8 +636,10 @@ loader loaded.
   `list` prints one script a line, in order of name; a stop
   of two running scripts removes both, `list` then exits 0 and prints no empty
   line, and a stop of one nothing runs exits 1, not running, after stopping the
-  others it was given; a spawn exits 0, `list` names it, and its stop exits 0
-  and removes it.
+  others it was given; with `lunatik.links` and luaebpf's modules out of the
+  CLI's Lua path, a run of a script with no compiled program and its stop exit
+  0, and the stop removes it; a spawn exits 0, `list` names it, and its stop
+  exits 0 and removes it.
 - **repl**: `-e` and `--eval=` print the chunk's values, exit 0, and exit 1 with
   the message on stderr for a chunk that raises or does not load; a piped
   session prints what its lines return and nothing else, no banner and no

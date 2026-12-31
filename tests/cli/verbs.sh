@@ -23,6 +23,9 @@
 # - a stop of two running scripts exits 0 and removes both, and list then exits
 #   0 and prints no empty line; a stop of a script nothing runs exits 1, not
 #   running, and of two scripts one of which runs, stops that one and exits 1;
+# - with lunatik.links and luaebpf's modules out of the CLI's Lua path, a run of
+#   a script with no compiled program exits 0, and its stop exits 0 and removes
+#   it;
 # - a spawn exits 0 with nothing printed, list exits 0 and names it, and its
 #   stop exits 0 and removes it.
 #
@@ -52,8 +55,13 @@ refused() {
 		fail "lunatik $* exited $status with '$out' on stdout and '$err' on stderr"
 }
 
+# runs the CLI with /lib/modules/lua alone in its Lua path, which leaves out lunatik.links and luaebpf's modules
+unlinked() {
+	LUA_PATH="/lib/modules/lua/?.lua" LUA_CPATH="" cli "$@"
+}
+
 ktap_header
-ktap_plan 9
+ktap_plan 10
 
 mark_dmesg
 
@@ -120,6 +128,14 @@ lunatik run "$OTHER" || fail "$OTHER did not run again"
 refused "$SCRIPT is not running" stop "$SCRIPT" "$OTHER"
 [[ "$(lunatik list)" != *"$OTHER"* ]] || fail "a stop of two scripts, one not running, left '$(lunatik list)'"
 ktap_pass "a stop removes the running scripts, and a stop of one nothing runs exits 1 after stopping the rest"
+
+unlinked run "$SCRIPT"
+[ "$status" -eq 0 ] && [ -z "$err" ] || fail "a run without luaebpf exited $status with '$err'"
+unlinked stop "$SCRIPT"
+listed=$(lunatik list)
+[ "$status" -eq 0 ] && [ -z "$err" ] && [[ "$listed" != *"$SCRIPT"* ]] ||
+	fail "a stop without luaebpf exited $status with '$err' and left '$listed'"
+ktap_pass "without luaebpf, a run of a script with no compiled program exits 0, and its stop exits 0 and removes it"
 
 cli spawn "$SCRIPT"
 [ "$status" -eq 0 ] && [ -z "$out" ] && [ -z "$err" ] ||
