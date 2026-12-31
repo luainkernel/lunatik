@@ -46,7 +46,7 @@ mv /usr/sbin/bpftool /usr/sbin/bpftool.orig ; ln -s /usr/local/sbin/bpftool /usr
 
 echo "Compiling and installing Lunatik"
 if [ -d "${LUNATIK_DIR}" ]; then
-  cd "${LUNATIK_DIR}" && git pull --ff-only
+  cd "${LUNATIK_DIR}" && git pull --ff-only && git submodule update --init
   make clean
 else
   git clone --recurse-submodules https://github.com/luainkernel/lunatik "${LUNATIK_DIR}"
