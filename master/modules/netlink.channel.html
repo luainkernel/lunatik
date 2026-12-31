@@ -202,9 +202,9 @@
  dedicated kernel object. A channel is created and used from a process or softirq
  runtime only, and <a href="../modules/netlink.channel.html#new">new</a> refuses a hardirq one: with an nlmon tap up, a send hands a copy of
  the message to <code>dev_queue_xmit</code>, which re-enables bottom halves, and the kernel warns
- when that happens in a hardirq. <a href="../modules/netlink.channel.html#netlink.channel:multicast">multicast</a> and <a href="../modules/netlink.channel.html#netlink.channel:unicast">unicast</a> refuse a call with IRQs disabled,
- where a softirq runtime&rsquo;s callback can run too, as <a href="../modules/hid.html#">hid</a>&rsquo;s <code>raw_event</code> does behind a USB host
- controller that completes in its interrupt handler.
+ when that happens in a hardirq. <a href="../modules/netlink.channel.html#netlink.channel:multicast">multicast</a> and <a href="../modules/netlink.channel.html#netlink.channel:unicast">unicast</a> refuse a call with IRQs disabled.
+ A softirq runtime&rsquo;s callback can run that way too: with <code>threadirqs</code>, the thread of a USB host
+ controller&rsquo;s interrupt handler calls <a href="../modules/hid.html#">hid</a>&rsquo;s <code>raw_event</code> with IRQs disabled.
     <h2 id="usage">Usage</h2>
         <pre class="example">-- lunatik run -c softirq &lt;script&gt;: multicasts a notice for each IPv4 packet the host receives
 local channel   = require(&quot;netlink.channel&quot;)
@@ -421,7 +421,7 @@ netfilter.register{
 <a href="../../5.1/modules/netlink.channel.html">5.1 docs</a> ·
 <a href="../../5.0/modules/netlink.channel.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 12:20:40</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 12:33:01</span>
 </div>
 </footer>
 </body>

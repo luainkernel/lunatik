@@ -201,6 +201,12 @@
  lock, must not sleep. The driver stays registered until its <a href="../modules/hid.html#hid_driver:stop">stop</a> or the end of
  the runtime.</p>
 
+<p> While the driver holds a device, a report delivered in hardirq is dropped, whether or not the
+ driver has a <code>raw_event</code>, with a rate-limited warning in the kernel log. A USB host controller that
+ completes in its interrupt handler, as OHCI, UHCI and musb do, delivers its reports there, so a
+ device behind one stops reporting, unless the kernel runs interrupt handlers in threads
+ (<code>threadirqs</code>, <code>CONFIG_PREEMPT_RT</code>).</p>
+
 <p> See <code>examples/gesture</code> and <code>examples/xiaomi</code>.
     <h2 id="usage">Usage</h2>
         <pre class="example">-- run with `lunatik run -c softirq &lt;script&gt;`
@@ -299,7 +305,7 @@ hid.register({
 <li> <code>raw_event(driver, hdev, report, raw)</code>: <code>raw</code> is a <a href="../modules/data.html#">data</a> over the report, edited
  in place and valid only during the call. Returning nothing or zero passes the report
  on and a negative errno drops it; an error, or any other return, drops it with
- <code>ECANCELED</code>.</li>
+ <code>ECANCELED</code>. It does not run for a report delivered in hardirq, which is dropped.</li>
 <li> <code>remove(driver, hdev)</code>: the device left the driver, or the HID core failed its probe
  after <a href="../modules/probe.html#">probe</a> returned, so each <a href="../modules/probe.html#">probe</a> that returned gets one <code>remove</code>; a device the
  driver still holds when its runtime stops gets none, and a <code>remove</code> that cannot start for
@@ -366,7 +372,7 @@ hid.register({
 <a href="../../5.1/modules/hid.html">5.1 docs</a> ·
 <a href="../../5.0/modules/hid.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 12:20:40</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 12:33:01</span>
 </div>
 </footer>
 </body>
