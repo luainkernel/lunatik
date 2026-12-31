@@ -301,10 +301,11 @@ When `/usr/local/lib/bpf/luaebpf/<script>.bpf.o` exists, the object compiled fro
              |                             the kernel script, if any
              | 1. open the object                       |
              | 2. remove what a previous run pinned     |
-             | 3. load: create and pin each map, then   |
-             |    the verifier checks each program; if  |
-             |    it refuses one, its log, quoting the  |
-             |    Lua line, and exit 1                  |
+             | 3. load: create each map, then the       |
+             |    verifier checks each program; if it   |
+             |    refuses one, its log, quoting the     |
+             |    Lua line, and exit 1; then pin the    |
+             |    maps                                  |
              v                                          |
   /sys/fs/bpf/lunatik/filter/counts                     |
              ^                                          | 4. the runtime

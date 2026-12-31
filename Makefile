@@ -33,8 +33,10 @@ LUNATIC := bin/lunatic
 LUNATIC_CORE := lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes \
 	lparser lstate lstring ltable ltm lundump lvm lzio lauxlib
 LUNATIC_SRCS := luac/luac.c $(addprefix lua/,$(addsuffix .c,$(LUNATIC_CORE)))
-# an absolute include path, since luaebpf's make takes these flags too, in its own directory
-LUNATIC_CFLAGS := -std=gnu99 -O2 -Wall -D_KERNEL -DLUA_USE_LINUX -I${CURDIR}/lua
+LUNATIC_CFLAGS := -std=gnu99 -O2 -Wall -D_KERNEL -DLUA_USE_LINUX -Ilua
+
+# luaebpf builds from this tree's mounts, since git submodule update --init leaves its own empty
+LUAEBPF_MOUNTS := CRATER=${CURDIR}/crater LUNATIC_LUA=${CURDIR}/lua LUNATIC_LUAC=${CURDIR}/luac
 
 # a program file's object goes under LUAEBPF_OBJECTS_INSTALL_PATH at its script's path, where `lunatik run <script>` looks for it;
 # the compiler reads the context's layout from the running kernel's BTF, so a kernel that publishes none, or an
@@ -92,7 +94,7 @@ AUTOGEN_KEY := $(KERNEL_RELEASE)|$(LUNATIK_MODULES)
 
 all: lunatik_sym.h lunatik_prefix.h autogen ${LUNATIC}
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} $(LUNATIK_CONFIG_FLAGS)
-	${MAKE} -C luaebpf LUNATIK=${CURDIR} LUNATIC_CFLAGS="${LUNATIC_CFLAGS}"
+	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS}
 
 ${LUNATIC}: ${LUNATIC_SRCS} $(wildcard lua/*.h)
 	${HOSTCC} ${LUNATIC_CFLAGS} -o $@ ${LUNATIC_SRCS}
@@ -100,7 +102,7 @@ ${LUNATIC}: ${LUNATIC_SRCS} $(wildcard lua/*.h)
 clean:
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} clean
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR}/autogen clean
-	${MAKE} -C luaebpf LUNATIK=${CURDIR} clean
+	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} clean
 	${RM} lunatik_sym.h lunatik_prefix.h ${LUNATIC}
 	${RM} -r lib/linux
 	${RM} autogen/lunatik/*.lua autogen/linux/*.lua \
@@ -158,7 +160,7 @@ scripts_install:
 	${INSTALL} -D -m 0755 bin/lunatik ${LUNATIK_INSTALL_PATH}/lunatik
 	${INSTALL} -D -m 0755 ${LUNATIC} ${LUNATIK_INSTALL_PATH}/lunatic
 	${MKDIR} ${LUAEBPF_OBJECTS_INSTALL_PATH} # lunatik bpf -o writes here by hand, and INSTALL_BPF makes it only where it compiles
-	${MAKE} -C luaebpf LUNATIK=${CURDIR} install
+	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} install
 
 scripts_uninstall:
 	${RM} $(foreach f,driver class mailbox net struct netlink util lighten,\
@@ -174,7 +176,7 @@ scripts_uninstall:
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/linux
 	${RM} ${LUNATIK_INSTALL_PATH}/lunatik ${LUNATIK_INSTALL_PATH}/lunatic
 	${RM} -r ${LUA_PATH}/lunatik
-	${MAKE} -C luaebpf LUNATIK=${CURDIR} uninstall
+	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} uninstall
 
 # the running kernel's BTF, which vmlinux.h dumps, carries the sched_ext types only with sched_ext
 SCHED_EXT := $(wildcard /sys/kernel/sched_ext)
@@ -240,7 +242,7 @@ tests_install:
 	${INSTALL} -m 0755 tests/socket/unix/*.sh ${LUNATIK_TESTS_INSTALL_PATH}/socket/unix
 	${INSTALL} -m 0644 tests/socket/unix/*.lua ${SCRIPTS_INSTALL_PATH}/tests/socket/unix
 	for f in $(TEST_PEERS); do ${INSTALL} -m 0644 $$f ${LUNATIK_TESTS_INSTALL_PATH}/$${f#tests/} || exit 1; done
-	${MAKE} -C luaebpf LUNATIK=${CURDIR} tests_install
+	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} tests_install
 	# a luaebpf case compiles its own program files, and one of them into an object the verifier rejects too
 	for d in $(filter-out luaebpf,$(TEST_DIRS)); do \
 		$(call INSTALL_BPF,tests/$$d/*.lua,${LUAEBPF_OBJECTS_INSTALL_PATH}/tests/$$d); \
@@ -250,7 +252,7 @@ tests_uninstall:
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/tests
 	${RM} -r ${LUNATIK_TESTS_INSTALL_PATH}
 	${RM} -r ${LUAEBPF_OBJECTS_INSTALL_PATH}/tests
-	${MAKE} -C luaebpf LUNATIK=${CURDIR} tests_uninstall
+	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} tests_uninstall
 
 modules_install:
 	${RM} -r ${MODULES_INSTALL_PATH}/lunatik

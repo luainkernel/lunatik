@@ -512,7 +512,7 @@ local function placeof(parsed, script)
 	return place
 end
 
--- a load adopts the maps a previous run left pinned, and its links still hold the device
+-- a map's pin is refused where a previous run left one, and that run's links still hold the device
 local function clear(root)
 	local stale = links().takedown(root)
 	unpin(root)
@@ -524,12 +524,14 @@ end
 local function deploy(parsed, script, object)
 	local root, scripted = deployable(parsed, script)
 	local place = placeof(parsed, script)
-	local program, err = require("luaebpf.loader").open(object)
+	local loader, pins = require("luaebpf.loader"), require("luaebpf.pins")
+	local program, err = loader.open(object)
 	if program == nil then fail(err) end
 	ensure_stopped(script) -- the root below would be the live run's
 	if scripted then ensure_loaded() end
 	clear(root)
-	step(root, nil, program:load(root))
+	step(root, nil, program:load())
+	step(root, nil, pins.pin(program, root))
 	if scripted then step(root, nil, start(script, parsed)) end
 	step(root, scripted and script, pcall(links().attach, program, root, parsed.devices, place))
 end
