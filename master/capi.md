@@ -1040,8 +1040,20 @@ void lunatik_registerobject(lua_State *L, int ix, lunatik_object_t *object);
 Stores the value at `ix`, typically the options table holding the callback, under the key
 `object->private`, where a handler reads it with `lunatik_getregistry(L, private)`, and the
 userdata on top of the stack, which must be `object`'s, under the key `object`, keeping it from
-collection until `lunatik_unregisterobject`. Call it with the object's userdata on top, as right
+collection until `lunatik_unregisterobject`. When it raises, for lack of memory or with
+`C stack overflow`, it keeps neither value. Call it with the object's userdata on top, as right
 after `lunatik_newobject`.
+
+### lunatik\_registerhandle
+```C
+void lunatik_registerhandle(lua_State *L, int ix, const void *private, const void *key);
+```
+Does what [`lunatik_registerobject`](#lunatik_registerobject) does under keys the caller names: the
+value at `ix` goes under `private` and the userdata on top of the stack under `key`. It is for a
+handler the kernel gives `key` and not the object, which it then reads with
+[`lunatik_getregistryobject`](#lunatik_getregistryobject). When it raises, `private` holds nothing and
+`key` what it held before the call. The binding clears each key with
+[`lunatik_unregister`](#lunatik_unregister).
 
 ### lunatik\_unregisterobject
 ```C

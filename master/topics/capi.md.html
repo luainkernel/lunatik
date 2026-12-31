@@ -1525,8 +1525,23 @@ removal allocates nothing. It raises, so it is called in the <code>f</code> give
 <p>Stores the value at <code>ix</code>, typically the options table holding the callback, under the key
 <code>object-&gt;private</code>, where a handler reads it with <code>lunatik_getregistry(L, private)</code>, and the
 userdata on top of the stack, which must be <code>object</code>&rsquo;s, under the key <code>object</code>, keeping it from
-collection until <code>lunatik_unregisterobject</code>. Call it with the object&rsquo;s userdata on top, as right
+collection until <code>lunatik_unregisterobject</code>. When it raises, for lack of memory or with
+<code>C stack overflow</code>, it keeps neither value. Call it with the object&rsquo;s userdata on top, as right
 after <code>lunatik_newobject</code>.</p>
+
+<h3 id="lunatik_registerhandle">lunatik_registerhandle</h3>
+
+<pre>
+<span class="keyword">void</span> <span class="function-name">lunatik_registerhandle</span>(lua_State *L, <span class="keyword">int</span> ix, <span class="keyword">const</span> <span class="keyword">void</span> *<span class="keyword">private</span>, <span class="keyword">const</span> <span class="keyword">void</span> *key);
+</pre>
+
+
+<p>Does what <a href="#lunatik_registerobject"><code>lunatik_registerobject</code></a> does under keys the caller names: the
+value at <code>ix</code> goes under <code>private</code> and the userdata on top of the stack under <code>key</code>. It is for a
+handler the kernel gives <code>key</code> and not the object, which it then reads with
+<a href="#lunatik_getregistryobject"><code>lunatik_getregistryobject</code></a>. When it raises, <code>private</code> holds nothing and
+<code>key</code> what it held before the call. The binding clears each key with
+<a href="#lunatik_unregister"><code>lunatik_unregister</code></a>.</p>
 
 <h3 id="lunatik_unregisterobject">lunatik_unregisterobject</h3>
 
@@ -2980,7 +2995,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 13:06:51</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 13:15:03</span>
 </div>
 </footer>
 </body>
