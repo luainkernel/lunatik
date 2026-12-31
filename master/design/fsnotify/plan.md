@@ -76,10 +76,10 @@ Each phase is one or more self contained pull requests.
 Add the `FS_*` mask constants to autogen as `linux.fs`. Small change that forces a full pass through
 the build, the generated `linux.*` modules and the docs pipeline before touching `fs/notify`.
 
-Deliverables: an `autogen/specs.lua` entry for `linux/fsnotify_backend.h` with prefix `FS_` and an
+Deliverables: a `crater/autogen/specs.lua` entry for `linux/fsnotify_backend.h` with prefix `FS_` and an
 explicit `include` list of the event masks and flags.
 
-No change to `autogen.lua` is needed: the masks are plain hex literals and resolve like any other
+No change to `crater/autogen.lua` is needed: the masks are plain hex literals and resolve like any other
 define. The `include` list is, because the prefix also matches the group priorities (`FS_PRIO_0/1/2`)
 and two constants that belong to inotify and dnotify internals (`FS_IN_IGNORED`, `FS_DN_MULTISHOT`).
 `kernel-notes.md` lists what goes in and what stays out. Curating this is most of the work in the
