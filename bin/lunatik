@@ -111,23 +111,36 @@ local function unload_programs()
 	if failure then error(failure, 0) end
 end
 
+local function shutdown()
+	if not probe() then return end
+	local ok, result = call("shutdown")
+	if ok == nil then ok, result = dostring(SHUTDOWN) end -- a build loaded before the install takes chunks alone
+	if not ok then error(result, 0) end
+end
+
 local function unload_modules()
 	unload_programs()
-	if probe() then
-		local ok, result = call("shutdown")
-		if ok == nil then ok, result = dostring(SHUTDOWN) end -- a build loaded before the install takes chunks alone
-		if not ok then error(result, 0) end
-	end
+	-- up to v6.17 a removed pin drops its link in an RCU callback, and the link holds the program
+	modules.flush()
+	shutdown()
 	modules.unload()
+end
+
+local function ensure_none(names, action, reason)
+	if #names > 0 then
+		error(string.format("couldn't %s %s: %s", action, table.concat(names, ", "), reason), 0)
+	end
+end
+
+local function unload()
+	unload_modules()
+	ensure_none(modules.loaded(), "unload", "in use")
 end
 
 local function reload_modules()
 	unload_modules()
 	load_modules()
-	local stale = modules.stale()
-	if #stale > 0 then
-		error("couldn't replace " .. table.concat(stale, ", ") .. ": loaded from another build", 0)
-	end
+	ensure_none(modules.stale(), "replace", "loaded from another build")
 end
 
 local function ensure_loaded()
@@ -159,7 +172,7 @@ end
 
 local commands = {
 	load   = load_modules,
-	unload = unload_modules,
+	unload = unload,
 	reload = reload_modules,
 	status = modules.status,
 	test   = test_modules,

@@ -26,8 +26,8 @@
 # - against the other driver of standins.lua, which reads every write as a chunk
 #   and answers no read that wrote nothing, as a build loaded before an install
 #   can, the same verbs exit 1, couldn't read, and so does -e, whose startup is a
-#   command, but unload, which shuts its runner down and exits 0. An rmmod that
-#   removes nothing keeps the modules loaded under both.
+#   command, but unload, which shuts its runner down. An rmmod that removes
+#   nothing keeps the modules loaded under both, so unload names them and exits 1.
 #
 # Usage: sudo bash tests/control/status.sh
 
@@ -136,12 +136,14 @@ fi
 printf '#!/bin/sh\nexit 1\n' > "$ANOTHER/rmmod"
 chmod 755 "$ANOTHER/rmmod"
 run_script "$STANDINS"
+LEFT="lunatik: couldn't unload $(ls /sys/module/lunatik/holders | sed 's/$/,/' | tr '\n' ' ')lunatik: in use"
 
 STANDIN="${DEVICE}_commands"
 answers 1 "lunatik: chunk refused" -e "return 1"
-for args in "load" "-V" "run $MISSING" "spawn $MISSING" "unload"; do
+for args in "load" "-V" "run $MISSING" "spawn $MISSING"; do
 	answers 0 "" $args
 done
+answers 1 "$LEFT" unload
 another list
 [ "$status" -eq 0 ] && [ "$out" = "$SCRIPT" ] && [ -z "$err" ] ||
 	fail "lunatik list against $STANDIN exited $status with '$out' on stdout and '$err' on stderr"
@@ -153,7 +155,7 @@ STANDIN="${DEVICE}_chunks"
 for args in "-e return" "load" "-V" "run $SCRIPT" "spawn $SCRIPT" "stop $SCRIPT" "list"; do
 	answers 1 "lunatik: $REFUSAL" $args
 done
-answers 0 "" unload
+answers 1 "$LEFT" unload
 dmesg_reaches "standins: shutdown" 1 || fail "an unload did not shut down the runner of a driver that takes chunks alone"
 ktap_pass "against a driver that takes chunks alone, unload shuts its runner down and -e and the other verbs couldn't read it"
 
