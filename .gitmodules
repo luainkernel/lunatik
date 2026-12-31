@@ -13,4 +13,7 @@
 [submodule "luaebpf"]
 	path = luaebpf
 	url = https://github.com/luainkernel/luaebpf.git
+[submodule "crater"]
+	path = crater
+	url = https://github.com/luainkernel/crater.git
 
