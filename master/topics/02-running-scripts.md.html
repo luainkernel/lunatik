@@ -238,7 +238,10 @@ programs on each device, one of the three at most, last without one (see
 <li><p><code>load</code>: load Lunatik kernel modules; one that fails to load does not fail the command:
 <code>modprobe</code> prints its error on stderr and the load goes on, so read <code>lunatik status</code> and the kernel log</p></li>
 <li><code>unload</code>: take down every compiled program a <code>run</code> attached, stop every running script, then
-unload Lunatik kernel modules</li>
+unload Lunatik kernel modules, failing with <code>couldn&apos;t unload &lt;modules&gt;: in use</code> when something still
+holds one, as another process holds <code>luadevice</code> in a REPL, or a program loaded outside <code>run</code> the
+module whose function it calls. A program holds that module until the kernel frees it, shortly after
+its takedown, and the unload gives it up to a second for that before it fails</li>
 <li><code>reload</code>: take down every compiled program, stop every running script and reload Lunatik kernel
 modules, failing with
 <code>couldn&apos;t replace &lt;modules&gt;: loaded from another build</code> when a module that could not be unloaded
@@ -710,7 +713,7 @@ other hook, ingress or egress, than those of the script the place names.</li>
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 12:55:30</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 13:06:51</span>
 </div>
 </footer>
 </body>
