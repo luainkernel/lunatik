@@ -97,6 +97,13 @@ The `Checks` workflow fails a pull request it names, over the range from its bas
 passes; the review's packet runs it over the branch, and the
 implement-issue workflow's groomer and implementer split a change it would name before the branch exists.
 
+`crater-age.sh` names a mount of crater that does not hold the crater commit the mounted `luaebpf` records, since a
+Lunatik tree builds `luaebpf` from Lunatik's crater: move the `crater` mount to the recorded commit or to a later one
+that holds it. A newer crater passes, so crater can move in Lunatik with no release of `luaebpf`. It also says when it
+cannot tell, because `crater/` or `luaebpf/` lacks a commit it reads or because `crater/` is shallow and does not show
+that the mount holds the recorded one: fetch the commit, or the history of `crater/`, and run it again. The `Checks`
+workflow fails on any of these.
+
 `capi-entries.sh` takes headers of `lib/` and names each identifier of a header's own prefix,
 `lua<name>_` or `LUA<NAME>_`, its comments and its include guard left out, that no C block of
 `doc/capi.md` carries, and the `Checks` workflow fails on a pull request that leaves one in

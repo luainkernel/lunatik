@@ -1,5 +1,5 @@
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 
@@ -40,6 +40,9 @@ jobs:
     - name: Binding and compiler apart
       # a C binding of lib/ and the compiler under luaebpf are two pull requests, the compiler's stacked on the binding's
       run: bash tools/checks/bundled.sh "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"
+    - name: Crater no older than luaebpf's
+      # luaebpf is built from this tree's crater, which has to hold the commit the mounted luaebpf records
+      run: bash tools/checks/crater-age.sh
     - name: C API entries
       # a name a header of lib/ declares with no entry in doc/capi.md fails the run
       run: bash tools/checks/capi-entries.sh lib/*.h

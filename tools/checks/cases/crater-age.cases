@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-License-Identifier: MIT OR GPL-2.0-only
+# each row is what crater-age.sh does, fails or stays silent, and the argument it is run with, a branch
+# crater-age.fixture.sh builds; a row with no argument reads the index
+# args
+fails
+fails	older
+silent	equal
+silent	newer
+fails	unrecorded
+fails	uncloned
+fails	diverged
+fails	unfetched
+

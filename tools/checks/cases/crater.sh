@@ -1,5 +1,5 @@
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Sourced by the fixtures here, from the top of the repository each one builds. Creates crater/, a repository of
@@ -16,11 +16,11 @@ printf 'return "foo"\n' > crater/lib/class.lua
 printf 'A list of foo.\n' > crater/README.md
 git -C crater add . && git -C crater commit -q -m mounted || exit 1
 
-# the branch <branch> on <base>, whose one change is the mount at <commit>
+# the branch <branch> on <base>, whose one change is the mount at <commit> of <path>, crater by default
 mount() {
 	local index=$PWD/.git/mount
 	GIT_INDEX_FILE=$index git read-tree "$2" &&
-		GIT_INDEX_FILE=$index git update-index --add --cacheinfo "160000,$3,crater" &&
+		GIT_INDEX_FILE=$index git update-index --add --cacheinfo "160000,$3,${4:-crater}" &&
 		git branch "$1" "$(git commit-tree -p "$2" -m "$1" "$(GIT_INDEX_FILE=$index git write-tree)")" || exit 1
 }
 
