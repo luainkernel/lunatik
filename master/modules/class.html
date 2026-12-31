@@ -193,9 +193,8 @@
 
 <div class="crumbs"><a href="../index.html#api-reference">Lua API</a> · <a href="../index.html#api-data">Data</a></div>
 <h1>class<span class="kind">Module</span></h1>
-<p class="lead">Minimal class helper for the OOP-style modules (e.g.</p>
- <a href="../modules/socket.inet.html#">socket.inet</a>,
- <a href="../modules/socket.unix.html#">socket.unix</a>). Calling the module on a table makes it an instantiable class:
+<p class="lead">Minimal class helper for OOP-style modules.</p>
+ Calling the module on a table makes it an instantiable class:
  it gains a <code>:new</code> constructor that wires <code>__index</code>/<code>__close</code> and sets the
  class as the metatable of new objects, serving both to build instances and to
  derive specializations (subclasses that inherit the methods).
@@ -205,7 +204,7 @@
 local Point = class{}
 function Point:sum() return self.x + self.y end
 
-local point &lt;close&gt; = Point:new{x = 1, y = 2}   -- point:sum() == 3
+local point = Point:new{x = 1, y = 2}   -- point:sum() == 3
 </pre>
 
 <h2 id="Functions">Functions</h2>
@@ -264,7 +263,7 @@ local point &lt;close&gt; = Point:new{x = 1, y = 2}   -- point:sum() == 3
 <a href="../../5.1/modules/class.html">5.1 docs</a> ·
 <a href="../../5.0/modules/class.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 17:43:54</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 23:22:40</span>
 </div>
 </footer>
 </body>
