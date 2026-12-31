@@ -8,12 +8,18 @@
 name: Build Modules
 on:
   pull_request:
-    # a bump of the harness mount, whose retry.sh alone the build runs, builds on its push to master
+    # a move of the harness changes nothing this workflow builds, tests or publishes
     paths-ignore:
     - harness
+    - .claude/**
+    - CLAUDE.md
   push:
     branches:
     - master
+    paths-ignore:
+    - harness
+    - .claude/**
+    - CLAUDE.md
 jobs:
   build:
     name: Build ${{ matrix.kernel-version }} ${{ matrix.defconfig }}
