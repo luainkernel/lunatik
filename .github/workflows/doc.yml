@@ -7,9 +7,18 @@
 name: Build Docs
 on:
   pull_request:
+    # a move of the harness changes nothing this workflow builds, tests or publishes
+    paths-ignore:
+    - harness
+    - .claude/**
+    - CLAUDE.md
   push:
     branches:
     - master
+    paths-ignore:
+    - harness
+    - .claude/**
+    - CLAUDE.md
   release:
     types:
     - published
