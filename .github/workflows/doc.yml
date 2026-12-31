@@ -65,15 +65,15 @@ jobs:
         destination_dir: master
     - name: Build the site
       run: |
-        head=$(git rev-parse HEAD)
         for tag in $RELEASES; do
           git worktree add "$RUNNER_TEMP/$tag" "$tag"
-          # the release's content, under the header, style and recipe of the tree checked out
-          git -C "$RUNNER_TEMP/$tag" checkout "$head" -- doc/style
           # a release older than the template's vars takes the ones of the tree checked out, which name the same files
           grep -q '^vars = {$' "$RUNNER_TEMP/$tag/config.ld" || sed -n '/^vars = {$/,/^}$/p' config.ld >> "$RUNNER_TEMP/$tag/config.ld"
           # a release with no generator of its own reads the crater it mounts
           test -f "$RUNNER_TEMP/$tag/autogen/ldoc.lua" || git -C "$RUNNER_TEMP/$tag" submodule update --init crater
+          # the Makefile of the tree checked out builds the release, and reads the style at crater/doc/style
+          cp -r --parents crater/doc/style "$RUNNER_TEMP/$tag"
+          sed -i 's|\./doc/style|./crater/doc/style|' "$RUNNER_TEMP/$tag/config.ld"
           make -C "$RUNNER_TEMP/$tag" -f "$GITHUB_WORKSPACE/Makefile" doc-site DOC_TAGS="$tag" DOC_RELEASES="$RELEASES"
         done
         # the latest release at the root, each other one under its own version, master under master/
@@ -82,7 +82,7 @@ jobs:
         shift
         for tag; do mv "$RUNNER_TEMP/$tag/doc" "$RUNNER_TEMP/site/$(echo "${tag#v}" | cut -d. -f1-2)"; done
         # a version lacks pages the others' switch links to, and Pages answers those with the root's 404.html alone
-        cp doc/style/404.html "$RUNNER_TEMP/site/"
+        sed 's|@PROJECT@|Lunatik|; s|@SITE@|/lunatik/|' crater/doc/style/404.html > "$RUNNER_TEMP/site/404.html"
         mv doc "$RUNNER_TEMP/site/master"
     - name: Deploy the site
       if: ${{ github.event_name == 'release' || github.event_name == 'workflow_dispatch' }}

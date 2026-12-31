@@ -104,8 +104,8 @@ postprocess_html = function(html)
 	end))
 end
 
-style = './doc/style'
-template = './doc/style'
+style = './crater/doc/style'
+template = './crater/doc/style'
 
 -- The template renders README.md as the home page and the other topics as the guide.
 topics = {
