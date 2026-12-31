@@ -7,9 +7,13 @@
 
 local config = require("lunatik.config")
 
-local SYSFS <const> = "/sys/module/"
+local SYSFS <const>   = "/sys/module/"
+local BARRIER <const> = SYSFS .. "rcutree/parameters/do_rcu_barrier"
 
 local modules = {}
+
+-- a program that lunatik run attached holds each of these whose function it calls until the kernel frees it
+local called = {"luatc", "luaxdp"}
 
 local function sh(command, module, loaded)
 	local op = loaded and "&&" or "||"
@@ -75,8 +79,31 @@ local function sweep()
 	return removed
 end
 
-function modules.unload()
+local function remove_unused()
 	repeat until sweep() == 0
+end
+
+local function anyloaded(names)
+	for _, name in ipairs(names) do
+		if refcount(name) then return true end
+	end
+	return false
+end
+
+-- returns once the RCU callbacks queued before it have run
+function modules.flush()
+	local barrier <close> = io.open(BARRIER, "w")
+	if barrier then barrier:write("1") end -- v6.7 and later: v6.6 has no such parameter
+end
+
+function modules.unload()
+	modules.flush() -- the last put of a compiled program frees it after a callback
+	remove_unused()
+	-- the callback leaves the put of a called module to a work item, which no barrier waits for
+	if anyloaded(called) then
+		os.execute("sleep 1")
+		remove_unused()
+	end
 end
 
 return modules
