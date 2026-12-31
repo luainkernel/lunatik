@@ -1737,6 +1737,19 @@ hooks it keeps off the object's lock).
   one hook. The cases run on a plain runtime and on a percpu set, whose runtimes
   try the set's refused hook again. Skips without `nft`, where it cannot fill the
   table, and where the two functions cannot be probed.
+- **collected**: a netfilter handle the collector takes leaves no `skb` in its
+  runtime, so the runtime's stop frees those of the hooks still registered and no
+  other, which a probe on `luaskb_release` reads. A script registers from the
+  deepest level of a recursion through `pcall` upwards until a level has room for
+  the call, from eight starting depths, so that a registration raises
+  `C stack overflow` once it stored its `skb`, and is then resumed to collect
+  under its lock, which leaves the handles' releases to a kworker; a `skb` freed
+  there shows that a registration raised with its `skb` stored. A second script
+  stops a hook and registers it again, several times over, and collects in its
+  body: a percpu set's runtimes share the hook, so each registration replaces the
+  handle before it, while a plain runtime keeps each hook until it closes. Both run
+  on a plain runtime and on a percpu set. Skips where `luaskb_release` cannot be
+  probed.
 - **mark**: which packets a hook's mark and mask let reach its callback, and
   which bits a mark it returns sets. `LOCAL_OUT` hooks, one registered without a
   mark and one with a mark of 0, and two pings to a loopback address, one marked

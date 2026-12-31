@@ -7,6 +7,8 @@
 local concat = table.concat
 local traceback = debug.traceback
 
+local DEPTHS <const> = 8
+
 local lib = {}
 
 local function log(what, ...)
@@ -62,6 +64,25 @@ function lib.raises(expected, f, ...)
 	assert(not ok, "no raise where " .. expected .. " was expected")
 	err = tostring(err)
 	assert(err:find(expected, 1, true), "raised " .. err .. " where " .. expected .. " was expected")
+end
+
+local function step(deeper, levels)
+	if levels == 0 then
+		deeper.call()
+		return true
+	end
+	return deeper[levels - 1]
+end
+
+--- Calls a function from DEPTHS depths of nested C calls, each a metamethod deeper than the one before, so that what
+-- it calls near the bound on them meets it at another point from each depth.
+-- @tparam function call function to call, which recurses up to the bound.
+-- @usage lib.atdepths(descend)
+function lib.atdepths(call)
+	local deeper = setmetatable({call = call}, {__index = step})
+	for levels = 0, DEPTHS - 1 do
+		local _ = deeper[levels]
+	end
 end
 
 return lib

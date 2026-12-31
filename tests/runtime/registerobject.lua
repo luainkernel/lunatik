@@ -6,8 +6,7 @@
 
 local device   = require("device")
 local fsnotify = require("fsnotify")
-
-local DEPTHS <const> = 8
+local atdepths = require("tests.lib").atdepths
 
 local refused = setmetatable({}, {__mode = "k"})
 
@@ -28,16 +27,6 @@ local function descend()
 	pcall(descend)
 end
 
-local function step(deeper, levels)
-	if levels == 0 then
-		descend()
-		return true
-	end
-	return deeper[levels - 1]
-end
-
-local deeper = setmetatable({}, {__index = step})
-
 local function countrefused()
 	local count = 0
 	for _ in pairs(refused) do
@@ -53,9 +42,7 @@ function driver:read()
 		return ""
 	end
 
-	for levels = 0, DEPTHS - 1 do
-		local _ = deeper[levels]
-	end
+	atdepths(descend)
 	collectgarbage()
 	self.answered = true
 	return tostring(countrefused())

@@ -183,7 +183,7 @@ static void luanetfilter_register(lua_State *L, lunatik_object_t *object, luanet
 
 	if (ret != 0) {
 		lunatik_unregister(L, hook);
-		lunatik_detach(nf->runtime, nf, skb); /* a percpu handle's release does not */
+		lunatik_unregister(L, nf->skb); /* lunatik_stopobject leaves __gc no private to read it from */
 		lunatik_stopobject(L, object);
 		lunatik_throw(L, ret);
 	}
@@ -295,8 +295,17 @@ static int luanetfilter_stop(lua_State *L)
 	return 0;
 }
 
+static int luanetfilter_gc(lua_State *L)
+{
+	luanetfilter_t *nf = (luanetfilter_t *)lunatik_checkobjectclass(L, 1, &luanetfilter_class)->private;
+
+	if (nf != NULL) /* NULL after the lunatik_stopobject of a refused hook, or where lunatik_newobject raised */
+		lunatik_unregister(L, nf->skb); /* here, since release may run on a kernel worker */
+	return lunatik_deleteobject(L);
+}
+
 static const luaL_Reg luanetfilter_mt[] = {
-	{"__gc", lunatik_deleteobject},
+	{"__gc", luanetfilter_gc},
 	{"__close", luanetfilter_stop},
 	{"stop", luanetfilter_stop},
 	{NULL, NULL}
@@ -398,7 +407,6 @@ static void luanetfilter_release(void *private)
 
 	if (nf->hook != NULL) {
 		luanetfilter_unregister(nf->hook);
-		lunatik_detach(nf->runtime, nf, skb); /* without a hook, no reference holds nf->runtime */
 		lunatik_putobject(nf->runtime);
 	}
 }
