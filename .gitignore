@@ -21,6 +21,7 @@ doc/*
 !doc/style
 !doc/style/**
 /lib/linux/
+/autogen/
 bin/lunatic
 
 CLAUDE.local.md

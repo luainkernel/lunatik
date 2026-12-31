@@ -37,7 +37,7 @@ approach that patches nothing:
 
 * `lib/luasocket.c` adds `sock:setsockopt(level, optname, optval)` plus the option-level constant
   namespaces, including `TCP_ULP`. **The method itself has since landed on `master`** (`42c543ad4`),
-  with `linux.socket.sol` and `linux.socket.so` emitted by `autogen/specs.lua`; what `master` still
+  with `linux.socket.sol` and `linux.socket.so` emitted from `crater/autogen/specs.lua`; what `master` still
   lacks is `TCP_ULP`, which no spec covers.
 * `lib/luatls.c` provides `tls.pack(version, cipher, iv, key, salt, rec_seq)`, which builds the
   `tls12_crypto_info_*` binary blob for `setsockopt(SOL_TLS)`, plus the constants; AES-GCM-128/256 and
@@ -102,7 +102,7 @@ small, independently useful, and unblocks the rest.
 ### Phase 1: the ULP option (the foundation)
 
 `sock:setsockopt` is on `master`; what it cannot name is the option that attaches a ULP. Add a `TCP_`
-spec to `autogen/specs.lua` so `linux.socket.tcp.ULP` exists, and cover the attach on a connected
+spec to `crater/autogen/specs.lua` so `linux.socket.tcp.ULP` exists, and cover the attach on a connected
 socket and its `-ENOTCONN` on one that is not. This is useful on its own, since every TCP option
 becomes reachable, and it is the prerequisite for everything else. Ship it as its own PR, not folded
 into TLS.
