@@ -1626,7 +1626,13 @@ Defined as a macro.</p>
 
 
 <p>Unregisters <code>obj-&gt;field</code> from the registry and sets <code>obj-&gt;field = NULL</code>. Safe to call when
-the Lua state may already be closed (e.g., from <code>release</code> after <code>lunatik_stop</code>). Defined as a macro.</p>
+the Lua state may already be closed (e.g., from <code>release</code> after <code>lunatik_stop</code>). It writes the
+registry only on a task that holds the lock of <code>runtime</code> or runs its script&rsquo;s body: in a <code>release</code>
+deferred to a kernel worker, since the last reference dropped in atomic context, it sets
+<code>obj-&gt;field = NULL</code> alone, and the object stays in the registry until <code>runtime</code> closes. The caller
+holds a reference to <code>runtime</code>, and a <code>release</code> calls it only for a class with
+<code>LUNATIK_OPT_SINGLE</code>, whose object is released by its own state&rsquo;s task or by a deferred release.
+Defined as a macro.</p>
 
 <hr />
 
@@ -2974,7 +2980,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 02:14:37</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2026-12-31 02:41:54</span>
 </div>
 </footer>
 </body>
