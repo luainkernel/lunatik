@@ -1203,7 +1203,8 @@ Tests for Lunatik's installed modules among the host's.
   ahead: after a partial read, a `read("n")` that pushed a character back, a
   write and an append, forward and back across the buffer's edge, between a read
   and a write, in a seq_file, whose content `file:seek()` does not make again,
-  in a sysctl of an integer, whose rest only the bytes read ahead hold, and in
+  in a sysctl of an integer, where a read that starts past the first byte gives
+  nothing, so only the bytes read ahead hold the rest, and in
   `/dev/urandom`, which keeps no position and answers 0. A `file:write` after a
   `file:read` with no seek between them lands where the script is, or at the end
   of a file opened to append, and the read after it goes on from the end of what

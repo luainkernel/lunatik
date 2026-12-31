@@ -99,7 +99,7 @@ int lunatik_fseek(lunatik_file_t *f, loff_t off, int whence, int *err)
 {
 	bool moves = off || whence != SEEK_CUR; /* file:seek() asks for the position alone */
 
-	/* SEEK_CUR counts from f_pos, which reads leave; a seq_file asked where they ended keeps its content */
+	/* reads and writes move f->pos, not f_pos; a query passes f->pos: another offset regenerates a seq_file */
 	f->filp->f_pos = moves ? lunatik_ftell(f) : f->pos;
 
 	loff_t ret = vfs_llseek(f->filp, off, whence);

@@ -53,7 +53,7 @@ ktap_plan $((${#CASES[@]} + 1))
 mkdir -p -m 0700 "$MOUNT"
 mount -t tmpfs -o size=256K,nodev,mode=0700 lunatik-io "$MOUNT" 2>/dev/null || skip_script "io/errno: no tmpfs to fill"
 mkdir "$MOUNT/dir"
-# a FIFO for each case: the script's closes release no file before it returns, and a FIFO still open keeps its bytes
+# a FIFO for each of seek fifo and write fifo, so that neither reads the bytes the other left
 mkfifo "$MOUNT/fifo" "$MOUNT/pipe"
 truncate -s 64K "$MOUNT/sparse"
 mknod "$MOUNT/node" c 1 3 || fail "io/errno: couldn't make a device node"

@@ -145,7 +145,7 @@ assertread(123456789, positioned, "n")
 assertseek(10, positioned)
 assertread("a", positioned, 1)
 
--- the manual's idiom: take the size and come back
+-- taking the size and coming back lands where the script was, not where io read ahead
 positioned:seek("set", 5)
 positioned:read(5)
 local current = positioned:seek()
@@ -219,7 +219,7 @@ assertseek(5, version)
 assertread(all:sub(6), version, "a")
 version:close()
 
--- nor does asking for the position make its content again: a counter past what io read ahead is the first read's
+-- a seq_file asked for its position keeps its content: the counter, past what io read ahead, is from the first read
 local STAT = "/proc/stat"
 
 local function softirqs(file)
