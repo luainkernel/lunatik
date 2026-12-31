@@ -33,7 +33,8 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
       with:
-        submodules: recursive
+        # as git submodule update --init leaves a clone, with the mounts inside luaebpf empty
+        submodules: true
     - name: Install dependencies
       run: |
         # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
