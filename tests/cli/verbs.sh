@@ -55,9 +55,9 @@ refused() {
 		fail "lunatik $* exited $status with '$out' on stdout and '$err' on stderr"
 }
 
-# runs the CLI with /lib/modules/lua alone in its Lua path, which leaves out lunatik.links and luaebpf's modules
+# the CLI requires lunatik.modules at its start, so it loads before the Lua path leaves out lunatik.links and luaebpf
 unlinked() {
-	LUA_PATH="/lib/modules/lua/?.lua" LUA_CPATH="" cli "$@"
+	LUA_INIT='require("lunatik.modules") package.path, package.cpath = "/lib/modules/lua/?.lua", ""' cli "$@"
 }
 
 ktap_header
