@@ -8,11 +8,12 @@
 # what the script has read and written, not from what io has read ahead: after a partial read, a
 # read("n") that pushed a character back, a write and an append, forward and back across the
 # buffer's edge, between a read and a write, in a seq_file, whose content file:seek() does not make
-# again, in a sysctl of an integer, whose rest only the bytes read ahead hold, and in /dev/urandom,
-# which keeps no position. A file:write after a file:read with no seek between them lands where the
-# script is, by a count and by a read("n") that pushed a character back, or at the end of a file
-# opened to append, and the read after it goes on from the end of what was written. Then runs
-# errno.sh, fault.sh and owner.sh, on what a failed operation answers.
+# again, and in a sysctl of an integer, where a read that starts past the first byte gives nothing,
+# so only the bytes read ahead hold the rest. In /dev/urandom, which keeps no position, it answers 0.
+# A file:write after a file:read with no seek between them, whether a read by a count or a read("n")
+# that pushed a character back, lands where the script is; on a file opened to append it lands at the
+# end. The read after it goes on from the end of what was written. Then runs errno.sh, fault.sh and
+# owner.sh, on what a failed operation answers.
 #
 # A file is released by the time file:close returns, in the process that loads a script and in a
 # kernel thread: reopen.lua is spawned, and its body and then its thread close a file and open it
