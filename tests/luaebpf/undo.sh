@@ -6,13 +6,13 @@
 # Tests that a `lunatik run` failing at any step leaves nothing behind: no pin root, no registered
 # runtime and nothing on the device, and exits 1 with the step's own message. One row per step,
 # each with the stimulus that fails it.
-#   - the verifier rejects the program, which libbpf loads after it has created and pinned the maps
+#   - the verifier rejects the program, before any map is pinned
 #   - the kernel script raises, with the object loaded and its maps pinned
 #   - the device the command line names does not exist, with the runtime already started
 #   - two XDP programs go to one device: the second attach fails with the first attached and
 #     pinned, and neither is left on the device
-#   - the pin root is off bpffs, on a tmpfs the case mounts above it: the load fails pinning the
-#     maps, outside the verifier, and the message is libbpf's, naming the path
+#   - the pin root is off bpffs, on a tmpfs the case mounts above it: the object loads, a map's pin
+#     fails, and the message names the path and the kernel's reason
 #   - a program with no map loads there and attaches, and its link's pin fails: the attached
 #     program is off the device, which only the close of an unpinned link takes it off
 #   - a run finds a map pinned under a link's name in the root a previous run left: its detach
@@ -51,8 +51,8 @@ output=$(luaebpf_stage loader) || { comment "$output"; fail "luaebpf: loader.bpf
 output=$(luaebpf_stage alone) || { comment "$output"; fail "luaebpf: alone.bpf.lua did not compile"; }
 mkdir -p "$LUAEBPF_ROOT" && mount -t tmpfs luaebpf "$LUAEBPF_ROOT" ||
 	fail "luaebpf: the case could not mount a tmpfs over $LUAEBPF_ROOT"
-luaebpf_undone "a map pin off bpffs fails the load with libbpf's reason and leaves nothing" \
-	loader 1 "$LUAEBPF_ROOT/loader/counts is not on BPF FS" --dev="$LUAEBPF_DEV"
+luaebpf_undone "a map pin off bpffs fails the run with the kernel's reason and leaves nothing" \
+	loader 1 "couldn't pin $LUAEBPF_ROOT/loader/counts: Operation not permitted" --dev="$LUAEBPF_DEV"
 luaebpf_undone "a link pin that fails takes the attached program off the device" \
 	alone 1 "couldn't pin $LUAEBPF_ROOT/alone/alone-$LUAEBPF_DEV-link" --dev="$LUAEBPF_DEV"
 umount "$LUAEBPF_ROOT" || fail "luaebpf: the case could not unmount $LUAEBPF_ROOT"

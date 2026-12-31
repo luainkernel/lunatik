@@ -2,13 +2,11 @@
 -- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- The links that hold a script's compiled programs on its devices, over luaebpf.loader: their pins
--- under the script's root, the devices they name and the place of each on a tcx chain. The CLI,
--- bin/lunatik, requires it as lunatik.links.
+-- The links that hold a script's compiled programs on its devices, over luaebpf.links and
+-- luaebpf.loader: their pins under the script's root, the devices they name and the place of each on a
+-- tcx chain. The CLI, bin/lunatik, requires it as lunatik.links.
 
 local shell = require("luaebpf.shell")
-
-local PIN <const> = "%s/%s-%s-link"
 
 local links = {}
 
@@ -18,9 +16,9 @@ local function must(value, err)
 	return value
 end
 
--- the module links libbpf, which only a script with a compiled program needs
-local function loader()
-	return require("luaebpf.loader")
+-- required at the call, not at the top: luaebpf.loader links libbpf, which only a script with a compiled program needs
+local function luaebpf(name)
+	return require("luaebpf." .. name)
 end
 
 -- a directory under a root is another script's root, as tests/xdp/pass's is under tests
@@ -44,7 +42,7 @@ end
 
 -- removing a link's pin alone leaves its detach to a work item, after the command has returned
 function links.detach(pin)
-	return loader().detach(pin)
+	return luaebpf("links").detach(pin)
 end
 
 local function detach(found)
@@ -85,14 +83,20 @@ local function devices(root)
 	return held
 end
 
+local function open(pin)
+	local refusal = luaebpf("refusal")
+	local link <close> = must(luaebpf("loader").openlink(pin))
+	local program = refusal.ask(link, pin, "info")
+	program.program = refusal.ask(link, pin, "program")
+	program.name = pin:match("/([^/-]+)[^/]*$")
+	return program
+end
+
 -- the pins list by name, and the links' ids rise in the order the file declares the programs
 local function read(found)
 	local programs = {}
 	for _, pin in ipairs(found) do
-		local link = must(loader().linkinfo(pin))
-		link.id = must(loader().linkid(pin))
-		link.name = pin:match("/([^/-]+)[^/]*$")
-		table.insert(programs, link)
+		table.insert(programs, open(pin))
 	end
 	table.sort(programs, function(one, other) return one.id < other.id end)
 	return programs
@@ -105,32 +109,23 @@ local function neighbor(place, device)
 		hook = hook or link.hook -- the loader takes one link to go beside, which is on one hook's chain
 	end
 	local found
-	for _, program in ipairs(hook and must(loader().chain(device, hook)) or {}) do
+	for _, program in ipairs(hook and must(luaebpf("loader").chain(device, hook)) or {}) do
 		if ids[program.link] and not (found and place.where == "before") then found = program.link end
 	end
 	return found or error(string.format("couldn't attach %s: %s has no program at %s's tcx ingress or egress",
 		place.script, place.other, device), 0)
 end
 
--- place is {script = <the one attached>, where = <"before" or "after">, other = <the script to go beside>,
--- root = <its root>}, script alone the end of the chain; what is attached before a failure stays
-function links.attach(programs, root, named, place)
+local function attach(programs, root, named, place)
 	for _, device in ipairs(named) do
-		must(programs:attach(root, device, place.where, place.root and neighbor(place, device)))
+		must(luaebpf("links").attach(programs, root, device, place.where, place.root and neighbor(place, device)))
 	end
 end
 
--- each goes after the one before it: programs each put first would run in the reverse of their file's order
-local function adopt(programs, root, device, where, relative)
-	local previous = {}
-	for _, link in ipairs(programs) do
-		local hook = link.hook or link.type
-		local pin = PIN:format(root, link.name, spell(device))
-		local last = previous[hook]
-		must(loader().link(link.program, hook, device, pin, last and "after" or where, last or relative))
-		previous[hook] = link.hook and must(loader().linkid(pin))
-	end
-	return true
+-- place is {script = <the one attached>, where = <"before" or "after">, other = <the script to go beside>,
+-- root = <its root>}, script alone the end of the chain; what is attached before a failure stays
+function links.attach(object, root, named, place)
+	attach(must(object:programs()), root, named, place)
 end
 
 -- an attach cut short leaves its device with fewer links than the run loaded programs
@@ -139,9 +134,7 @@ local function loaded(held)
 	for _, found in pairs(held) do
 		if #found > #fullest then fullest = found end
 	end
-	local programs = read(fullest)
-	programs.attach = adopt
-	return programs
+	return read(fullest)
 end
 
 local function standing(script, root)
@@ -156,7 +149,7 @@ function links.extend(script, root, named, place)
 	for _, device in ipairs(named) do
 		if held[spell(device)] then error(script .. " is already running on " .. device, 0) end
 	end
-	local attached, err = pcall(links.attach, loaded(held), root, named, place)
+	local attached, err = pcall(attach, loaded(held), root, named, place)
 	if not attached then
 		local made = devices(root)
 		for _, device in ipairs(named) do

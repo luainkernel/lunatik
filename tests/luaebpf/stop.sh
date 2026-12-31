@@ -8,9 +8,9 @@
 #     on the device even while another pin holds the link: removing the root's pin alone would leave
 #     that link attached, so the program is off the device only because the stop detached it
 #   - a run after a stop pins and attaches again
-#   - a run over the root a crashed run left removes it rather than adopting its maps: the case
-#     pins a map of the declared name with a capacity the program file does not declare, which
-#     libbpf refuses to reuse, so the run succeeds only by removing it first
+#   - a run over the root a crashed run left removes it before it pins its own maps, which bpffs
+#     refuses over a pin of the same name: the case pins a map of the declared name with a capacity
+#     the program file does not declare, which tells the stale map from the run's
 #   - a run of a script still running is refused, with its root and its program untouched: the
 #     root is what the program hangs from, and removing it before the runtime refused the run
 #     would take the live one down
@@ -247,7 +247,7 @@ rm -f "$LUAEBPF_OBJECTS/loader/counts.bpf.o"
 [ "$pinned" = "counts loader-$LUAEBPF_DEV-link luaebpf_errors luaebpf_errors-lines " ] && [ -n "$first" ] &&
 	[ "$attached" = "$first" ] ||
 	{ comment "$named"; fail "luaebpf: a run of a pin's name left '$pinned' and program '$attached' where the live run attached '$first'"; }
-[ "$ran" -eq 1 ] && grep -qF "lunatik: Not a directory" <<< "$named" ||
+[ "$ran" -eq 1 ] && grep -qF "lunatik: couldn't pin $LUAEBPF_ROOT/loader/counts/counts: Not a directory" <<< "$named" ||
 	{ comment "$named"; fail "luaebpf: a run of a pin's name exited $ran"; }
 ktap_pass "luaebpf: a run of a name that spells a live root's pin is refused with the pin left"
 

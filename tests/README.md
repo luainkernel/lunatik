@@ -1497,9 +1497,9 @@ luaebpf` runs only the ones below.
 - **stop**: a stop leaves no root, no directory above it that held only the
   root, no runtime, and nothing on the device even while another pin holds the
   link, which only a detach takes off; a run after it attaches again. A run
-  over the root a crashed run left removes it rather than adopting its maps,
-  which the case stages as a map of the declared name with a capacity the
-  program file does not declare. A run of
+  over the root a crashed run left, which the case stages as a map of the
+  declared name with a capacity the program file does not declare, removes it
+  before it pins its own maps. A run of
   a script still running is refused with its root and its program untouched,
   and so are a run spelled with a doubled slash and a stop spelled with a
   leading one, which name the live root under a spelling the runner does not
@@ -1548,10 +1548,10 @@ luaebpf` runs only the ones below.
   refusal on stderr.
 - **undo**: a run that fails at any step exits 1 with that step's message and
   leaves no pin root, no runtime and nothing on the device: a program the
-  verifier rejects after libbpf pinned the maps, a kernel script that raises, a
+  verifier rejects before any map is pinned, a kernel script that raises, a
   device that does not exist with the runtime started, two XDP programs for
   one device, where the second attach fails with the first attached and pinned,
-  a pin root on a tmpfs, where the load fails pinning a map with libbpf's
+  a pin root on a tmpfs, where the run fails pinning a map with the kernel's
   reason and a program with no map fails pinning its link once attached, and a
   map a previous run left pinned under a link's name, whose detach fails.
 - **devices**: a run on two devices, over the TC program of `gate.bpf.lua`,
