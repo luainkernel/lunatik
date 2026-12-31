@@ -1278,7 +1278,8 @@ Tests for Lunatik's installed modules among the host's.
   table that holds `ETH_P_IP`, and no `ETH_P_` name there;
   `linux.tls.record` carries the record types of `<net/tls_prot.h>`
   (`TLS_RECORD_TYPE_HANDSHAKE`). `linux.bpf` carries the helpers that look up,
-  update and delete a map's key, `MAX_BPF_FUNC_REG_ARGS` and
+  update and delete a map's key, `BPF_FUNC_ktime_get_ns`, by which a compiled
+  program reads the time, `MAX_BPF_FUNC_REG_ARGS` and
   `BPF_OBJ_NAME_LEN`, and `linux.btf` the names of `<uapi/linux/btf.h>` its
   specs list (`BTF_MAGIC`, `BTF_KIND_INT`), and no other.
 - **schedule**: `linux.schedule` sleeps and returns the time left in a process runtime, refuses a

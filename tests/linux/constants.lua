@@ -79,8 +79,9 @@ test("linux.tls.record carries the TLS record types", function()
 	check.carries("tls.record", tls.record, { HANDSHAKE = 22 })
 end)
 
-test("linux.bpf carries the map helpers, the argument limit and the name length", function()
-	check.carries("bpf.func", bpf.func, { map_lookup_elem = 1, map_update_elem = 2, map_delete_elem = 3 })
+test("linux.bpf carries the map and clock helpers, the argument limit and the name length", function()
+	check.carries("bpf.func", bpf.func, { map_lookup_elem = 1, map_update_elem = 2, map_delete_elem = 3,
+		ktime_get_ns = 5 })
 	check.carries("bpf.max", bpf.max, { FUNC_REG_ARGS = 5 })
 	check.carries("bpf.obj", bpf.obj, { NAME_LEN = 16 })
 	check.holds("bpf.obj", bpf.obj, { "NAME_LEN" })

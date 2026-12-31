@@ -45,7 +45,8 @@
 # linux.limits.u32.MAX. linux.eth carries ETH_HLEN and ETH_ALEN at its top, beside the proto table
 # that holds ETH_P_IP, and no ETH_P_ name there, and linux.tls.record carries
 # TLS_RECORD_TYPE_HANDSHAKE. linux.bpf carries the map helpers
-# BPF_FUNC_map_lookup_elem, map_update_elem and map_delete_elem, MAX_BPF_FUNC_REG_ARGS and
+# BPF_FUNC_map_lookup_elem, map_update_elem and map_delete_elem, BPF_FUNC_ktime_get_ns, by which a
+# compiled program reads the time, MAX_BPF_FUNC_REG_ARGS and
 # BPF_OBJ_NAME_LEN, and linux.btf the magic, the version, the integer encoding and the linkages its
 # specs list, at their uapi/linux/btf.h values, and the 17 kinds, read by name, BTF_KIND_INT and
 # BTF_KIND_ENUM64 by value too. linux.bpf.obj and linux.btf hold no other name, BPF_OBJ_PIN,
