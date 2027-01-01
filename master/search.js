@@ -1,4 +1,4 @@
-window.LUNATIK_SEARCH = [
+window.SEARCH_INDEX = [
 ["bpf","modules/bpf.html","Module · Lua interface to eBPF."],
 ["bpf_hash:close ()","modules/bpf.html#bpf_hash:close","bpf · Releases the map reference."],
 ["bpf_hash:delete (key)","modules/bpf.html#bpf_hash:delete","bpf · Deletes a key from the map."],

@@ -483,7 +483,7 @@ pre.example { margin: .4rem 0 0; }
 		left: 0;
 		bottom: 0;
 		width: min(20rem, 85vw);
-		/* aligned to the start, a menu taller than the screen slides up under the header */
+		/* not start: a tall menu would slide up under the header */
 		align-self: stretch;
 		max-height: none;
 		z-index: 15;
