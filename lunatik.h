@@ -703,6 +703,12 @@ static inline void lunatik_unregisterobject(lua_State *L, lunatik_object_t *obje
 	lunatik_unregister(L, object); /* remove object, now it might be GC'ed */
 }
 
+static inline void lunatik_unregisterthrow(lua_State *L, lunatik_object_t *object, int ret)
+{
+	lunatik_unregisterobject(L, object); /* first: pushing the errno's name can raise */
+	lunatik_throw(L, ret);
+}
+
 static inline void lunatik_stopobject(lua_State *L, lunatik_object_t *object)
 {
 	if (object->private != NULL) {

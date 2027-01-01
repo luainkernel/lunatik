@@ -242,12 +242,6 @@ static const lunatik_class_t luathread_class = {
 #define luathread_new(L)	(lunatik_newobject((L), &luathread_class, sizeof(luathread_t), LUNATIK_OPT_NONE))
 #define LUATHREAD_ARGIX		3
 
-static inline void luathread_throw(lua_State *L, lunatik_object_t *object, int ret)
-{
-	lunatik_unregister(L, object);
-	lunatik_throw(L, ret);
-}
-
 static void luathread_pushargs(lua_State *L, lunatik_object_t *object, lunatik_object_t *runtime, int nargs)
 {
 	lua_State *Lto;
@@ -255,7 +249,7 @@ static void luathread_pushargs(lua_State *L, lunatik_object_t *object, lunatik_o
 	int ret = lunatik_lockkillable(runtime);
 
 	if (ret != 0)
-		luathread_throw(L, object, ret);
+		lunatik_unregisterthrow(L, object, ret);
 	Lto = lunatik_isready(runtime) ? lunatik_getstate(runtime) : NULL;
 	if (Lto != NULL && nargs > 0 && (status = lunatik_copyobjects(Lto, L, LUATHREAD_ARGIX, nargs)) != LUA_OK)
 		lua_pop(Lto, 1); /* error message */
@@ -327,7 +321,7 @@ static int luathread_run(lua_State *L)
 	struct task_struct *task = kthread_create(luathread_func, object, "%s", name);
 	if (IS_ERR(task)) {
 		luathread_popargs(runtime, nargs);
-		luathread_throw(L, object, PTR_ERR(task));
+		lunatik_unregisterthrow(L, object, PTR_ERR(task));
 	}
 
 	lunatik_getobject(object);

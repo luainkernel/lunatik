@@ -899,8 +899,10 @@ permission mark allows and only asks whether the mask is taken.
   device the script creates, a step each: `watch:mark` writes and then adds;
   `mark:mask` adds and writes nothing; a mark refused with `EEXIST` writes, adds
   and drops the handle; one on a missing path writes and drops it; `mark:mask`
-  of a file moved away drops it; and so does a mark's `stop`. Skips where one of
-  the two cannot be probed.
+  of a file moved away drops it; and so does a mark's `stop`. Each of the three
+  steps that fail drops the handle with two writes, as `lunatik_unregisterthrow`
+  clears two keys, and the `stop` with one. Skips where one of the two cannot be
+  probed.
 
 - **inside**: a mark stopped, and a mark's mask set, from inside the callback,
   which runs in fsnotify's SRCU read section and takes the group's mark mutex
@@ -3540,7 +3542,8 @@ Regression tests for `luathread`.
   thread. Three calls fail: one whose arguments do not fit in the stack of a
   suspended runtime, one on a stopped runtime, and one killed as it waits for a
   running runtime's lock. Each writes the registry, creates no thread, and writes
-  the registry again to take the thread out. Skips where one of the two functions
+  the registry again to take the thread out, the killed one twice, as
+  `lunatik_unregisterthrow` clears two keys. Skips where one of the two functions
   cannot be probed. No case covers taking the thread out after the kernel fails to
   create it, as nothing here makes the kernel fail.
 
