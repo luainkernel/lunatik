@@ -564,6 +564,12 @@ each script allocates before its cases, and where its configuration lacks
   that holds a NUL further in, `"lunatik_name_refused\0x"`, is refused with
   `bad field 'name' (contains zeros)`, and neither `/proc/devices` nor `/dev`
   lists the part before the NUL.
+- **duplicate**: a second `device.new()` under the name of a live device raises
+  `EEXIST`, which `device_create` returns after the second driver's table is in
+  the Lua registry, and keeps nothing: that table, which the script holds only
+  weakly, is collected, and `/proc/devices` lists one region under the name, the
+  live device's. The kernel logs the duplicate with a call trace, which fails no
+  case.
 
 ### dmesg
 
