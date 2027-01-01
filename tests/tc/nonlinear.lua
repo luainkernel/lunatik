@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the tc non-linear test (see test_tc.sh).
@@ -15,13 +15,18 @@ local FILL     <const> = 0x58 -- FILL in test_tc.sh, 'X', the byte the payload i
 local ETH_HLEN <const> = eth.HLEN -- the Ethernet header, which "net" starts past
 local HALF     <const> = 2 -- the bytes of a getuint32 on each side of the payload's start
 local DELTA    <const> = 16
+local STAGE    <const> = 0 -- offsetof(struct argument, stage) in tc_nonlinear.bpf.c
+local BOUND    <const> = 4 -- offsetof(struct argument, bound)
 local REFUSAL  <const> = "skb is not linear"
 local READONLY <const> = "read only"
 local BOUNDS   <const> = "out of bounds"
 
+local order = {"unpulled", "pulled", "shrunk", "grown"} -- enum stage in tc_nonlinear.bpf.c
+local stages = {}
 local done = false
 local kept -- the non-linear skb's view, read again once its callback returned
 local sent -- the non-linear skb's bytes, which the segment TCP sends again does not repeat
+local whole -- the pulled skb's length, which it shrinks from and grows back to
 
 local function report(cell, ok, format, ...)
 	print("tc nonlinear: " .. cell .. (ok and " ok" or " FAIL " .. string.format(format, ...)))
@@ -91,14 +96,39 @@ local function pulled(skb)
 	local linear = skb:data()
 	local ok, err = pcall(linear.setbyte, linear, 0, linear:getbyte(0))
 	report("writable", ok, "%s", err)
-	local len = #skb
+	whole = #skb
 	local view, copy = #linear, #skb:copy()
-	skb:resize(len - DELTA)
+	skb:resize(whole - DELTA)
 	local resized = #skb:data()
-	report("pulled", view == len and copy == len and resized == len - DELTA, "skb %d, view %d, copy %d, resized view %d",
-		len, view, copy, resized)
+	report("pulled", view == whole and copy == whole and resized == whole - DELTA,
+		"skb %d, view %d, copy %d, resized view %d", whole, view, copy, resized)
 	done = true
-	return action.SHOT -- the resized segment is not sent; TCP sends it again
+	return action.SHOT -- the segment is not sent; TCP sends it again
+end
+
+-- bound is data_end - data as the program reads it once the callback that resized the skb has returned
+local function bounded(cell, skb, bound, len)
+	report(cell, #skb == len and bound == len, "skb %d of %d, data_end - data %d", #skb, len, bound)
+end
+
+function stages.unpulled(skb)
+	local step = done and resent or unpulled
+	step(skb)
+end
+
+function stages.pulled(skb)
+	if not done then
+		return pulled(skb)
+	end
+end
+
+function stages.shrunk(skb, bound)
+	bounded("shrunk", skb, bound, whole - DELTA)
+	skb:resize(whole)
+end
+
+function stages.grown(skb, bound)
+	bounded("grown", skb, bound, whole)
 end
 
 local function test_nonlinear(ctx)
@@ -106,12 +136,8 @@ local function test_nonlinear(ctx)
 	if skb:priority() ~= PRIORITY or #skb < PAYLOAD then
 		return
 	end
-	if ctx:argument():getuint32(0) == 0 then
-		local step = done and resent or unpulled
-		step(skb)
-	elseif not done then
-		return pulled(skb)
-	end
+	local argument = ctx:argument()
+	return stages[order[argument:getuint32(STAGE)]](skb, argument:getuint32(BOUND))
 end
 
 tc.attach(test_nonlinear)

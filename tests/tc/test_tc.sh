@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ashwani Kumar Kamal <ashwanikamal.im421@gmail.com>
+# SPDX-FileCopyrightText: (c) 2026-2027 Ashwani Kumar Kamal <ashwanikamal.im421@gmail.com>
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Tests the TC dispatch path by loading a TC/eBPF program with `tc` and
@@ -25,11 +25,15 @@
 # while copy(), resize() and checksum() raise "skb is not linear". The program then
 # pulls the whole segment with bpf_skb_pull_data and hands it again, where the view the
 # first callback kept reads nothing and the callback writes the view of the linear skb,
-# reads, copies and shrinks the whole packet and drops it. TCP sends it again, non-linear as it
-# was and under another IP ID, and data() reads that segment from a copy of its own: a build whose
-# skb keeps the first callback's copy reads the first segment's bytes there. The
-# sender's SO_PRIORITY picks the segment, a value outside 0..6, which only a process with
-# CAP_NET_ADMIN or CAP_NET_RAW may set. The case skips without socat.
+# reads, copies and shrinks the whole packet and drops it. Before the program returns that
+# verdict it hands the skb two more times, with data_end - data read again for each, which must be
+# the packet's length: on the first, after the shrink, the callback grows the packet back, and the
+# second follows that grow. A build whose resize leaves data_end where it was hands the length
+# from before the resize. TCP sends the segment again, non-linear as it was and under another IP
+# ID, and data() reads that segment from a copy of its own: a build whose skb keeps the first
+# callback's copy reads the first segment's bytes there. The sender's SO_PRIORITY picks the
+# segment, a value outside 0..6, which only a process with CAP_NET_ADMIN or CAP_NET_RAW may set.
+# The case skips without socat.
 #
 # The detach callback detaches on the first echo reply, then holds its context only
 # in a weak table, drops its parameter and collects: the dispatcher clears that
@@ -161,7 +165,7 @@ FILL="X"                 # FILL in nonlinear.lua
 PRIORITY=$((0x13690000)) # PRIORITY in nonlinear.lua
 READ="tc nonlinear: data reads a non-linear skb whole, from a copy and read only, which its callback's end clears"
 REFUSED="tc nonlinear: copy, resize and checksum refuse a non-linear skb"
-PULLED="tc nonlinear: a pulled skb is written, read, copied and resized whole"
+PULLED="tc nonlinear: a pulled skb is written, read, copied and resized whole, and data_end follows each resize"
 COPIED="tc copy: a copy kept past its callback has no device, forward() raises and its bytes read"
 DETACHED="tc copy: a copy made before tc.detach() and a collection in its callback loses its device as it returns"
 COPY_REPLIES=4 # the echo replies copy.lua takes a step on
@@ -508,7 +512,7 @@ nonlinear_case()
 	TRIES=20 awaited peer_listens
 	head -c "$PAYLOAD" /dev/zero | tr '\0' "$FILL" |
 		timeout 5 socat -u - "TCP:$TARGET:$PORT,priority=$PRIORITY" 2>/dev/null
-	TRIES=100 awaited dmesg_reaches "tc nonlinear: pulled " 1
+	TRIES=100 awaited dmesg_reaches "tc nonlinear: grown " 1
 	TRIES=100 awaited exited "$listener" # the listener exits once TCP delivered the dropped segment again
 
 	tc_unload
@@ -518,7 +522,7 @@ nonlinear_case()
 	check_dmesg || { ktap_fail "$READ"; ktap_fail "$REFUSED"; ktap_fail "$PULLED"; return 1; }
 	cells_verdict nonlinear "$READ" data string sum layers readonly cleared recopied
 	cells_verdict nonlinear "$REFUSED" copy resize checksum
-	cells_verdict nonlinear "$PULLED" writable pulled
+	cells_verdict nonlinear "$PULLED" writable pulled shrunk grown
 }
 
 checksum_case()

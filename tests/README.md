@@ -3325,10 +3325,16 @@ whatever was bound before, and a first attach, which finds nothing, logs nothing
   raise "skb is not linear". Handed again after the program's
   `bpf_skb_pull_data(skb, skb->len)`, the view the first callback kept reads
   nothing, and the callback writes the linear skb's view, reads and copies the
-  whole packet and shrinks it, then drops it. TCP sends it again, non-linear as
-  it was and under another IP ID, and `skb:data()` reads that segment from a
-  copy of its own, where a build whose skb keeps the first callback's copy
-  reads the first segment's bytes. Skips without `socat`.
+  whole packet and shrinks it. The program then reads `skb->data` and
+  `skb->data_end` again and hands the skb back with their difference, which must
+  be the shrunk length, and the callback grows the packet back. The program
+  reads them once more and hands the skb a last time, with a difference that
+  must be the length grown to: a build whose `skb:resize()` leaves `data_end`
+  where it was hands the length from before the resize. The packet is then
+  dropped, and TCP sends it again, non-linear as it was and under another IP
+  ID: `skb:data()` reads that segment from a copy of its own, where a build
+  whose skb keeps the first callback's copy reads the first segment's bytes.
+  Skips without `socat`.
 
 - **tc checksum**: the host sends a UDP datagram to the namespace without a
   checksum (`SO_NO_CHECK`), picked by its sender's `SO_PRIORITY`. The callback
