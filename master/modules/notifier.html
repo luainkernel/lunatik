@@ -337,11 +337,8 @@ notifier.<span class="function-name">keyboard</span>(<span class="keyword">funct
    up; a script that means the devices appearing afterwards tells them apart
    with a flag it clears once this call returns, since no live event reaches
    the callback before the script body ends. Returns a <a href="../modules/linux.notify.html#">linux.notify</a> status
-   code. <code>notify.STOP</code> and <code>notify.BAD</code> end the chain, so the kernel&rsquo;s own blocks
-   after this one never see the event: a callback returns them only for an event
-   whose result the kernel reads to refuse a change, as it reads <code>PRE_UP</code>&rsquo;s, and
-   never for <code>UNREGISTER</code>, whose device then waits for good on what 8021q and the
-   other blocks after it would have released.
+   code, of which <code>notify.STOP</code> and <code>notify.BAD</code>, on any event, count as
+   <code>notify.DONE</code> and are logged as <code>invalid notify code</code>.
         </li>
     </ul>
 
@@ -358,8 +355,7 @@ notifier.<span class="function-name">keyboard</span>(<span class="keyword">funct
    callback, the replay this call delivers included, and from any coroutine the callback runs;
    <code>runtime context mismatch</code> outside a softirq runtime; <code>not allowed once the runtime is armed</code>
    past the script body, since the registration sleeps; <code>not allowed while the runtime closes</code>
-   from a finalizer that runs at its close; the kernel&rsquo;s errno when it refuses the registration,
-   <code>EPERM</code> when the callback returns <code>notify.BAD</code> for a replayed <code>REGISTER</code>
+   from a finalizer that runs at its close; the kernel&rsquo;s errno when it refuses the registration
 
 
 
@@ -415,7 +411,7 @@ notifier.<span class="function-name">keyboard</span>(<span class="keyword">funct
 <a href="../../5.1/modules/notifier.html">5.1 docs</a> ·
 <a href="../../5.0/modules/notifier.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 13:30:36</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 15:01:46</span>
 </div>
 </footer>
 </body>
