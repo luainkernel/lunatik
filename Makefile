@@ -147,11 +147,11 @@ scripts_install:
 	${INSTALL} -m 0644 autogen/lunatik/*.lua ${SCRIPTS_INSTALL_PATH}/lunatik
 	${LN} ${SCRIPTS_INSTALL_PATH}/lunatik/config.lua ${LUA_PATH}/lunatik/config.lua
 	${LN} ${SCRIPTS_INSTALL_PATH}/crater/class.lua ${LUA_PATH}/lunatik/class.lua
-	${INSTALL} -m 0644 bin/links.lua ${LUA_PATH}/lunatik/links.lua
 	${INSTALL} -m 0644 bin/modules.lua ${LUA_PATH}/lunatik/modules.lua
 	${MKDIR} ${LUA_PATH}/crater
 	${INSTALL} -m 0644 crater/lib/crater/*.lua ${LUA_PATH}/crater/
 	${INSTALL} -D -m 0755 bin/lunatik ${LUNATIK_INSTALL_PATH}/lunatik
+	${RM} ${LUA_PATH}/lunatik/links.lua # an older install's CLI requires it until the line above replaces it
 	${INSTALL} -D -m 0755 ${LUNATIC} ${LUNATIK_INSTALL_PATH}/lunatic
 	${MKDIR} ${LUAEBPF_OBJECTS_INSTALL_PATH} # lunatik bpf -o writes here by hand, and INSTALL_BPF makes it only where it compiles
 	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} install

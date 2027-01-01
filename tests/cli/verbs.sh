@@ -23,9 +23,8 @@
 # - a stop of two running scripts exits 0 and removes both, and list then exits
 #   0 and prints no empty line; a stop of a script nothing runs exits 1, not
 #   running, and of two scripts one of which runs, stops that one and exits 1;
-# - with lunatik.links and luaebpf's modules out of the CLI's Lua path, a run of
-#   a script with no compiled program exits 0, and its stop exits 0 and removes
-#   it;
+# - with luaebpf's modules out of the CLI's Lua path, a run of a script with no
+#   compiled program exits 0, and its stop exits 0 and removes it;
 # - a spawn exits 0 with nothing printed, list exits 0 and names it, and its
 #   stop exits 0 and removes it.
 #
@@ -55,7 +54,7 @@ refused() {
 		fail "lunatik $* exited $status with '$out' on stdout and '$err' on stderr"
 }
 
-# what the CLI requires at its start loads before the Lua path leaves out lunatik.links and luaebpf
+# what the CLI requires at its start loads before the Lua path leaves out luaebpf
 unlinked() {
 	LUA_INIT='require("crater.command") require("crater.shell") require("lunatik.modules")
 		package.path, package.cpath = "/lib/modules/lua/?.lua", ""' cli "$@"
