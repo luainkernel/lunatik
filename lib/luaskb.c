@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -32,6 +32,7 @@
 
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 #include <linux/skbuff.h>
+#include <linux/filter.h>
 #include <linux/if_vlan.h>
 #include <linux/netdevice.h>
 #include <linux/tcp.h>
@@ -312,15 +313,17 @@ static int luaskb_resize(lua_State *L)
 	luaskb_checkwritable(L, lskb, 1);
 	size_t cur_size = skb->len;
 
-	if (new_size <= cur_size) {
+	if (new_size <= cur_size)
 		lua_pushboolean(L, pskb_trim_rcsum(skb, new_size) == 0);
-		return 1;
+	else {
+		size_t needed = new_size - cur_size;
+		bool fits = skb_tailroom(skb) >= needed;
+		if (fits)
+			skb_put_zero(skb, needed);
+		lua_pushboolean(L, fits);
 	}
-	size_t needed = new_size - cur_size;
-	bool fits = skb_tailroom(skb) >= needed;
-	if (fits)
-		skb_put_zero(skb, needed);
-	lua_pushboolean(L, fits);
+	if (lskb->kfunc)
+		bpf_compute_data_pointers(skb); /* moves the packet's end a tc program reads as data_end */
 	return 1;
 }
 

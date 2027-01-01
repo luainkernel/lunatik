@@ -210,6 +210,11 @@ static int luatc_detach(lua_State *L)
 * `skb:data()` returns a read only view of it, and `skb:resize()` and `skb:checksum()` raise "skb is
 * not writable". The same `bpf_skb_pull_data` gives the packet a head of its own.
 *
+* A `skb:resize()` in the callback moves the packet's end, and `skb->data_end` reads the new one from
+* then on. The verifier keeps the program's registers across a kfunc, so a packet pointer or a bounds
+* check from before `bpf_luatc_run` still holds the old end: after the call, the program reads
+* `skb->data` and `skb->data_end` again.
+*
 * @function attach
 * @tparam function callback Lua function to call. It receives one argument:
 *
