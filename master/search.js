@@ -674,6 +674,7 @@ window.SEARCH_INDEX = [
 ["lunatik_registerobject","topics/capi.md.html#lunatik_registerobject","Guide · Lunatik C API"],
 ["lunatik_registerhandle","topics/capi.md.html#lunatik_registerhandle","Guide · Lunatik C API"],
 ["lunatik_unregisterobject","topics/capi.md.html#lunatik_unregisterobject","Guide · Lunatik C API"],
+["lunatik_unregisterthrow","topics/capi.md.html#lunatik_unregisterthrow","Guide · Lunatik C API"],
 ["lunatik_stopobject","topics/capi.md.html#lunatik_stopobject","Guide · Lunatik C API"],
 ["lunatik_getregistry","topics/capi.md.html#lunatik_getregistry","Guide · Lunatik C API"],
 ["lunatik_getregistryobject","topics/capi.md.html#lunatik_getregistryobject","Guide · Lunatik C API"],

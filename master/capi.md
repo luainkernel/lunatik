@@ -1062,6 +1062,17 @@ void lunatik_unregisterobject(lua_State *L, lunatik_object_t *object);
 Clears the registry entries keyed by `object->private` and by `object`, so the userdata may be
 collected.
 
+### lunatik\_unregisterthrow
+```C
+void lunatik_unregisterthrow(lua_State *L, lunatik_object_t *object, int ret);
+```
+Clears the registry entries as [`lunatik_unregisterobject`](#lunatik_unregisterobject) does, then raises
+`ret` through [`lunatik_throw`](#lunatik_throw), which does not return. Call it in a binding that anchored
+an object and then got an errno, from the kernel or from a lock: the entries go first, since pushing the
+errno's name can raise for lack of memory. Call it as well for an object stored only under the key `object`,
+with [`lunatik_register`](#lunatik_register): clearing the key `object->private`, which holds no entry, does
+nothing and allocates nothing.
+
 ### lunatik\_stopobject
 ```C
 void lunatik_stopobject(lua_State *L, lunatik_object_t *object);

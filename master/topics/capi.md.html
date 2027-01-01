@@ -1553,6 +1553,20 @@ handler the kernel gives <code>key</code> and not the object, which it then read
 <p>Clears the registry entries keyed by <code>object-&gt;private</code> and by <code>object</code>, so the userdata may be
 collected.</p>
 
+<h3 id="lunatik_unregisterthrow">lunatik_unregisterthrow</h3>
+
+<pre>
+<span class="keyword">void</span> <span class="function-name">lunatik_unregisterthrow</span>(lua_State *L, lunatik_object_t *object, <span class="keyword">int</span> ret);
+</pre>
+
+
+<p>Clears the registry entries as <a href="#lunatik_unregisterobject"><code>lunatik_unregisterobject</code></a> does, then raises
+<code>ret</code> through <a href="#lunatik_throw"><code>lunatik_throw</code></a>, which does not return. Call it in a binding that anchored
+an object and then got an errno, from the kernel or from a lock: the entries go first, since pushing the
+errno&rsquo;s name can raise for lack of memory. Call it as well for an object stored only under the key <code>object</code>,
+with <a href="#lunatik_register"><code>lunatik_register</code></a>: clearing the key <code>object-&gt;private</code>, which holds no entry, does
+nothing and allocates nothing.</p>
+
 <h3 id="lunatik_stopobject">lunatik_stopobject</h3>
 
 <pre>
@@ -2996,7 +3010,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 15:25:08</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 15:56:45</span>
 </div>
 </footer>
 </body>
