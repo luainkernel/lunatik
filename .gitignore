@@ -12,12 +12,7 @@ lunatik_sym.h
 lunatik_prefix.h
 vmlinux.h
 moontastik*
-doc/*
-!doc/capi.md
-!doc/design
-!doc/design/**
-!doc/guide
-!doc/guide/**
+/site/
 /lib/linux/
 /autogen/
 bin/lunatic

@@ -1,5 +1,5 @@
 #
-# SPDX-FileCopyrightText: (c) 2025-2026 jperon <cataclop@hotmail.com>
+# SPDX-FileCopyrightText: (c) 2025-2027 jperon <cataclop@hotmail.com>
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 
@@ -61,7 +61,7 @@ jobs:
       uses: peaceiris/actions-gh-pages@v3
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: doc
+        publish_dir: site
         destination_dir: master
     - name: Build the site
       run: |
@@ -78,12 +78,12 @@ jobs:
         done
         # the latest release at the root, each other one under its own version, master under master/
         set -- $RELEASES
-        mv "$RUNNER_TEMP/$1/doc" "$RUNNER_TEMP/site"
+        mv "$RUNNER_TEMP/$1/site" "$RUNNER_TEMP/site"
         shift
-        for tag; do mv "$RUNNER_TEMP/$tag/doc" "$RUNNER_TEMP/site/$(echo "${tag#v}" | cut -d. -f1-2)"; done
+        for tag; do mv "$RUNNER_TEMP/$tag/site" "$RUNNER_TEMP/site/$(echo "${tag#v}" | cut -d. -f1-2)"; done
         # a version lacks pages the others' switch links to, and Pages answers those with the root's 404.html alone
         sed 's|@PROJECT@|Lunatik|; s|@SITE@|/lunatik/|' crater/doc/style/404.html > "$RUNNER_TEMP/site/404.html"
-        mv doc "$RUNNER_TEMP/site/master"
+        mv site "$RUNNER_TEMP/site/master"
     - name: Deploy the site
       if: ${{ github.event_name == 'release' || github.event_name == 'workflow_dispatch' }}
       uses: peaceiris/actions-gh-pages@v3

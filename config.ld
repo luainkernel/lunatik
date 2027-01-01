@@ -1,6 +1,6 @@
 --
--- SPDX-FileCopyrightText: (c) 2025-2026 jperon <cataclop@hotmail.com>
 -- SPDX-FileCopyrightText: (c) 2025-2027 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2025-2026 jperon <cataclop@hotmail.com>
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -91,7 +91,7 @@ file = {
 -- examples = "./examples"
 
 -- The directory where LDoc will output the generated documentation.
-dir = 'doc'
+dir = 'site'
 
 -- The markup of comments and topics: discount renders tables, which the built-in markdown leaves as text.
 format = 'discount'
