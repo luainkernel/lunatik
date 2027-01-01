@@ -90,9 +90,9 @@ lunatik-cycle skill, *Before opening a pull request*, item 4), and `EXAMPLES_OK=
 body says of each what it did. It binds a write to this repository or a fork of it.
 
 `bundled.sh` reads a rev-range and names one whose files take a C binding of `lib/`, a `.c` or a `.h`
-at its top, and a move of the compiler's mount, `luaebpf`, together, whatever commit each one sits in: the
-binding is a pull request of its own and the mount's move is stacked on it (`.agents/rules/tree.md`, *Patches and
-commits*), since #2235 carried `lib/luadata.c` under a TC read and the maintainer asked to split it.
+at its top changed past its comments, and a move of the compiler's mount, `luaebpf`, together, whatever
+commit each one sits in: the binding is a pull request of its own and the mount's move is stacked on it
+(`.agents/rules/tree.md`, *Patches and commits*), since #2235 carried `lib/luadata.c` under a TC read and the maintainer asked to split it.
 The `Checks` workflow fails a pull request it names, over the range from its base, so the stacked one
 passes; the review's packet runs it over the branch, and the
 implement-issue workflow's groomer and implementer split a change it would name before the branch exists.
