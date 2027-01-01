@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the set.new test (see run.sh).
@@ -108,5 +108,14 @@ end)
 test("set.new rejects a list and a map in one table", function()
 	local ok, err = pcall(set.new, {"a", ["b"] = 1})
 	assert(not ok and err:find("a list and a map mixed", 1, true), "expected the refusal, got " .. tostring(err))
+end)
+
+test("set.new rejects members that add up to 4 GiB", function()
+	local member, members = ("x"):rep(65536), {}
+	for i = 1, 65536 do -- one string held many times: its bytes count at each, and are stored once
+		members[i] = member
+	end
+	local ok, err = pcall(set.new, members)
+	assert(not ok and err:find("table too large", 1, true), "expected the refusal, got " .. tostring(err))
 end)
 

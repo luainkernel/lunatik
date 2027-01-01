@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -186,10 +186,10 @@ static size_t luaset_count(lua_State *L, int ix, bool map, size_t *total)
 		luaL_argcheck(L, !map || (lua_type(L, -1) == LUA_TNUMBER && label >= 1 && label <= U32_MAX), ix,
 			"labels must be integers in [1, 2^32)");
 		lua_tolstring(L, luaset_memberix(map), &len);
+		luaL_argcheck(L, len <= U32_MAX - *total, ix, "table too large"); /* offsets are uint32 */
 		*total += len;
 		n++;
 	}
-	luaL_argcheck(L, *total <= U32_MAX, ix, "table too large"); /* offsets are uint32 */
 	return n;
 }
 
