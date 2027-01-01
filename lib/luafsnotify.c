@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -288,12 +288,6 @@ static inline __u32 luafsnotify_checkmask(lua_State *L, int ix)
 	return mask;
 }
 
-static inline void luafsnotify_throw(lua_State *L, lunatik_object_t *object, int ret)
-{
-	lunatik_unregister(L, object);
-	lunatik_throw(L, ret);
-}
-
 static luafsnotify_mark_t *luafsnotify_newmark(lua_State *L, lunatik_object_t *object, const char *pathname,
 	unsigned int type)
 {
@@ -322,7 +316,7 @@ static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *w
 
 	if ((ret = luafsnotify_kernpath(L, pathname, &path)) != 0) {
 		lunatik_free(mark);
-		luafsnotify_throw(L, object, ret);
+		lunatik_unregisterthrow(L, object, ret);
 	}
 
 	fsnotify_init_mark(&mark->mark, watch->group);
@@ -336,7 +330,7 @@ static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *w
 
 	if (ret != 0) {
 		fsnotify_put_mark(&mark->mark); /* frees through free_mark */
-		luafsnotify_throw(L, object, ret);
+		lunatik_unregisterthrow(L, object, ret);
 	}
 
 	list_add(&mark->entry, &watch->marks);

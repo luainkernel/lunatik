@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2025-2026 Jieming Zhou <qrsikno@gmail.com>
+* SPDX-FileCopyrightText: (c) 2025-2027 Jieming Zhou <qrsikno@gmail.com>
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -466,10 +466,8 @@ static int luahid_register(lua_State *L)
 
 	int ret;
 	luahid_replay(L, hid, ret = hid_register_driver(driver));
-	if (ret != 0) {
-		lunatik_unregisterobject(L, object);
-		lunatik_throw(L, ret);
-	}
+	if (ret != 0)
+		lunatik_unregisterthrow(L, object, ret);
 
 	hid->registered = true;
 	return 1; /* object */

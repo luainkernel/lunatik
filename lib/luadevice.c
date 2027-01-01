@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -515,10 +515,8 @@ static int luadevice_new(lua_State *L)
 	lunatik_registerobject(L, 1, object); /* driver */
 
 	device = device_create(luadevice_devclass, NULL, luadev->devt, luadev, "%s", name); /* calls devnode */
-	if (IS_ERR(device)) {
-		lunatik_unregisterobject(L, object);
-		lunatik_throw(L, PTR_ERR(device));
-	}
+	if (IS_ERR(device))
+		lunatik_unregisterthrow(L, object, PTR_ERR(device));
 	lua_remove(L, -2); /* remove name */
 
 	return 1; /* object */

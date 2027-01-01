@@ -327,10 +327,8 @@ static int luanotifier_new(lua_State *L, luanotifier_register_t register_fn, lua
 
 	int err;
 	lunatik_registering(notifier->registrant, err = register_fn(&notifier->nb));
-	if (err != 0) {
-		lunatik_unregisterobject(L, object);
-		lunatik_throw(L, err);
-	}
+	if (err != 0)
+		lunatik_unregisterthrow(L, object, err);
 
 	notifier->unregister = unregister_fn; /* release skips a block register_fn did not take */
 	return 1; /* object */

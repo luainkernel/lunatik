@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # A mark's handle is in the registry before the kernel is asked for the mark, so
@@ -34,6 +34,7 @@ TRIGGER="/dev/fsnotify_order"
 GROUP="lunatik_fsnotify_order"
 WRITTEN="lunatik_lua_rawsetp"
 ADDED="fsnotify_add_mark"
+DROPPED="$WRITTEN $WRITTEN" # a step that fails clears two registry keys, a write each; a stop clears one
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 
@@ -73,10 +74,10 @@ done
 
 step done "$WRITTEN $ADDED" "a mark's handle is registered before the kernel is asked for the mark"
 step done "$ADDED" "a mark whose mask is set keeps its handle registered"
-step EEXIST "$WRITTEN $ADDED $WRITTEN" "a mark the kernel refuses leaves no handle registered"
-step ENOENT "$WRITTEN $WRITTEN" "a mark on a path that does not resolve leaves no handle registered"
+step EEXIST "$WRITTEN $ADDED $DROPPED" "a mark the kernel refuses leaves no handle registered"
+step ENOENT "$WRITTEN $DROPPED" "a mark on a path that does not resolve leaves no handle registered"
 mv "$SCRATCH/watched" "$SCRATCH/moved"
-step ENOENT "$WRITTEN" "a mark whose mask cannot be set leaves no handle registered"
+step ENOENT "$DROPPED" "a mark whose mask cannot be set leaves no handle registered"
 step done "$WRITTEN" "a stopped mark leaves no handle registered"
 
 lunatik stop "$SCRIPT" > /dev/null
