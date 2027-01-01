@@ -31,8 +31,10 @@ since `lunatik_percpudata` refuses to create shared data once the runtime is rea
 through a percpu object therefore has to survive a runtime that is not published yet: `lunatik_run`
 answers `-ENXIO`, as it already does for a runtime whose script is still loading.
 
-The registry pattern for a reusable per hook object (`lunatik_getregistry`, reset, pass to Lua, clear
-afterwards) is used by `lib/luanetfilter.c` for its `skb`. Follow it rather than inventing a variant.
+A reusable per hook object, reset, passed to Lua and cleared afterwards, lives in the table the binding
+registers for the callback, beside the function, as `lib/luanetfilter.c` keeps its `skb`: what removes the
+callback removes the object, which has no registry entry of its own to undo. Follow it rather than inventing
+a variant.
 
 A fact about a runtime has two homes, and which one is decided by who sets it. The core's live in
 `lunatik_runtime_t` (`lunatik.h`), which embeds the runtime's object as its first member, so the
