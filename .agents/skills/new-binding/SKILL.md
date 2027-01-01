@@ -16,7 +16,7 @@ skill is the workflow order and the wiring the file does not enumerate.
    under `lib/`, and name it in the commit body; the mount's `kernel-answer.sh` reads the body for it.
    Read the two closest existing bindings end to end and mirror the whole
    file: `lib/luasocket.c` (objects + try macros), `lib/luarcu.c` (registry + callbacks),
-   `lib/luanetfilter.c` (per-hook skb registry), `lib/luadata.c` (shared data).
+   `lib/luanetfilter.c` (a hook's callback and skb in one table), `lib/luadata.c` (shared data).
 2. **Shape.** Sleeping cleanup (unregister_*, synchronize_*) only runs in process context:
    soft-stop convention — `stop()` clears the callback from the registry, the handler checks
    the registry and returns early, `release` does the real unregister at runtime teardown. A
