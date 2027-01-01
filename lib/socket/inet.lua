@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -17,7 +17,7 @@
 
 local socket = require("socket")
 local net    = require("net")
-local class  = require("class")
+local class  = require("crater.class")
 local sk     = require("linux.socket")
 
 ---
@@ -31,7 +31,7 @@ local sk     = require("linux.socket")
 -- @function inet:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn inet the derived class or the wrapped table.
--- @see class
+-- @see crater.class
 local inet = class{localhost = '127.0.0.1'}
 
 local af = sk.af

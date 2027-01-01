@@ -1,11 +1,12 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- The links that hold a script's compiled programs on its devices, over luaebpf.links and
 -- luaebpf.loader: their pins under the script's root, the devices they name and the place of each on a
 -- tcx chain. The CLI, bin/lunatik, requires it as lunatik.links.
 
+local quoting = require("crater.shell")
 local shell = require("luaebpf.shell")
 
 local links = {}
@@ -25,7 +26,7 @@ end
 function links.pins(root)
 	local found = {}
 	-- a name can spell another root's pin, which ls here refuses with a slash after it
-	local names = shell.read("ls -p -- " .. shell.quote(root .. "/")) or ""
+	local names = shell.read("ls -p -- " .. quoting.quote(root .. "/")) or ""
 	for name in names:gmatch("[^\n]+") do
 		if name:sub(-1) ~= "/" then table.insert(found, root .. "/" .. name) end
 	end

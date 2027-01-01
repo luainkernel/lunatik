@@ -1,11 +1,11 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the bpf.map layer test (see run.sh).
 
 local map = require("bpf.map")
-local struct = require("struct")
+local struct = require("crater.struct")
 local bpf = require("linux.bpf")
 local test = require("tests.lib").test
 local pinned = require("tests.bpf.pinned")

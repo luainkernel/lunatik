@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -16,7 +16,7 @@
 
 local object  = require("netlink.rt.object")
 local message = require("netlink.message")
-local struct  = require("struct")
+local struct  = require("crater.struct")
 
 local rtnl = require("linux.rtnetlink")
 local sk   = require("linux.socket")
@@ -35,7 +35,7 @@ local IFADDR_LEN = ifaddrmsg.size
 -- @function addr:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn addr the wrapped table or the derived class.
--- @see class
+-- @see crater.class
 local addr = object:new{GET = rtnl.rtm.GETADDR, NEW = rtnl.rtm.NEWADDR}
 
 function addr:header(family)

@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -34,7 +34,7 @@
 
 local tc      = require("netlink.rt.tc")
 local message = require("netlink.message")
-local struct  = require("struct")
+local struct  = require("crater.struct")
 
 local limits = require("linux.limits")
 local rtnl   = require("linux.rtnetlink")
@@ -86,7 +86,7 @@ end
 -- @function class:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn class the wrapped table or the derived class.
--- @see class
+-- @see crater.class
 local class = tc:new{
 	GET = rtnl.rtm.GETTCLASS, NEW = rtnl.rtm.NEWTCLASS, DEL = rtnl.rtm.DELTCLASS,
 	disciplines = disciplines,

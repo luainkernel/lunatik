@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2025-2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2025-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -17,7 +17,7 @@
 -- @see socket.inet
 --
 local socket = require("socket")
-local class  = require("class")
+local class  = require("crater.class")
 
 local sk   = require("linux.socket")
 local af   = sk.af
@@ -33,7 +33,7 @@ local sock = sk.sock
 -- @function unix:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn unix the derived class or the wrapped table.
--- @see class
+-- @see crater.class
 local unix = class{}
 
 ---

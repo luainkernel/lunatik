@@ -1,10 +1,10 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the struct test (see run.sh).
 
-local struct = require("struct")
+local struct = require("crater.struct")
 
 -- a layout exercising an inter-field padding gap, a signed field and a
 -- trailing pad (the netlink layouts cover the real headers; this locks the

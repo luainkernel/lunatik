@@ -119,11 +119,15 @@ scripts_install:
 	${MKDIR} ${SCRIPTS_INSTALL_PATH}/linux
 	${MKDIR} ${LUA_PATH}/lunatik
 	${RM} ${SCRIPTS_INSTALL_PATH}/driver.lua
+	# class and struct an older install left here would still load by the old names
+	${RM} $(foreach f,class struct,${SCRIPTS_INSTALL_PATH}/$(f).lua ${SCRIPTS_INSTALL_PATH}/$(f).lua.p7s)
+	${RM} -r ${SCRIPTS_INSTALL_PATH}/crater
+	${MKDIR} ${SCRIPTS_INSTALL_PATH}/crater
 	# source whatever BYTECODE says: the CLI's Lua reads it through the link below, and refuses a chunk lunatic writes
-	${INSTALL} -m 0644 crater/lib/class.lua ${SCRIPTS_INSTALL_PATH}/
+	${INSTALL} -m 0644 crater/lib/crater/class.lua ${SCRIPTS_INSTALL_PATH}/crater
 	$(call INSTALL_LUA,lib/mailbox.lua,${SCRIPTS_INSTALL_PATH}/)
 	$(call INSTALL_LUA,lib/net.lua,${SCRIPTS_INSTALL_PATH}/)
-	$(call INSTALL_LUA,crater/lib/struct.lua,${SCRIPTS_INSTALL_PATH}/)
+	$(call INSTALL_LUA,crater/lib/crater/struct.lua,${SCRIPTS_INSTALL_PATH}/crater)
 	$(call INSTALL_LUA,lib/netlink.lua,${SCRIPTS_INSTALL_PATH}/)
 	$(call INSTALL_LUA,lib/util.lua,${SCRIPTS_INSTALL_PATH}/)
 	$(call INSTALL_LUA,lib/lighten.lua,${SCRIPTS_INSTALL_PATH}/)
@@ -142,7 +146,7 @@ scripts_install:
 	$(call INSTALL_LUA,lib/lunatik/*.lua,${SCRIPTS_INSTALL_PATH}/lunatik)
 	${INSTALL} -m 0644 autogen/lunatik/*.lua ${SCRIPTS_INSTALL_PATH}/lunatik
 	${LN} ${SCRIPTS_INSTALL_PATH}/lunatik/config.lua ${LUA_PATH}/lunatik/config.lua
-	${LN} ${SCRIPTS_INSTALL_PATH}/class.lua ${LUA_PATH}/lunatik/class.lua
+	${LN} ${SCRIPTS_INSTALL_PATH}/crater/class.lua ${LUA_PATH}/lunatik/class.lua
 	${INSTALL} -m 0644 bin/links.lua ${LUA_PATH}/lunatik/links.lua
 	${INSTALL} -m 0644 bin/modules.lua ${LUA_PATH}/lunatik/modules.lua
 	${MKDIR} ${LUA_PATH}/crater
@@ -156,6 +160,7 @@ scripts_uninstall:
 	${RM} $(foreach f,driver class mailbox net struct netlink util lighten,\
 		${SCRIPTS_INSTALL_PATH}/$(f).lua ${SCRIPTS_INSTALL_PATH}/$(f).lua.p7s)
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/lunatik
+	${RM} -r ${SCRIPTS_INSTALL_PATH}/crater
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/socket
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/netlink
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/skb

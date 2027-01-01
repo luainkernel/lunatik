@@ -26,7 +26,7 @@ it is not merged, so nothing here depends on its shape.
   `LUNATIK_OPT_SOFTIRQ | LUNATIK_OPT_SINGLE` with `.pointer = true`, reset per call and cleared on
   return, since it wraps a kernel pointer that outlives nothing.
 * Verdicts are integers: `0` allows, a negative errno refuses. `linux.errno` supplies the names.
-* Hook-specific data reaches Lua as a `data` object the stub filled in, unpacked with `struct` — the
+* Hook-specific data reaches Lua as a `data` object the stub filled in, unpacked with `crater.struct` — the
   same way `luaxdp` passes its `arg`. The C side stays generic; the per-hook knowledge lives in the
   eBPF stub.
 * The runtime key is the script name, as in `xdp`, so a stub addresses a script by the name it was
