@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # A target another kprobe already holds is aggregated by the kernel, and every
@@ -22,7 +22,6 @@
 # Usage: sudo bash tests/probe/aggregate.sh
 
 SCRIPT="tests/probe/aggregate"
-KPROBES="/sys/kernel/debug/kprobes/list"
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 source "$(dirname "$(readlink -f "$0")")/common.sh"
@@ -32,13 +31,7 @@ cleanup()
 	lunatik stop "$SCRIPT" > /dev/null 2>&1
 }
 
-# how many kprobes the kernel holds; nothing where debugfs does not say
-kprobes()
-{
-	[ -r "$KPROBES" ] && grep -c "" "$KPROBES"
-}
-
-# how many addresses they sit on, the first column of each line
+# how many addresses the kprobes of $KPROBES sit on, the first column of each line
 addresses()
 {
 	[ -r "$KPROBES" ] && awk '{print $1}' "$KPROBES" | sort -u | grep -c ""
