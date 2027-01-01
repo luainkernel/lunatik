@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # run, spawn, stop and list exit by what the kernel answered, and a context the
@@ -55,9 +55,10 @@ refused() {
 		fail "lunatik $* exited $status with '$out' on stdout and '$err' on stderr"
 }
 
-# the CLI requires lunatik.modules at its start, so it loads before the Lua path leaves out lunatik.links and luaebpf
+# what the CLI requires at its start loads before the Lua path leaves out lunatik.links and luaebpf
 unlinked() {
-	LUA_INIT='require("lunatik.modules") package.path, package.cpath = "/lib/modules/lua/?.lua", ""' cli "$@"
+	LUA_INIT='require("crater.command") require("crater.shell") require("lunatik.modules")
+		package.path, package.cpath = "/lib/modules/lua/?.lua", ""' cli "$@"
 }
 
 ktap_header

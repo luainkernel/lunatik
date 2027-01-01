@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # The CLI's usage and version: what asks for them prints them on stdout and
@@ -12,7 +12,8 @@
 #   test, -e without a chunk, a value given to --help, a chunk or -i given with
 #   a command, an option on the wrong side of the verb, -c without a context, a
 #   value given to --percpu, a context or percpu given to stop or list, bpf
-#   without its program file or with a word after it, -c given to bpf, -o
+#   without its program file or with a word after it, bpf --errors without its
+#   script or with a word after it, -c given to bpf, -o
 #   without an object, -o given to run, --btf without a file, --btf given to
 #   run, --scripts without a directory, --scripts given to run, --dev without a
 #   device, --dev given to stop, --dev given to run for a script with no
@@ -71,6 +72,7 @@ ktap_pass "-h and --help print the usage on stdout, exit 0"
 misused "unknown option -x" -x
 misused "unknown command foo" foo
 misused "run takes a script" run
+misused "spawn takes a script" spawn
 misused "list takes no script" list tests/cli/idle
 for verb in load unload reload status; do
 	misused "extra operand x" "$verb" x
@@ -88,6 +90,8 @@ misused "stop takes no context and no percpu" stop -p tests/cli/idle
 misused "list takes no context and no percpu" list -c softirq
 misused "bpf takes a program file" bpf
 misused "bpf takes nothing after the program file" bpf a.bpf.lua b.bpf.lua
+misused "bpf --errors takes a script" bpf --errors
+misused "bpf --errors takes nothing after the script" bpf --errors tests/cli/idle tests/cli/other
 misused "unknown option -c" bpf -c softirq a.bpf.lua
 misused "-o takes a value" bpf -o
 misused "unknown option -o" run -o x.o tests/cli/idle
@@ -101,6 +105,7 @@ misused "tests/cli/idle has no compiled program for --dev" run --dev=x tests/cli
 misused "--dev names x twice" run --dev=x --dev=y --dev=x tests/cli/idle
 for verb in attach detach; do
 	misused "$verb takes a script" "$verb" --dev=x
+	misused "$verb takes a script" "$verb" -c softirq --dev=x
 	misused "$verb takes nothing after the script" "$verb" --dev=x tests/cli/idle tests/cli/other
 	misused "$verb needs --dev" "$verb" tests/cli/idle
 	misused "$verb takes no context and no percpu" "$verb" -c softirq --dev=x tests/cli/idle
