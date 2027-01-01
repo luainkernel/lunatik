@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Builds, in the empty directory <dir>, the repository consumers-guard.cases reads: on master a binding,
@@ -65,7 +65,7 @@ printf 'local spool = require("spool")\n' > consumer/spooler.lua
 printf 'local coil = require("coil")\n' > consumer/winder.lua
 printf 'local spin = require("spin")\n' > consumer/spinner.lua
 printf 'local foo = require("linux.foo")\n' > consumer/constants.lua
-printf 'local class = require("class")\n' > consumer/point.lua
+printf 'local class = require("crater.class")\n' > consumer/point.lua
 jq -n '{head: "bump", base: "master", body: "A fifo."}' > bump.json
 mkdir -p sub
 jq -n '{head: "docs", base: "master", body: "A fifo."}' > sub/docs.json
