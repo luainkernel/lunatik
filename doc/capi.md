@@ -1119,7 +1119,8 @@ void lunatik_attach(lua_State *L, obj, field, new_fn, ...);
 ```
 Creates a new object by calling `new_fn(L, ...)`, stores it in `LUA_REGISTRYINDEX` keyed by
 the returned pointer, sets `obj->field` to the result, and pops the userdata from the stack.
-Defined as a macro.
+A call that raises leaves `obj->field` as it was, so the field must be `NULL` before the call:
+[`lunatik_detach`](#lunatik_detach) then has no object to unregister. Defined as a macro.
 
 ### lunatik\_detach
 ```C

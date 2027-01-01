@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -733,8 +733,9 @@ static inline void lunatik_seedflag(lua_State *L, const void *key)
 
 #define lunatik_attach(L, obj, field, new_fn, ...)	\
 do {							\
-	obj->field = new_fn((L), ##__VA_ARGS__);	\
-	lunatik_register((L), -1, obj->field);		\
+	lunatik_object_t *_object = new_fn((L), ##__VA_ARGS__);	\
+	lunatik_register((L), -1, _object); /* a raise frees _object, which obj->field must not name */	\
+	obj->field = _object;				\
 	lua_pop((L), 1);				\
 } while (0)
 
