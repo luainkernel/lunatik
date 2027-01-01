@@ -292,6 +292,8 @@ netfilter.register{
    that family, as <a href="../modules/linux.nf.html#inet">linux.nf.inet</a>, <a href="../modules/linux.nf.html#arp">linux.nf.arp</a> or <a href="../modules/linux.nf.html#br">linux.nf.br</a> list them, and <code>priority</code>
    a <code>linux.nf.ip.pri</code> or <code>linux.nf.br.pri</code> value.</p>
 
+<p>   <a href="../modules/netfilter.html#register">register</a> reads <code>hook</code> once: assigning <code>opts.hook</code> afterwards does not change the callback.</p>
+
 <p>   <code>hook(skb)</code> returns the packet&rsquo;s verdict, <code>DROP</code>, <code>ACCEPT</code> or <code>QUEUE</code> of <a href="../modules/linux.nf.html#action">linux.nf.action</a>,
    and optionally a mark to set under <code>mask</code>. A callback that returns no verdict, or that
    raises, accepts the packet; one that returns any other value, <code>STOLEN</code>, <code>REPEAT</code> and <code>STOP</code>
@@ -362,7 +364,7 @@ netfilter.<span class="function-name">register</span>{
 <a href="../../5.1/modules/netfilter.html">5.1 docs</a> ·
 <a href="../../5.0/modules/netfilter.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 13:25:26</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 13:30:36</span>
 </div>
 </footer>
 </body>
