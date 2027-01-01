@@ -3503,6 +3503,20 @@ Regression tests for `luathread`.
   collected fails the second case, and one whose end does not stop it fails
   the third before the driver's stop ends the body.
 
+- **order**: `thread.run` puts the thread in the registry before it asks the
+  kernel to create it, so an insert that fails for lack of memory fails with no
+  thread running. The script creates a device, and each of four reads of it calls
+  `thread.run` once. Two kprobes, read in the order they ran, follow each call:
+  one on `lunatik_lua_rawsetp`, the core's symbol for the `lua_rawsetp` that
+  writes the registry, and one on `kthread_create_on_node`, which creates the
+  thread. The call that starts a thread writes the registry and then creates the
+  thread. Three calls fail: one whose arguments do not fit in the stack of a
+  suspended runtime, one on a stopped runtime, and one killed as it waits for a
+  running runtime's lock. Each writes the registry, creates no thread, and writes
+  the registry again to take the thread out. Skips where one of the two functions
+  cannot be probed. No case covers taking the thread out after the kernel fails to
+  create it, as nothing here makes the kernel fail.
+
 - **atomic**: the end of a runtime that started a thread, when a softirq or
   hardirq runtime's write drops its last reference, stops the thread, and
   nothing sleeps under that write. A spawned driver has a creator runtime start
