@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -173,11 +173,15 @@ static int luanotifier_netdevice_call(struct notifier_block *nb, unsigned long e
 *   up; a script that means the devices appearing afterwards tells them apart
 *   with a flag it clears once this call returns, since no live event reaches
 *   the callback before the script body ends. Returns a `linux.notify` status
-*   code. `notify.STOP` and `notify.BAD` end the chain, so the kernel's own blocks
-*   after this one never see the event: a callback returns them only for an event
-*   whose result the kernel reads to refuse a change, as it reads `PRE_UP`'s, and
-*   never for `UNREGISTER`, whose device then waits for good on what 8021q and the
-*   other blocks after it would have released.
+*   code. Do not return `notify.STOP`, and return `notify.BAD` only to refuse a
+*   change, on `PRE_UP`, `REGISTER`, `POST_INIT`, `CHANGENAME`, `PRECHANGEMTU`,
+*   `CHANGEMTU`, `PRE_CHANGEADDR`, `CHANGE_TX_QUEUE_LEN`, `PRECHANGEUPPER`,
+*   `CHANGEUPPER` or `PRE_TYPE_CHANGE`. Either code hides the event from the
+*   kernel's own notifiers after this one, and hiding it without refusing a change
+*   can hang or crash the machine: on `UNREGISTER`, the kernel then waits forever
+*   for a device those notifiers still hold. `notify.STOP` never refuses a change,
+*   and `notify.BAD` does not when a device leaves its upper device or moves to
+*   another network namespace, which reach the callback under the same events.
 * @treturn notifier the notifier, which this call keeps for its runtime: dropping it
 *   stops nothing, and the callback runs until `stop` or the end of the runtime
 * @raise if called from a percpu runtime, or under RTNL: from a netdevice
