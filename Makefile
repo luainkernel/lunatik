@@ -263,11 +263,11 @@ install: scripts_install modules_install
 uninstall: scripts_uninstall modules_uninstall examples_uninstall tests_uninstall
 	depmod -a ${KERNEL_RELEASE}
 
-lunatik_sym.h: $(LUA_API) gensymbols.sh
-	${shell CC='$(CC)' ./gensymbols.sh $(LUA_API) > lunatik_sym.h}
+lunatik_sym.h: $(LUA_API) tools/gensymbols.sh
+	${shell CC='$(CC)' ./tools/gensymbols.sh $(LUA_API) > lunatik_sym.h}
 
-lunatik_prefix.h: $(LUA_API) gensymbols.sh
-	${shell CC='$(CC)' ./gensymbols.sh -p $(LUA_API) > lunatik_prefix.h}
+lunatik_prefix.h: $(LUA_API) tools/gensymbols.sh
+	${shell CC='$(CC)' ./tools/gensymbols.sh -p $(LUA_API) > lunatik_prefix.h}
 
 # Only rewrite .config when the key actually changes, so its mtime
 # advances exactly when KERNEL_RELEASE or the enabled module set does.
