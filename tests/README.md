@@ -1777,6 +1777,21 @@ hooks it keeps off the object's lock).
   hook from the last CPU, which the plain runtime does not report and the
   percpu set reports from that CPU's runtime, whose callback still runs. Needs
   `taskset`.
+- **ops**: `netfilter.register()` keeps the hook's function and its `skb` in a
+  table of its own: the function is the one the options held at the
+  registration, and the `skb` goes with it when the hook is stopped or the
+  registration raises. A script registers a `LOCAL_OUT` hook, stops it,
+  registers it again, assigns a function that drops to the options' `hook` field
+  and collects: a marked ping must go through and reach the function registered,
+  and a probe on `luaskb_release` reads that the stop of the script frees one
+  `skb`, that of the hook left running. It runs on a plain runtime and on a
+  percpu set. Another script, in one runtime of a percpu set, registers from the
+  deepest level of a recursion through `pcall` upwards until a level has room for
+  the call, from eight starting depths, so that a call raises `C stack overflow`
+  as it stores its handle, and collects: a `skb` freed there shows that one raised
+  past the making of its `skb`, and the stop must free one for each of the eight
+  hooks registered. Skips without `taskset` and where
+  `luaskb_release` cannot be probed.
 - **release**: releasing a hook returns only once every callback in progress has,
   since such a callback reads the hook the release frees. A hook of another
   runtime stays 200 ms with each marked ping of the last CPU, and as it takes one,

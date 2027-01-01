@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2024-2026 Mohammad Shehar Yaar Tausif <sheharyaar48@gmail.com>
+* SPDX-FileCopyrightText: (c) 2024-2027 Mohammad Shehar Yaar Tausif <sheharyaar48@gmail.com>
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -55,7 +55,6 @@ typedef struct luanetfilter_hook_s {
 typedef struct luanetfilter_s {
 	luanetfilter_hook_t *hook;	/* NULL when the percpu object owns the hook */
 	lunatik_object_t *runtime;
-	lunatik_object_t *skb;
 } luanetfilter_t;
 
 static void luanetfilter_release(void *private);
@@ -65,21 +64,14 @@ static inline bool luanetfilter_pushcb(lua_State *L, luanetfilter_t *luanf)
 	if (lunatik_getregistry(L, luanf) != LUA_TTABLE)
 		return false; /* stopped: the packet takes the policy */
 
-	if (lua_getfield(L, -1, "hook") != LUA_TFUNCTION) {
-		pr_err_ratelimited("operation not defined\n");
-		return false;
-	}
+	lua_getfield(L, -1, "hook");
 	return true;
 }
 
-static inline lunatik_object_t *luanetfilter_pushskb(lua_State *L, luanetfilter_t *luanf, struct sk_buff *skb)
+static inline lunatik_object_t *luanetfilter_pushskb(lua_State *L, struct sk_buff *skb)
 {
-	lunatik_object_t *object = lunatik_getregistryobject(L, luanf->skb);
-
-	if (unlikely(object == NULL)) {
-		pr_err_ratelimited("couldn't find skb\n");
-		return NULL;
-	}
+	lua_getfield(L, -2, "skb"); /* stack: ops, hook, skb */
+	lunatik_object_t *object = lunatik_toobject(L, -1);
 
 	luaskb_reset(object, skb);
 	return object;
@@ -90,7 +82,6 @@ static inline lunatik_object_t *luanetfilter_pushskb(lua_State *L, luanetfilter_
 
 static int luanetfilter_hook_cb(lua_State *L, luanetfilter_hook_t *hook, struct sk_buff *skb)
 {
-	lunatik_object_t *object = NULL;
 	int ret = -1;
 
 	lunatik_object_t *handle = lunatik_getregistryobject(L, hook);
@@ -100,9 +91,10 @@ static int luanetfilter_hook_cb(lua_State *L, luanetfilter_hook_t *hook, struct 
 	}
 
 	luanetfilter_t *luanf = (luanetfilter_t *)handle->private;
-	if (!luanetfilter_pushcb(L, luanf) || (object = luanetfilter_pushskb(L, luanf, skb)) == NULL)
+	if (!luanetfilter_pushcb(L, luanf))
 		goto out;
 
+	lunatik_object_t *object = luanetfilter_pushskb(L, skb);
 	if (lua_pcall(L, 1, 2, 0) != LUA_OK) {
 		pr_err_ratelimited("%s\n", lunatik_errmsg(L));
 		lua_pop(L, 1);
@@ -178,12 +170,10 @@ static luanetfilter_hook_t *luanetfilter_newhook(lua_State *L, lunatik_object_t 
 
 static void luanetfilter_register(lua_State *L, lunatik_object_t *object, luanetfilter_hook_t *hook)
 {
-	luanetfilter_t *nf = (luanetfilter_t *)object->private;
 	int ret = hook->registered ? 0 : nf_register_net_hook(&init_net, &hook->nfops);
 
 	if (ret != 0) {
 		lunatik_unregister(L, hook);
-		lunatik_detach(nf->runtime, nf, skb); /* a percpu handle's release does not */
 		lunatik_stopobject(L, object);
 		lunatik_throw(L, ret);
 	}
@@ -223,7 +213,6 @@ static unsigned int luanetfilter_numhooks(u8 pf)
 static void luanetfilter_checkspec(lua_State *L, int ix, luanetfilter_hook_t *spec)
 {
 	luaL_checktype(L, ix, LUA_TTABLE);
-	lunatik_checkfield(L, ix, "hook", LUA_TFUNCTION);
 	lunatik_setinteger(L, ix, (&spec->nfops), pf, 0, U8_MAX);
 	unsigned int numhooks = luanetfilter_numhooks(spec->nfops.pf);
 	if (numhooks == 0)
@@ -235,7 +224,7 @@ static void luanetfilter_checkspec(lua_State *L, int ix, luanetfilter_hook_t *sp
 	lunatik_optinteger(L, ix, spec, mask, 0, U32_MAX, U32_MAX);
 	if (spec->mark & ~spec->mask)
 		luaL_error(L, "bad field 'mark' (bits outside 'mask')");
-	lua_pop(L, 2); /* hook and mark */
+	lua_pop(L, 1); /* mark */
 }
 
 static bool luanetfilter_isregistered(lua_State *L, const luanetfilter_hook_t *hook)
@@ -310,6 +299,17 @@ static const lunatik_class_t luanetfilter_class = {
 	.owner = THIS_MODULE,
 };
 
+/* the callback's function and skb, in one table so that both leave the registry together */
+static int luanetfilter_newops(lua_State *L, int ix)
+{
+	lua_createtable(L, 0, 2);
+	lunatik_checkfield(L, ix, "hook", LUA_TFUNCTION);
+	lua_setfield(L, -2, "hook");
+	luaskb_attach(L, false);
+	lua_setfield(L, -2, "skb");
+	return lua_gettop(L);
+}
+
 /***
 * Registers a Netfilter hook.
 * In a percpu script the runtimes share one hook: the first registration installs it, the
@@ -327,6 +327,8 @@ static const lunatik_class_t luanetfilter_class = {
 *   returns sets those bits alone. `pf` takes a `linux.nf.proto` value, `hooknum` a hook of
 *   that family, as `linux.nf.inet`, `linux.nf.arp` or `linux.nf.br` list them, and `priority`
 *   a `linux.nf.ip.pri` or `linux.nf.br.pri` value.
+*
+*   `register` reads `hook` once: assigning `opts.hook` afterwards does not change the callback.
 *
 *   `hook(skb)` returns the packet's verdict, `DROP`, `ACCEPT` or `QUEUE` of `linux.nf.action`,
 *   and optionally a mark to set under `mask`. A callback that returns no verdict, or that
@@ -375,14 +377,14 @@ static int luanetfilter_lregister(lua_State *L)
 	luanetfilter_checkspec(L, 1, &spec);
 	lunatik_object_t *runtime = lunatik_checkruntime(L, luanetfilter_class.name, luanetfilter_class.opt);
 	lunatik_object_t *percpu = lunatik_getpercpu(L);
+	int ops = luanetfilter_newops(L, 1);
 
 	lunatik_object_t *object = lunatik_newobject(L, &luanetfilter_class, sizeof(luanetfilter_t), LUNATIK_OPT_NONE);
 	luanetfilter_t *nf = (luanetfilter_t *)object->private;
 	nf->runtime = runtime;
 
 	luanetfilter_hook_t *hook = percpu != NULL ? luanetfilter_share(L, percpu, &spec) : luanetfilter_own(L, nf, &spec);
-	lunatik_attach(L, nf, skb, luaskb_attach, false);
-	lunatik_registerhandle(L, 1, nf, hook); /* the callback finds the handle by the hook */
+	lunatik_registerhandle(L, ops, nf, hook); /* the callback finds the handle by the hook */
 	luanetfilter_register(L, object, hook); /* last: a raise past it would leave the hook with no callback */
 	return 1;
 }
@@ -398,7 +400,6 @@ static void luanetfilter_release(void *private)
 
 	if (nf->hook != NULL) {
 		luanetfilter_unregister(nf->hook);
-		lunatik_detach(nf->runtime, nf, skb); /* without a hook, no reference holds nf->runtime */
 		lunatik_putobject(nf->runtime);
 	}
 }
