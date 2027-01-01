@@ -2781,7 +2781,7 @@ pid, what a valid call does, and where it refuses to run.
   member inside a level; `has` as exact membership; the empty-string member
   reached by a trailing separator; labels across the 32-bit range; and the raises
   (non-string member of a list or a map, label outside [1, 2^32), a list and a
-  map in one table).
+  map in one table, one 64 KiB string listed until its bytes add up to 4 GiB).
 - **view**: a `LOCAL_OUT` netfilter hook, reached by a ping to the loopback
   address, passes its `skb:data()` to `set.fromdata`, which refuses the view as
   `external memory`.
