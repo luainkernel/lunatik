@@ -1,18 +1,20 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the hid id_table test (see run.sh).
 
 local hid  = require("hid")
-local test = require("tests.lib").test
+local lib  = require("tests.lib")
+local test = lib.test
 local insert = table.insert
+local remove = table.remove
 local format = string.format
 
 local BUS      <const> = 0x03   -- BUS_USB
 local VENDOR   <const> = 0xf055 -- no device on the hid bus carries this vendor, so nothing binds
 local MAXIDS   <const> = 4096   -- LUAHID_MAXIDS, the longest id_table hid.register serves
-local MAXNAME  <const> = 255    -- NAME_MAX, the buffer the driver name and its terminator share
+local MAXNAME  <const> = 255    -- NAME_MAX
 local HUGE_IDS <const> = 1 << 40
 local HELD     <const> = "lunatik_hid_one" -- on the bus from the first case until the runtime stops
 local U16      <const> = 1 << 16 -- past the __u16 bus and group
@@ -20,6 +22,7 @@ local U32      <const> = 1 << 32 -- past the __u32 vendor and product
 
 local idfields   = {"bus", "group", "vendor", "product", "driver_data"}
 local notnumbers = {"abc", "3", true}
+local renamed    = {"lunatik_hid_first", "lunatik_hid_second\0x"} -- one per read of 'name'
 
 -- past each field's type, with low bits that keep a truncating build's driver under VENDOR, where no device binds
 local pastrange = {
@@ -47,6 +50,12 @@ end
 
 local function raise()
 	error("id_table entry")
+end
+
+local function rename(_, field)
+	if field == "name" then
+		return remove(renamed, 1)
+	end
 end
 
 local function ids(n)
@@ -124,11 +133,28 @@ test("hid.register accepts an id field at the top of its range", function()
 	register("lunatik_hid_top", {toprange})
 end)
 
-test("hid.register refuses a name that fills its buffer", function()
-	local ok, err = pcall(register, string.rep("x", MAXNAME), ids(1))
-	assert(not ok, "hid.register accepted a name with no room for its terminator")
+test("hid.register refuses a name past NAME_MAX", function()
+	local ok, err = pcall(register, string.rep("x", MAXNAME + 1), ids(1))
+	assert(not ok, "hid.register accepted a name past NAME_MAX")
 	assert(err:match("'name' is too long"), "hid.register raised something else: " .. err)
-	register(string.rep("x", MAXNAME - 1), ids(1))
+	register(string.rep("x", MAXNAME), ids(1))
+end)
+
+test("hid.register refuses a name that is missing or not a string", function()
+	lib.raises("bad field 'name' (string expected, got nil)", hid.register, {id_table = ids(1)})
+	lib.raises("bad field 'name' (string expected, got number)", hid.register, {name = 1, id_table = ids(1)})
+end)
+
+test("hid.register refuses a name that is empty or holds a NUL", function()
+	-- first: with no check, the next one would reach the kernel, which WARNs on it
+	refuses("lunatik_hid_nul\0x", ids(1), "bad field 'name' %(contains zeros%)")
+	refuses("", ids(1), "bad field 'name' %(empty%)")
+	refuses("\0x", ids(1), "bad field 'name' %(empty%)")
+end)
+
+test("hid.register registers the name it checked", function()
+	hid.register(setmetatable({id_table = ids(1)}, {__index = rename}))
+	refuses("lunatik_hid_first", ids(1), "^EBUSY$")
 end)
 
 test("hid.register refuses a name another driver holds with the kernel's errno", function()

@@ -379,6 +379,20 @@ static inline void lunatik_checkfield(lua_State *L, int idx, const char *field, 
 		luaL_error(L, "bad field '%s' (%s expected, got nil)", field, lua_typename(L, type));
 }
 
+static inline const char *lunatik_checkname(lua_State *L, int ix, size_t maxlen)
+{
+	lunatik_checkfield(L, ix, "name", LUA_TSTRING);
+	const char *name = lua_tostring(L, -1);
+
+	if (name[0] == '\0') /* the kernel WARNs on an empty name */
+		luaL_error(L, "bad field 'name' (empty)");
+	if (strlen(name) != lua_rawlen(L, -1)) /* the kernel would take only what precedes the NUL */
+		luaL_error(L, "bad field 'name' (contains zeros)");
+	if (strlen(name) > maxlen)
+		luaL_error(L, "'name' is too long");
+	return name;
+}
+
 static inline lua_Integer lunatik_checkfieldinteger(lua_State *L, const char *field, lua_Integer min, lua_Integer max)
 {
 	lua_Integer v = lua_tointeger(L, -1);

@@ -426,6 +426,9 @@ static const char *const luahid_callbacks[] = {"probe", "report_fixup", "raw_eve
 * @raise "not allowed once the runtime is armed" past the script body; from a percpu runtime; if
 *   required fields are missing, or `id_table` is invalid or too long; the kernel's errno if it
 *   refuses the driver, `EBUSY` for a name another driver holds on the bus;
+*   `bad field 'name' (empty)` if `name` is the empty string or starts with a NUL byte;
+*   `bad field 'name' (contains zeros)` if `name` holds a NUL byte anywhere else;
+*   `'name' is too long` if `name` has more than `NAME_MAX` bytes;
 *   `bad field '<field>' (number expected, got <type>)` if an entry's `bus`, `group`, `vendor`,
 *   `product` or `driver_data` is present and not a number, and
 *   `bad field '<field>' (out of bounds)` if it is past its range;
@@ -445,11 +448,13 @@ static int luahid_register(lua_State *L)
 	luaL_checktype(L, 1, LUA_TTABLE);
 	lunatik_checkcallbacks(L, 1, luahid_callbacks);
 
+	const char *name = lunatik_checkname(L, 1, NAME_MAX);
+
 	lunatik_object_t *object = lunatik_newobject(L, &luahid_class, sizeof(luahid_t), LUNATIK_OPT_NONE);
 	luahid_t *hid = (luahid_t *)object->private;
 	struct hid_driver *driver = &hid->driver;
-	driver->name = lunatik_checkalloc(L, NAME_MAX);
-	lunatik_setstring(L, 1, driver, name, NAME_MAX);
+	driver->name = lunatik_checkalloc(L, NAME_MAX + 1);
+	strscpy_pad((char *)driver->name, name, NAME_MAX + 1); /* __index may answer a second read differently */
 
 	luahid_setidtable(L, 1, driver);
 
