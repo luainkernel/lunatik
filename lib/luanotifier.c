@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -153,6 +153,11 @@ static int luanotifier_netdevice_call(struct notifier_block *nb, unsigned long e
 	lunatik_setrtnl(current); /* the chain and the replays of (un)registration run under RTNL */
 	int ret = luanotifier_call(nb, event, data);
 	lunatik_setrtnl(holder);
+
+	if (ret & NOTIFY_STOP_MASK) { /* an event the kernel's later blocks miss can hang or panic the machine */
+		pr_err_ratelimited("invalid notify code\n");
+		ret = NOTIFY_DONE;
+	}
 	return ret;
 }
 
@@ -173,19 +178,15 @@ static int luanotifier_netdevice_call(struct notifier_block *nb, unsigned long e
 *   up; a script that means the devices appearing afterwards tells them apart
 *   with a flag it clears once this call returns, since no live event reaches
 *   the callback before the script body ends. Returns a `linux.notify` status
-*   code. `notify.STOP` and `notify.BAD` end the chain, so the kernel's own blocks
-*   after this one never see the event: a callback returns them only for an event
-*   whose result the kernel reads to refuse a change, as it reads `PRE_UP`'s, and
-*   never for `UNREGISTER`, whose device then waits for good on what 8021q and the
-*   other blocks after it would have released.
+*   code, of which `notify.STOP` and `notify.BAD`, on any event, count as
+*   `notify.DONE` and are logged as `invalid notify code`.
 * @treturn notifier the notifier, which this call keeps for its runtime: dropping it
 *   stops nothing, and the callback runs until `stop` or the end of the runtime
 * @raise if called from a percpu runtime, or under RTNL: from a netdevice
 *   callback, the replay this call delivers included, and from any coroutine the callback runs;
 *   `runtime context mismatch` outside a softirq runtime; `not allowed once the runtime is armed`
 *   past the script body, since the registration sleeps; `not allowed while the runtime closes`
-*   from a finalizer that runs at its close; the kernel's errno when it refuses the registration,
-*   `EPERM` when the callback returns `notify.BAD` for a replayed `REGISTER`
+*   from a finalizer that runs at its close; the kernel's errno when it refuses the registration
 * @within notifier
 */
 static int luanotifier_netdevice(lua_State *L)

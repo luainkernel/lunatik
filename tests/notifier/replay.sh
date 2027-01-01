@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # A script tells the events the registration replays from the live ones with a
@@ -16,9 +16,8 @@
 # before the script runs is replayed as a REGISTER and an UP, both printed with
 # the flag set; one created, brought up and deleted afterwards is reported live,
 # with the flag clear; and the count of flagged events does not grow once the
-# registration has returned. A callback that returns notify.BAD for a replayed
-# REGISTER fails the registration, which raises EPERM, the errno
-# notifier_to_errno makes of it.
+# registration has returned. A callback that returns notify.BAD for the replayed
+# REGISTER of the dummy device does not fail the registration.
 #
 # Usage: sudo bash tests/notifier/replay.sh
 
@@ -50,7 +49,7 @@ skip_all()
 	ktap_skip "live up is not marked"
 	ktap_skip "live unregister is not marked"
 	ktap_skip "no event is marked once the registration has returned"
-	ktap_skip "a refused replay fails the registration with EPERM"
+	ktap_skip "notify.BAD for a replayed REGISTER does not fail the registration"
 	ktap_skip "no Lua errors in kernel"
 	ktap_totals
 	exit 0
@@ -96,8 +95,8 @@ ktap_pass "live unregister is not marked"
 [ "$(marked)" = "$replayed" ] || fail "$(( $(marked) - replayed )) events were marked after the registration returned"
 ktap_pass "no event is marked once the registration has returned"
 
-[ "$(reported "refused EPERM")" = 1 ] || fail "the refused replay raised $(dmesg_since | grep -o 'replay: refused .*')"
-ktap_pass "a refused replay fails the registration with EPERM"
+[ "$(reported "registered true")" = 1 ] || fail "notify.BAD for the replayed REGISTER of $OLDDEV failed the registration"
+ktap_pass "notify.BAD for a replayed REGISTER does not fail the registration"
 
 check_dmesg && ktap_pass "no Lua errors in kernel"
 

@@ -2035,8 +2035,8 @@ from a pid namespace other than the initial one, whose pids are not the ones
   up before the script runs is replayed as a `REGISTER` and an `UP`, both under
   the flag; one created, brought up and deleted afterwards is reported live,
   none under it; and none is flagged once the registration has returned. A
-  callback that returns `notify.BAD` for a replayed `REGISTER` fails the
-  registration, which raises `EPERM`, the errno `notifier_to_errno` makes of it.
+  callback that returns `notify.BAD` for a replayed `REGISTER` does not fail the
+  registration.
 
 - **inside**: `notifier.netdevice` registers only from a softirq runtime's body
   outside a netdevice callback. A process runtime is refused with `runtime
@@ -2056,10 +2056,12 @@ from a pid namespace other than the initial one, whose pids are not the ones
   was.
 
 - **code**: a netdevice callback's return reaches the chain only when it is a
-  `linux.notify` code. A number past the codes, 5000, which `notifier_to_errno`
-  would turn into an errno past `MAX_ERRNO`, `notify.BAD` spelled as a string,
-  one past `notify.BAD` and -1 each let a dummy device register and log
-  `invalid notify code`, and `notify.BAD` still vetoes one.
+  `linux.notify` code that does not end the chain. The callback answers the
+  `REGISTER` of six dummy devices with a number past the codes, 5000, which
+  `notifier_to_errno` would turn into an errno past `MAX_ERRNO`, `notify.BAD`
+  spelled as a string, one past `notify.BAD`, -1, `notify.BAD` and `notify.STOP`.
+  For each, the device registers, a second callback, registered after the first,
+  still gets the event, and `invalid notify code` is logged.
 
 - **chain_continues**: a netdevice block whose runtime is being torn down
   returns `notify.DONE`, not the `-ENXIO` of `lunatik_run`, whose
