@@ -25,7 +25,7 @@ In Lunatik, two rules outrank everything else in this document:
 | `lib/lua*.c` | kernel modules, one `.ko` each, exposing a Lua module |
 | `lib/*.lua`, `lib/*/*.lua` | kernel side Lua libraries, installed to `/lib/modules/lua/` |
 | `autogen/` | what the build generates and git ignores: the `linux.*` constant tables, from the kernel headers, and `lunatik.config` |
-| `driver.lua` | the script of the runtime `lunatik_run.ko` creates for the `/dev/lunatik` driver, installed as `lunatik/driver` |
+| `lib/lunatik/driver.lua` | the script of the runtime `lunatik_run.ko` creates for the `/dev/lunatik` driver, installed as `lunatik/driver` |
 | `bin/` | the host side: the CLI, `bin/lunatik`, which talks to the kernel through `/dev/lunatik`, and what it builds or loads, installed where the host finds it |
 | `tests/` | KTAP integration tests, one directory per suite |
 | `examples/` | example kernel scripts |
