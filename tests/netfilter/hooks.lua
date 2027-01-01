@@ -1,10 +1,10 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- The IPv4 LOCAL_OUT hook the netfilter order, refused, mark, stop, release and synchronize scripts register, the
--- callback of the order and refused ones, and the test for the pings the mark and release ones read (see order.sh,
--- refused.sh, mark.sh, stop.sh, release.sh and synchronize.sh).
+-- The IPv4 LOCAL_OUT hook the netfilter order, refused, mark, stop, ops, release and synchronize scripts register,
+-- the callback of the order, refused and ops ones, and the test for the pings the mark and release ones read (see
+-- order.sh, refused.sh, mark.sh, stop.sh, ops.sh, release.sh and synchronize.sh).
 
 local nf        = require("linux.nf")
 local byteorder = require("byteorder")
