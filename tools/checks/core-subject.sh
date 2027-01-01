@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # A core change every binding's runtime path goes through, riding inside a
@@ -12,10 +12,10 @@
 #
 # This one reads commits, not files, since a subject belongs to a commit and
 # the staged diff the other checks read cannot see commit boundaries. The core
-# is what the Layout table names, plus the C API reference, so there is no list
-# to keep. Besides the shape it is for, it fires on a commit whose only core
-# file is doc/capi.md, as a binding's commit that edits its own section there
-# is; doc/capi.md stays in because dropping it blinds the check to a new C API
+# is include/lunatik.h, lunatik_*.c and the C API reference, doc/capi.md.
+# Besides the shape it is for, it fires on a commit whose only core file is
+# doc/capi.md, as a binding's commit that edits its own section there is;
+# doc/capi.md stays in because dropping it blinds the check to a new C API
 # entry. Heuristic: it nudges a review, it does not rewrite.
 #
 # Usage: bash tools/checks/core-subject.sh <commit or range>...   (default HEAD)
@@ -26,7 +26,7 @@ for commit in $(git rev-list --no-walk "${@:-HEAD}"); do
 	core="" other=""
 	while IFS= read -r f; do
 		case "$f" in
-			lunatik.h|lunatik_*.c|doc/capi.md) core="$core  $f
+			include/lunatik.h|lunatik_*.c|doc/capi.md) core="$core  $f
 " ;;
 			"") ;;
 			*) other=$f ;;

@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Checks a lunatik framework file (lib/lua*.c|h or the core lunatik.h /
@@ -18,7 +18,7 @@ check() {
 
 	case "$file" in
 		*.mod.c|*/lunatik_sym.h|lunatik_sym.h) return 0 ;;  # generated
-		*/lib/lua*.c|*/lib/lua*.h|lib/lua*.c|lib/lua*.h|*/lunatik.h|lunatik.h|*/lunatik_*.h|*/lunatik_*.c|lunatik_*.h|lunatik_*.c) ;;
+		*/lib/lua*.c|*/lib/lua*.h|lib/lua*.c|lib/lua*.h|*/lunatik.h|*/lunatik_*.h|*/lunatik_*.c|lunatik_*.h|lunatik_*.c) ;;
 		*) return 0 ;;
 	esac
 	[ -f "$file" ] || return 0

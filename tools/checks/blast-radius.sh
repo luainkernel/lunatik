@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # A primitive in the core that every class inherits (the lock, the
@@ -19,7 +19,7 @@
 # The base is HEAD, the pull request's base once its diff is staged; on a
 # committed branch that is the commit against itself, so pass the base:
 #
-#     CHECK_BASE=origin/master bash tools/checks/blast-radius.sh lunatik.h
+#     CHECK_BASE=origin/master bash tools/checks/blast-radius.sh include/lunatik.h
 #
 # A run where no core file given changed against the base says so, since a check
 # that passes because it compared nothing reads like one that found nothing.
@@ -58,7 +58,7 @@ body() { # the definition of one primitive, from the file on stdin
 }
 
 for file in "$@"; do
-	case "$file" in lunatik.h|lunatik_*.[ch]) ;; *) continue ;; esac
+	case "$file" in include/lunatik*.h|lunatik_*.[ch]) ;; *) continue ;; esac
 	diff=$(git diff -U0 "$base" -- "$file" 2>/dev/null)
 	[ -n "$diff" ] || continue
 	seen=1
@@ -75,7 +75,7 @@ $before"); do
 			what="is no longer defined here"
 		fi
 		flags=$(grep -oE 'lunatik_is(irq|softirq|hardirq|monitor|single|external|percpu)' <<< "$text" | sed 's/lunatik_is//' | sort -u | tr '\n' ' ')
-		callers=$(git grep -lw "$name" -- 'lunatik*.[ch]' 'lib/*.[ch]' | grep -vc "^$file$")
+		callers=$(git grep -lw "$name" -- 'include/lunatik*.h' 'lunatik*.[ch]' 'lib/*.[ch]' | grep -vc "^$file$")
 		echo "$file: $name $what; named in $callers other file$([ "$callers" = 1 ] || echo s)${flags:+; its arms select on ${flags% }}"
 		keys=$(for flag in $flags; do
 			case $flag in irq) echo LUNATIK_OPT_SOFTIRQ LUNATIK_OPT_HARDIRQ ;; *) echo "LUNATIK_OPT_${flag^^}" ;; esac

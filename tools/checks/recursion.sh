@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Names a recursion in the Lua the kernel links that counts no C level, so the C stack budget never
@@ -13,11 +13,11 @@
 # takes, and GCC's call graph (-fcallgraph-info=su) is read for its cycles, which are the recursions
 # left after inlining, each with the frame of its functions on the host; a cycle with no call to
 # luaE_checkcstack or luaE_incCstack counts nothing. A ledger entry says what bounds a recursion's
-# depth, read in its source: one that gains no entry is bounded where it recurses or named here, and
-# the review reads the bound.
+# depth, read in its source, and the review reads that bound; a recursion with no entry is named until
+# its own code counts a level.
 #
-# Runs when a path given names lua/, lunatik_conf.h or lunatik_aux.c, where the budget and what it
-# counts live, or this file, whose ledger it reads; needs GCC 10 or later, gawk and the lua/ submodule,
+# Runs when a path given names lua/, include/lunatik_conf.h or lunatik_aux.c, where the budget and what
+# it counts live, or this file, whose ledger it reads; needs GCC 10 or later, gawk and the lua/ submodule,
 # and says which is missing.
 #
 # Usage: bash tools/checks/recursion.sh <file>...
@@ -37,7 +37,7 @@ declare -A bounded=(
 root=$(git rev-parse --show-toplevel 2> /dev/null) || exit 0
 applies=false
 for file in "$@"; do
-	case "$file" in lua|lua/*|*/lua/*|lunatik_conf.h|lunatik_aux.c|tools/checks/recursion.sh) applies=true ;; esac
+	case "$file" in lua|lua/*|*/lua/*|include/lunatik_conf.h|lunatik_aux.c|tools/checks/recursion.sh) applies=true ;; esac
 done
 $applies || exit 0
 

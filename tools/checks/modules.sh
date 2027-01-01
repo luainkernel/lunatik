@@ -1,5 +1,5 @@
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Sourced by examples-touched.sh and consumers.sh, which name the scripts a change reaches: the Lua
@@ -69,7 +69,7 @@ defined_modules() {
 		lib/lua*.c) head_or_base "$1" | sed -nE 's/^(LUNATIK|LUAKFUNC)_NEWLIB\(([a-z0-9_]+),.*/\2/p;
 			s/^LUNATIK_OPENER\(([a-z0-9_]+)\);.*/\1/p' | head -1 | tr _ . ;;
 		lib/*.lua) local m=${1#*/}; m=${m%.lua}; echo "${m//\//.}" ;;
-		lunatik.h|lunatik_*.[ch]) echo lunatik ;;
+		include/lunatik*.h|lunatik_*.[ch]) echo lunatik ;;
 		crater) crater_modules ;;
 	esac
 }
