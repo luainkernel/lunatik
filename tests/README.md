@@ -563,7 +563,10 @@ each script allocates before its cases, and where its configuration lacks
   logs no WARNING, which `kobject_add_internal` prints for such a name. A name
   that holds a NUL further in, `"lunatik_name_refused\0x"`, is refused with
   `bad field 'name' (contains zeros)`, and neither `/proc/devices` nor `/dev`
-  lists the part before the NUL.
+  lists the part before the NUL. A name of more than `NAME_MAX` bytes is
+  refused with `'name' is too long` and leaves no region in `/proc/devices`;
+  were it not refused, the kernel would register the device and devtmpfs would
+  make no node for it. A name of `NAME_MAX` bytes gets its node.
 - **duplicate**: a second `device.new()` under the name of a live device raises
   `EEXIST`, which `device_create` returns after the second driver's table is in
   the Lua registry, and keeps nothing: that table, which the script holds only
@@ -1104,14 +1107,21 @@ after the watch is stopped.
   type, below 0 or past 16 bits for `bus` and `group` and 32 for `vendor` and
   `product`, with `out of bounds` and its name, by values whose low bits a
   truncating build would register, and an entry under the test's vendor with
-  every other field at the top of its range reaches the bus. A name filling
-  `NAME_MAX` with no room for its
-  terminator is refused too, and the longest that does leave room reaches
-  the bus intact. A name a driver it registered already holds is refused with
+  every other field at the top of its range reaches the bus. A name of more
+  than `NAME_MAX` bytes is refused too, and one of `NAME_MAX` reaches the bus
+  intact. A name a driver it registered already holds is refused with
   `EBUSY`, the errno `driver_register` returns, and that driver stays on the
-  bus. A `probe`, `report_fixup`, `raw_event` or `remove` that holds a string
-  or a boolean is refused with `function expected` and the field's name.
-  Skips when the kernel has no HID bus.
+  bus. A `name` that is missing or a number is refused with
+  `string expected`. A name that holds a NUL past its first byte is refused
+  with `bad field 'name' (contains zeros)`, and then `""` and `"\0x"` with
+  `bad field 'name' (empty)`. Keep the three in that order: the kernel warns
+  on an empty name, and a `luahid` that checks no name fails on the first,
+  which ends the case before an empty one reaches the kernel. An options table
+  whose `__index` answers `name` with `lunatik_hid_first` once, and with a
+  name holding a NUL after that, registers `lunatik_hid_first`. A `probe`,
+  `report_fixup`, `raw_event` or `remove` that holds a string or a boolean is
+  refused with `function expected` and the field's name. Skips when the kernel
+  has no HID bus.
 - **refused**: a driver the kernel refuses with `EBUSY`, collected once its
   runtime is armed, is released on a kernel worker, which leaves the runtime's
   Lua state alone. A softirq runtime collects one refused driver in its body,
