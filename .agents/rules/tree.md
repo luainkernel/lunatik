@@ -37,7 +37,7 @@ The rows of the table that Lunatik's AGENTS.md shortens to a phrase, in full:
 
 All documentation lives under `doc/`. A guide page goes in `doc/guide/` and in the `topics` of
 `config.ld`, design notes go in `doc/design/<topic>/`, the C API reference is `doc/capi.md`, and LDoc
-fills the rest of `doc/`.
+writes the site `config.ld` describes into `site/`.
 
 What runs in the kernel, the bindings, their Lua libraries, the examples and the test scripts, lives
 in `lib/`, `examples/` and `tests/`, with the tables the build writes in `autogen/`, and installs

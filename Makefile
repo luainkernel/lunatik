@@ -308,12 +308,12 @@ doc-stubs:
 
 # DOC_RELEASES lists the release tags the site serves, latest first, for the header's version switch
 doc-site: doc-stubs
-	${RM} -r doc/classes doc/modules doc/topics
+	${RM} -r site
 	printf '%s\n' ${DOC_TAGS} > doc/.tags
 	printf '%s\n' ${DOC_RELEASES} > doc/.releases
-	ldoc .
+	ldoc -d site . # an older release's config.ld names doc, which -d overrides
 	${RM} doc/.tags doc/.releases
-	cp crater/doc/style/site.js doc/site.js
-	cp -r crater/doc/style/fonts doc/
-	"$(LUA)" crater/doc/style/search.lua doc
+	cp crater/doc/style/site.js site/site.js
+	cp -r crater/doc/style/fonts site/
+	"$(LUA)" crater/doc/style/search.lua site
 

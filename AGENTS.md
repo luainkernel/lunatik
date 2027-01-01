@@ -36,7 +36,7 @@ In Lunatik, two rules outrank everything else in this document:
 | `.agents/` | Lunatik's own skills, its host cycle (lunatik-cycle), a new binding and a new test suite, its rules for a kind of file, and the `harness.conf` the mount's scripts read |
 | `.claude/` | Claude Code's wiring of both trees, which runs Lunatik's own guards, `example-guard.sh` and `consumers-guard.sh` |
 | `.github/` | the CI workflows |
-| `doc/` | all documentation: the guide pages (`doc/guide/`), the hand written C API reference (`doc/capi.md`), design notes (`doc/design/`), and generated LDoc output (everything else, gitignored) |
+| `doc/` | all documentation: the guide pages (`doc/guide/`), the hand written C API reference (`doc/capi.md`), and design notes (`doc/design/`); LDoc writes the site into `site/`, which git ignores |
 | `doc/design/` | design notes for work in progress: gap analysis, proposed APIs, verified kernel references, test strategy |
 
 The rows of `lua/`, `luac/`, `klibc/`, `crater/` and `luaebpf/` in full, and the paragraphs on where
