@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the notifier replay test (see replay.sh).
@@ -12,8 +12,10 @@ local events = {[netdev.REGISTER] = "register", [netdev.UP] = "up", [netdev.UNRE
 
 local loading = true
 
-local function refuse()
-	return notify.BAD
+local function refuse(event, name)
+	if event == netdev.REGISTER and name == "replay0" then
+		return notify.BAD
+	end
 end
 
 local function cb(event, name)
@@ -24,8 +26,8 @@ local function cb(event, name)
 	return notify.OK
 end
 
-local _, err = pcall(notifier.netdevice, refuse)
-print("replay: refused " .. tostring(err))
+local registered = pcall(notifier.netdevice, refuse)
+print("replay: registered " .. tostring(registered))
 
 notifier.netdevice(cb)
 loading = false
