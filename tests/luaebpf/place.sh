@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Tests the place `lunatik run` and `lunatik attach` give a script's TC programs on a device's tcx
@@ -153,7 +153,7 @@ ktap_pass "luaebpf: a place beside the script itself exits 2 with the usage"
 output=$(lunatik run --dev="$LUAEBPF_PEER" "$COUNTER" 2>&1)
 [ -z "$output" ] || { comment "$output"; fail "luaebpf: the run on $LUAEBPF_PEER the place is measured against failed"; }
 luaebpf_undone "a place beside a script with no program on the device leaves nothing" \
-	marker 1 "^lunatik: couldn't attach $MARKER: $COUNTER has no program at $LUAEBPF_DEV's tcx ingress or egress" --dev="$LUAEBPF_DEV" --after="$COUNTER"
+	marker 1 "^lunatik: couldn't attach $MARKER: $COUNTER has no program at $LUAEBPF_DEV's tcx ingress" --dev="$LUAEBPF_DEV" --after="$COUNTER"
 halt "$COUNTER"
 
 luaebpf_undone "a place for an XDP program is refused and leaves nothing" \

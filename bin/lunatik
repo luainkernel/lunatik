@@ -94,9 +94,9 @@ local function load_modules()
 	if not ok then error(result, 0) end
 end
 
--- only a script with a compiled program needs luaebpf, which it requires
+-- required at the call: its loader links libbpf, which only a script with a compiled program needs
 local function links()
-	return require("lunatik.links")
+	return require("luaebpf.links")
 end
 
 -- a compiled program outlives its runtime, so a shutdown alone leaves it on the device
@@ -369,9 +369,16 @@ local function rootof(script)
 	return script:match("^[^.]+$") and not ("/" .. script .. "/"):find("//", 1, true) and PINS_PATH .. script
 end
 
+-- returns the message of a link that stays and does not raise it, since a stop goes on past it
+local function takedown(root)
+	if os.execute("[ -d " .. shell.quote(root) .. " ]") then -- detachall refuses a root that is no directory
+		return select(2, links().detachall(root))
+	end
+end
+
 -- a root can spell another root's pin, which remove refuses with a slash after it
 local function unpin(root)
-	local found = links().pins(root)
+	local found = links().pins(root) or {}
 	for _, pin in ipairs(found) do
 		os.remove(pin)
 	end
@@ -383,7 +390,7 @@ local function unpin(root)
 end
 
 local function undo(root, script, message)
-	links().takedown(root)
+	takedown(root)
 	if script then halt(script) end
 	unpin(root)
 	command.fail(message)
@@ -409,7 +416,7 @@ end
 
 local function rootpinned(script)
 	local root = rootof(trim(script))
-	if not root or #links().pins(root) == 0 then command.fail(script .. " has no compiled program running") end
+	if not root or #(links().pins(root) or {}) == 0 then command.fail(script .. " has no compiled program running") end
 	return root
 end
 
@@ -425,9 +432,26 @@ local function placeof(parsed, script)
 	return place
 end
 
+-- luaebpf.links names the program and the other run's root, where the user named scripts
+local function reword(place, done, message)
+	local at = message and message:match(" has no program at (.+'s tcx %a+)$")
+	if at then
+		message = string.format("couldn't attach %s: %s has no program at %s", place.script, place.other, at)
+	end
+	return done, message
+end
+
+-- what is attached before a failure stays
+local function attach(object, root, devices, place)
+	local programs = must(object:programs())
+	for _, device in ipairs(devices) do
+		must(reword(place, links().attach(programs, root, device, place.where, place.root)))
+	end
+end
+
 -- a map's pin is refused where a previous run left one, and that run's links still hold the device
 local function clear(root)
-	local stale = links().takedown(root)
+	local stale = takedown(root)
 	unpin(root)
 	if stale then command.fail(stale) end
 	os.execute("mkdir -p " .. shell.quote(root))
@@ -446,7 +470,7 @@ local function deploy(parsed, script, object)
 	step(root, nil, program:load())
 	step(root, nil, pins.pin(program, root))
 	if scripted then step(root, nil, start(script, parsed)) end
-	step(root, scripted and script, pcall(links().attach, program, root, parsed.devices, place))
+	step(root, scripted and script, pcall(attach, program, root, parsed.devices, place))
 end
 
 -- the links detach first and the maps go last, the reverse of deploy
@@ -455,7 +479,7 @@ local function teardown(script)
 	local path = rootof(name)
 	local root = path and exists(path) and path
 	local listed = isrunning(name)
-	local failure = root and links().takedown(root)
+	local failure = root and takedown(root)
 	local halted = listed and halt(script)
 	local deployed = root and unpin(root)
 	if failure then
@@ -463,6 +487,14 @@ local function teardown(script)
 	elseif not (halted or deployed) then
 		return script .. " is not running"
 	end
+end
+
+-- refuses a run on no device by its script, where luaebpf.links names its root
+local function holding(script)
+	local root = rootof(trim(script))
+	local held = root and links().devices(root) or {}
+	if next(held) == nil then command.fail(script .. " is not running on any device") end
+	return root, held
 end
 
 local runners = {}
@@ -490,14 +522,25 @@ end
 
 function runners.attach(parsed, script, ...)
 	changing(parsed, script, ...)
-	local name = trim(script)
-	local place = placeof(parsed, name)
-	links().extend(script, rootof(name), parsed.devices, place)
+	local place = placeof(parsed, trim(script))
+	local root, held = holding(script)
+	for _, device in ipairs(parsed.devices) do
+		if held[device] then command.fail(script .. " is already running on " .. device) end
+	end
+	must(reword(place, links().extend(root, parsed.devices, place.where, place.root)))
 end
 
 function runners.detach(parsed, script, ...)
 	changing(parsed, script, ...)
-	links().leave(script, rootof(trim(script)), parsed.devices)
+	local root, held = holding(script)
+	for _, device in ipairs(parsed.devices) do
+		if not held[device] then command.fail(script .. " is not running on " .. device) end
+		held[device] = nil
+	end
+	if next(held) == nil then
+		command.fail("detach would leave " .. script .. " on no device; lunatik stop takes it down")
+	end
+	must(links().leave(root, parsed.devices))
 end
 
 function runners.spawn(parsed, script, ...)
