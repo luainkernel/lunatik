@@ -84,7 +84,7 @@ AUTOGEN_KEY := $(KERNEL_RELEASE)|$(LUNATIK_MODULES)
 	tests_install tests_uninstall \
 	ebpf ebpf_install ebpf_uninstall
 
-all: lunatik_sym.h lunatik_prefix.h autogen
+all: lunatik_sym.h include/lunatik_prefix.h autogen
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} $(LUNATIK_CONFIG_FLAGS)
 	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS}
 
@@ -95,7 +95,7 @@ all: ${LUNATIC}
 clean:
 	${MAKE} -C ${MODULES_BUILD_PATH} M=${CURDIR} clean
 	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} clean
-	${RM} lunatik_sym.h lunatik_prefix.h ${LUNATIC}
+	${RM} lunatik_sym.h include/lunatik_prefix.h ${LUNATIC}
 	${RM} -r lib/linux autogen
 
 scripts_install:
@@ -271,8 +271,8 @@ uninstall: scripts_uninstall modules_uninstall examples_uninstall tests_uninstal
 lunatik_sym.h: $(LUA_API) tools/gensymbols.sh
 	${shell CC='$(CC)' ./tools/gensymbols.sh $(LUA_API) > lunatik_sym.h}
 
-lunatik_prefix.h: $(LUA_API) tools/gensymbols.sh
-	${shell CC='$(CC)' ./tools/gensymbols.sh -p $(LUA_API) > lunatik_prefix.h}
+include/lunatik_prefix.h: $(LUA_API) tools/gensymbols.sh
+	${shell CC='$(CC)' ./tools/gensymbols.sh -p $(LUA_API) > include/lunatik_prefix.h}
 
 # Only rewrite .config when the key actually changes, so its mtime
 # advances exactly when KERNEL_RELEASE or the enabled module set does.

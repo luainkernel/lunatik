@@ -7,7 +7,7 @@ A proposal for #3230, from the default branches on 2027-01-01: Lunatik at `de795
 
 | Decision | Repository | Move | Recommended |
 |----------|------------|------|-------------|
-| D1 | Lunatik | the core leaves the root for `src/` and `include/` | yes |
+| D1 | Lunatik | the core leaves the root for `src/` | yes |
 | D3 | Lunatik | the generated site leaves `doc/` for `site/` | yes |
 | D4 | crater | the generator's `autogen/` becomes `generator/` | yes |
 | D5 | harness | no path moves, and the index of its scripts sorts them by kind | yes |
@@ -26,7 +26,7 @@ The names, in one sense in every repository:
 |------|---------------|-------------------------------------|
 | `lib/` | the modules other Lua asks for with `require`, and what installs among them: a kernel script in Lunatik, a program file in luaebpf, either or a command in crater | nothing |
 | `src/` | the repository's own program: Lunatik's core, luaebpf's compiler | Lunatik's core sits at the root |
-| `include/` | the headers a C file is compiled against | Lunatik's own headers sit at the root |
+| `include/` | the headers a C file is compiled against | nothing |
 | `bin/` | the host commands and what only they require | nothing |
 | `tests/` | the test suite | nothing |
 | `tools/` | maintenance scripts, and in `tools/checks/` the repository's checks | nothing |
@@ -36,36 +36,28 @@ The names, in one sense in every repository:
 
 ## D1. Lunatik's core leaves the root
 
-At `d18271d2` the root holds 41 entries besides the dot files, 18 of them the core's C files and
-headers. Nothing there tells the headers a binding includes from the two only the core does,
-`lunatik_core.h` and `lunatik_defer.h`, and `include/` holds the C library's headers and not
-`lunatik.h`. The build writes `lunatik_sym.h` and `lunatik_prefix.h` between the sources.
+The root holds 34 entries besides the dot files, 11 of them the core's C files and the two headers only
+the core includes, `lunatik_core.h` and `lunatik_defer.h`. The build writes `lunatik_sym.h` between the
+sources.
 
 ```
-include/              the headers it holds today, lunatik.h, lunatik_{conf,cfi,lock,fs,val,percpu}.h
-                      and the generated lunatik_prefix.h
 src/                  lunatik_{aux,core,defer,fs,libgcc,obj,percpu,run,val}.c, lunatik_core.h,
                       lunatik_defer.h and the generated lunatik_sym.h
 ```
 
-- A) The tree above. The root goes from 41 entries to 24.
+- A) The tree above. The root goes from 34 entries to 24.
 - B) The same, with `core/` in place of `src/`.
 - D) Leave it.
 
 What A costs:
 
-- 25 files outside the C sources and the design notes name a core file: `Kbuild`, `Makefile`,
-  `config.ld`, `.gitignore`, `AGENTS.md`, `doc/capi.md`, the new-binding skill, five rules, nine
-  checks and four tests.
+- Outside the C sources and the design notes, `Kbuild`, `Makefile`, `config.ld`, `.gitignore`,
+  `AGENTS.md`, rules and checks name a core file that moves.
 - `code=` of `.agents/harness.conf` and five checks, `blast-radius.sh`, `core-helper.sh`,
   `core-subject.sh`, `modules.sh` and `recursion.sh`, have to change with the move: they know a core
-  file by its place at the root, and would go on passing while seeing none. `layout.sh` needs the
-  path of `lunatik_libgcc.c`, and a Layout row for `src/`. `libc-only.sh` refuses a `lunatik_` name
-  in `include/`, so it has to skip Lunatik's own headers.
+  file by its place at the root, and would go on passing while seeing none. `layout.sh` takes
+  the new path, `src/lunatik_libgcc.c`, and the Layout table of `AGENTS.md` a row for `src/`.
 - #2909, #3232 and the draft #512 edit core files. Git follows a rename on a rebase.
-- A binding built outside the tree with the flags of `doc/capi.md` compiles unchanged, since
-  `-I$(LUNATIK)/include` is one of them. One that passes `-I$(LUNATIK)` alone stops finding
-  `lunatik.h`.
 - [openwrt_feed](https://github.com/luainkernel/openwrt_feed), read at `1b8f792`, which builds
   v4.4.1, ships `lunatik_run.ko` by path, which moves under `src/` in the build tree. Its next
   version has to follow.
@@ -73,8 +65,8 @@ What A costs:
 B costs what A does.
 
 Recommendation: A. Over B, `src/` is the name luaebpf's compiler has from `cbd4ec9`, and the one
-lttng-modules has beside its `include/`. Over D, it takes out of the root the 18 files that
-crowd it, and separates a binding's headers from the core's own.
+lttng-modules has beside its `include/`. Over D, it takes out of the root the 11 files that
+crowd it.
 
 ## D3. Lunatik's generated site leaves `doc/`
 
@@ -171,8 +163,7 @@ sources one changes.
 ## What an installed Lunatik or luaebpf shows
 
 Nothing, for D1, D3, D4 and D5: the same modules, scripts and commands, at the same paths. Outside an
-install, a binding built without `-I$(LUNATIK)/include` and the OpenWrt feed see D1, and a reader of
-a raw file on Lunatik's site sees D3.
+install, the OpenWrt feed sees D1, and a reader of a raw file on Lunatik's site sees D3.
 
 crater's v0.3.0, which neither project mounts at the commits above, renames `require("class")` to
 `require("crater.class")`, and `struct` alike. A user sees that with the mount move that takes it,
@@ -184,8 +175,7 @@ Each is one pull request, and each repository builds after each, which its pull 
 
 | Step | Repository | What lands | After |
 |------|------------|------------|-------|
-| 2 | Lunatik | the public headers move to `include/`, which `Kbuild` already searches (D1 A or B) | best after #2909 and #3232 |
-| 3 | Lunatik | the core's C files move (D1 A or B) | 2, and best after #2909 |
+| 3 | Lunatik | the core's C files move (D1 A or B) | best after #2909 |
 | 4 | Lunatik | the site moves to `site/` (D3) | |
 | 7 | luaebpf | the mount of a crater release that holds `generator/`, and its Makefile, in one commit | that release |
 | 8 | Lunatik | the mount of crater at that release and the one of luaebpf at 7, the Makefile and `modules.sh`, in one commit (D4) | 7 |
