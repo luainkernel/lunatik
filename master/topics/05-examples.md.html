@@ -199,9 +199,9 @@ that path as its README names, <code>sudo lunatik run [--context=&lt;context&gt;
 <code>sudo lunatik spawn examples/&lt;dir&gt;/&lt;script&gt;</code> for a script that returns a thread body.</p>
 
 <p><code>filter</code>, <code>sniclassify</code> and <code>workload</code> also load an eBPF program, which needs <code>sudo make btf_install</code>
-before <code>make</code>. <code>filter</code>&rsquo;s is a program file, which <code>sudo make install</code> compiles and its README attaches
-with <code>lunatik run --dev</code>; <code>sniclassify</code> and <code>workload</code> build theirs with <code>make ebpf</code>, and their READMEs
-load it from the source tree with <code>bpftool</code>.
+before <code>make</code>. <code>filter</code>&rsquo;s and <code>sniclassify</code>&rsquo;s are program files, which <code>sudo make install</code> compiles
+and their READMEs attach with <code>lunatik run --dev</code>; <code>workload</code> builds its own with <code>make ebpf</code>, and its
+README loads it from the source tree with <code>bpftool</code>.
 <code>ifquarantine</code>, <code>tcpreject</code>, <code>dnsblock</code> and
 <code>dnsdoctor</code> act on the host&rsquo;s own traffic, and <code>ifquarantine</code> can cut the host off: run them from the
 source tree through <code>harness/tools/watchdog.sh</code>, which stops the script when the host has lost its
@@ -221,9 +221,9 @@ domains.</li>
 for a private client. Needs <code>dnsmasq</code> and <code>host</code>.</li>
 <li><a href="https://github.com/luainkernel/lunatik/blob/master/examples/tcpreject">tcpreject</a>: a netfilter hook that injects a TCP RST toward the origin of
 forwarded packets an <code>nft</code> rule marks. Needs <code>nft</code>, and its <code>setup.sh</code> turns forwarding on.</li>
-<li><a href="https://github.com/luainkernel/lunatik/blob/master/examples/sniclassify">sniclassify</a>: a TC/eBPF classifier on egress that classifies TLS
-traffic by SNI after a Lua policy table. Needs clang, the libbpf headers, <code>bpftool</code> and a kernel with
-BTF, and its <code>setup.sh</code> replaces the interface&rsquo;s root qdisc with an HTB capped at 100 mbit.</li>
+<li><a href="https://github.com/luainkernel/lunatik/blob/master/examples/sniclassify">sniclassify</a>: a TC program written in Lua on egress and a Lua script
+that classify TLS traffic by SNI after a Lua policy table. Needs a kernel with BTF and libbpf 1.3.0 or
+later, and its <code>setup.sh</code> replaces the interface&rsquo;s root qdisc with an HTB capped at 100 mbit.</li>
 </ul>
 
 
@@ -324,7 +324,7 @@ libbpf headers and <code>bpftool</code>.</li>
 <a href="../../5.1/topics/05-examples.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/05-examples.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 01:09:07</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 11:37:11</span>
 </div>
 </footer>
 </body>
