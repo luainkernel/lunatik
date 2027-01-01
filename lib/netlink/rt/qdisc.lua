@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -36,7 +36,7 @@
 
 local tc      = require("netlink.rt.tc")
 local message = require("netlink.message")
-local struct  = require("struct")
+local struct  = require("crater.struct")
 
 local rtnl  = require("linux.rtnetlink")
 local sched = require("linux.tc")
@@ -67,7 +67,7 @@ end
 -- @function qdisc:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn qdisc the wrapped table or the derived class.
--- @see class
+-- @see crater.class
 local qdisc = tc:new{
 	GET = rtnl.rtm.GETQDISC, NEW = rtnl.rtm.NEWQDISC, DEL = rtnl.rtm.DELQDISC,
 	disciplines = disciplines,

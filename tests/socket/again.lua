@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the socket again test (see again.sh).
@@ -7,7 +7,7 @@
 local socket = require("socket")
 local inet   = require("socket.inet")
 local unix   = require("socket.unix")
-local struct = require("struct")
+local struct = require("crater.struct")
 local sk     = require("linux.socket")
 local test   = require("tests.lib").test
 

@@ -100,8 +100,8 @@ Tests for the `bpf` module (pinned eBPF map access). Requires
   object, the cross-type constructor rejection and metadata with
   `key_size` 0.
 - **stack**: the same for LIFO stack maps.
-- **map**: the `bpf.map` layer — scalar, multi-value and `struct` codec
-  specs, a `struct` value and key read and written as a table keyed by field
+- **map**: the `bpf.map` layer — scalar, multi-value and `crater.struct` codec
+  specs, a `crater.struct` value and key read and written as a table keyed by field
   name, with the bytes at each field's offset, a field marked `bigendian`
   reading back the number written, and a value lacking a field
   raising and storing nothing, the table proxy (assignment, `E2BIG` for a new key assigned to a
@@ -2476,8 +2476,8 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   `tests/runtime/my_body`, and not after the text past the underscore; so does
   one whose name and directory carry a hyphen and a period, `my-dir.d/a-b.c`
   for `tests/runtime/my-dir.d/a-b.c`, which the test makes; a script with no
-  directory, here the library `class`, names its thread after its one
-  component; a name longer than the 15 characters a task's comm holds,
+  directory, `spawn_toplevel`, which the test makes, names its thread after its
+  one component; a name longer than the 15 characters a task's comm holds,
   `thread/shouldstop`, is cut to `thread/shouldst` there, and
   `/proc/<pid>/comm` shows it whole while the body runs, a case that skips
   outside the initial pid namespace; the checks read each comm through the
@@ -3214,7 +3214,7 @@ pid, what a valid call does, and where it refuses to run.
 
 ### struct
 
-- **test**: the `struct` codec derives a `string.pack` format from a layout
+- **test**: the `crater.struct` codec derives a `string.pack` format from a layout
   descriptor — inter-field padding, signed fields, trailing pad, and
   out-of-order fields, which the codec's `fields` lists in offset order — with a
   pack/unpack round-trip, `fieldsize` reporting

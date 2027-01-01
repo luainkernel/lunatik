@@ -1,17 +1,17 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
 ---
 -- Netlink wire codec shared by the netlink modules. Builds `nlmsghdr`/`nlattr`
--- structures via the `struct` codec and parses received buffers into Lua
+-- structures via the `crater.struct` codec and parses received buffers into Lua
 -- tables.
 -- @module netlink.message
 --
 
 local nl     = require("linux.netlink")
-local struct = require("struct")
+local struct = require("crater.struct")
 
 local insert, concat = table.insert, table.concat
 local pack, unpack, rep = string.pack, string.unpack, string.rep

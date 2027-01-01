@@ -1,11 +1,11 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Client side of the socket.unix abstract address test (see abstract.sh).
 
 local unix = require("socket.unix")
-local struct = require("struct")
+local struct = require("crater.struct")
 local sk = require("linux.socket")
 
 local PEER    <const> = "\0lunatikpeer"

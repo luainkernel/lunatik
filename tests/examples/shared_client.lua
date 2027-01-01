@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side client for the examples/shared/daemon test (see shared.sh).
@@ -7,7 +7,7 @@
 local linux  = require("linux")
 local socket = require("socket")
 local net    = require("net")
-local struct = require("struct")
+local struct = require("crater.struct")
 local sk     = require("linux.socket")
 
 local format, rep = string.format, string.rep

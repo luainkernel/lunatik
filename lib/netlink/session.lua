@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -15,9 +15,9 @@
 --
 
 local socket  = require("socket")
-local class   = require("class")
+local class   = require("crater.class")
 local message = require("netlink.message")
-local struct  = require("struct")
+local struct  = require("crater.struct")
 
 local linux = require("linux")
 local nl    = require("linux.netlink")
@@ -46,7 +46,7 @@ local BUFSIZE = 65536
 -- @function session:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn session the derived class or the wrapped table.
--- @see class
+-- @see crater.class
 local session = class{}
 
 local function isdone(msg)

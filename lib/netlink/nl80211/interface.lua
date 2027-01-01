@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -33,7 +33,7 @@ local u32, str = message.u32, message.str
 -- @function interface:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn interface the wrapped table or the derived class.
--- @see class
+-- @see crater.class
 local interface = object:new{
 	GET = cmd.GET_INTERFACE, NEW = cmd.NEW_INTERFACE, DEL = cmd.DEL_INTERFACE,
 }

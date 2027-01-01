@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel side of the spawn name test, the check (see spawn_name.sh).
@@ -9,7 +9,7 @@ local lunatik = require("lunatik")
 local scripts = {
 	"tests/runtime/my_body",
 	"tests/runtime/my-dir.d/a-b.c",
-	"class",
+	"spawn_toplevel",
 	"tests/thread/shouldstop",
 }
 

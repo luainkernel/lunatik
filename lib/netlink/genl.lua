@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -15,7 +15,7 @@
 
 local session = require("netlink.session")
 local message = require("netlink.message")
-local struct  = require("struct")
+local struct  = require("crater.struct")
 
 local nl        = require("linux.netlink")
 local genetlink = require("linux.genl")
@@ -42,7 +42,7 @@ local NOOP, ERROR, DONE, OVERRUN = nl.type.NOOP, nl.type.ERROR, nl.type.DONE, nl
 -- @function genl:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn genl the derived class or the wrapped table.
--- @see class
+-- @see crater.class
 local genl = session:new{proto = nl.proto.GENERIC}
 
 local function command(cmd, payload)

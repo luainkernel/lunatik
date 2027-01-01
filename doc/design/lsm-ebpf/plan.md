@@ -171,7 +171,7 @@ Beyond one hook: a stub set covering the hooks worth reaching first (`bprm_check
 `file_open`, `socket_connect`, `task_alloc`, `cred_prepare`, `kernel_module_request`), and the
 question this phase exists to answer — how a Lua callback reads a hook's arguments when every hook has
 a different signature. The proposal in `api.md` is that the stub packs what it wants into a buffer and
-Lua unpacks it with `struct`, exactly as `luaxdp` already passes its `arg`.
+Lua unpacks it with `crater.struct`, exactly as `luaxdp` already passes its `arg`.
 
 ### Phase 4: the policy fast path
 

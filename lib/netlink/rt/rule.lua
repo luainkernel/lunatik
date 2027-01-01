@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -16,7 +16,7 @@
 
 local object  = require("netlink.rt.object")
 local message = require("netlink.message")
-local struct  = require("struct")
+local struct  = require("crater.struct")
 
 local nl   = require("linux.netlink")
 local rtnl = require("linux.rtnetlink")
@@ -37,7 +37,7 @@ local FIB_RULE_LEN = fib_rule.size
 -- @function rule:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn rule the wrapped table or the derived class.
--- @see class
+-- @see crater.class
 local rule = object:new{
 	GET = rtnl.rtm.GETRULE, NEW = rtnl.rtm.NEWRULE, DEL = rtnl.rtm.DELRULE,
 	TABLE_MAX = object.tablemax(fib_rule, "table"),

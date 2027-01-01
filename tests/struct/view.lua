@@ -1,11 +1,11 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the struct view test (see run.sh).
 
 local data   = require("data")
-local struct = require("struct")
+local struct = require("crater.struct")
 local test   = require("tests.lib").test
 
 local unpack = string.unpack
