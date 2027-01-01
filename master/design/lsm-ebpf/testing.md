@@ -63,7 +63,7 @@ Coverage means the matrix of hook × outcome, including the allows, not a list o
 | `deny.sh` | a callback returning `-EPERM` makes `connect` fail with `EACCES`/`EPERM` inside the test cgroup, while the same connection succeeds outside it |
 | `address.sh` | `ctx:address()` and `ctx:port()` match what the test dialled |
 | `rewrite.sh` | setting `ctx:address()` redirects the connection to a local listener |
-| `argument.sh` | data packed by the stub arrives intact and unpacks with `struct` |
+| `argument.sh` | data packed by the stub arrives intact and unpacks with `crater.struct` |
 | `detach.sh` | after `cgroup.detach()` the traffic flows unfiltered |
 | `nokey.sh` | a stub naming a runtime that does not exist fails loudly rather than silently allowing |
 

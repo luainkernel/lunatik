@@ -173,11 +173,11 @@ kernel threads and more. A command line tool loads and manages them from user sp
 <h3>Data</h3>
 <ul class="mono">
   <li><a href="modules/byteorder.html">byteorder</a></li>
-  <li><a href="modules/class.html">class</a></li>
+  <li><a href="modules/crater.class.html">crater.class</a></li>
+  <li><a href="modules/crater.struct.html">crater.struct</a></li>
   <li><a href="modules/data.html">data</a></li>
   <li><a href="modules/rcu.html">rcu</a></li>
   <li><a href="modules/set.html">set</a></li>
-  <li><a href="modules/struct.html">struct</a></li>
 </ul>
 <h3>Cryptography</h3>
 <ul class="mono">
@@ -311,10 +311,10 @@ kernel threads and more. A command line tool loads and manages them from user sp
         <p>Memory buffers, RCU tables, sets, byte order and records.</p>
         <div class="mods">
             <span>byteorder</span>
-            <span>class</span>
+            <span>crater.class</span>
+            <span>crater.struct</span>
             <span>data</span>
             <span>rcu</span>
-            <span>set</span>
             <span class="more">+1</span>
         </div>
     </a>
@@ -652,8 +652,12 @@ For more details, see its <a href="https://github.com/luainkernel/klibc/blob/lun
  around the <a href="modules/data.html#">data</a> accessors, which read and write in host order.</td>
 	</tr>
 	<tr>
-		<td class="name"><a href="modules/class.html">class</a></td>
+		<td class="name"><a href="modules/crater.class.html">crater.class</a></td>
 		<td class="summary">Minimal class helper for OOP-style modules.</td>
+	</tr>
+	<tr>
+		<td class="name"><a href="modules/crater.struct.html">crater.struct</a></td>
+		<td class="summary">Binary codec for fixed C struct layouts.</td>
 	</tr>
 	<tr>
 		<td class="name"><a href="modules/data.html">data</a></td>
@@ -666,10 +670,6 @@ For more details, see its <a href="https://github.com/luainkernel/klibc/blob/lun
 	<tr>
 		<td class="name"><a href="modules/set.html">set</a></td>
 		<td class="summary">A <a href="modules/set.html#">set</a> is a compact, immutable set of strings, queried by binary search.</td>
-	</tr>
-	<tr>
-		<td class="name"><a href="modules/struct.html">struct</a></td>
-		<td class="summary">Binary codec for fixed C struct layouts.</td>
 	</tr>
 </table></div>
 <h3 id="api-crypto">Cryptography</h3>
@@ -893,7 +893,7 @@ For more details, see its <a href="https://github.com/luainkernel/klibc/blob/lun
 <a href="../5.1/index.html">5.1 docs</a> ·
 <a href="../5.0/index.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:23:18</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:49:37</span>
 </div>
 </footer>
 </body>

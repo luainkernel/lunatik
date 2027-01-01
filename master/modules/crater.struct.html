@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>struct · Lunatik</title>
+    <title>crater.struct · Lunatik</title>
     <meta name="description" content="Lunatik is a framework for scripting the Linux kernel with Lua."/>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 98 100'%3E%3Ccircle cx='36.2' cy='63.8' r='34.7' fill='none' stroke='%238a91a3' stroke-width='3' stroke-dasharray='6 4'/%3E%3Cpath fill='%2313139a' fill-rule='evenodd' d='M41 28.5a28.1 28.1 0 1 0 56.2 0a28.1 28.1 0 1 0 -56.2 0ZM46.6 40.3a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0Z'/%3E%3Ccircle fill='%2313139a' cx='36.2' cy='61.5' r='8.9'/%3E%3C/svg%3E"/>
     <link rel="stylesheet" href="../ldoc.css" type="text/css" />
@@ -22,9 +22,9 @@
         <span>Lunatik</span>
     </a>
     <nav class="versions" aria-label="Documentation version">
-        <a href="../../modules/struct.html" title="This page in release 5.2">5.2</a>
-        <a href="../../5.1/modules/struct.html" title="This page in release 5.1">5.1</a>
-        <a href="../../5.0/modules/struct.html" title="This page in release 5.0">5.0</a>
+        <a href="../../modules/crater.struct.html" title="This page in release 5.2">5.2</a>
+        <a href="../../5.1/modules/crater.struct.html" title="This page in release 5.1">5.1</a>
+        <a href="../../5.0/modules/crater.struct.html" title="This page in release 5.0">5.0</a>
         <span aria-current="page">master</span>
     </nav>
     <div class="search" role="search">
@@ -121,11 +121,11 @@
 <h3>Data</h3>
 <ul class="mono">
   <li><a href="../modules/byteorder.html">byteorder</a></li>
-  <li><a href="../modules/class.html">class</a></li>
+  <li><a href="../modules/crater.class.html">crater.class</a></li>
+  <li><a href="../modules/crater.struct.html" aria-current="page">crater.struct</a></li>
   <li><a href="../modules/data.html">data</a></li>
   <li><a href="../modules/rcu.html">rcu</a></li>
   <li><a href="../modules/set.html">set</a></li>
-  <li><a href="../modules/struct.html" aria-current="page">struct</a></li>
 </ul>
 <h3>Cryptography</h3>
 <ul class="mono">
@@ -192,14 +192,14 @@
 <main class="content" id="content">
 
 <div class="crumbs"><a href="../index.html#api-reference">Lua API</a> · <a href="../index.html#api-data">Data</a></div>
-<h1>struct<span class="kind">Module</span></h1>
+<h1>crater.struct<span class="kind">Module</span></h1>
 <p class="lead">Binary codec for fixed C struct layouts.</p>
  Calling the module on a layout derives a <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format
- once and returns a codec exposing <a href="../modules/struct.html#codec:pack">pack</a>/<a href="../modules/struct.html#codec:unpack">unpack</a>/<code>size</code>. A codec also reads a struct where it lies, a
+ once and returns a codec exposing <a href="../modules/crater.struct.html#codec:pack">pack</a>/<a href="../modules/crater.struct.html#codec:unpack">unpack</a>/<code>size</code>. A codec also reads a struct where it lies, a
  field at a time and by name, through a view over a <a href="../modules/data.html#">data</a> object, Lunatik&rsquo;s byte buffer, which
  <code>getuint16</code> and the like read at offsets from 0.
     <h2 id="usage">Usage</h2>
-        <pre class="example">local struct = require(&quot;struct&quot;)
+        <pre class="example">local struct = require(&quot;crater.struct&quot;)
 local layout = {size = 8, fields = {{name = &quot;len&quot;, offset = 0, size = 4},
   {name = &quot;flags&quot;, offset = 4, size = 2}}}
 local header = struct(layout)
@@ -239,7 +239,7 @@ local len, flags = header:unpack(bytes)
           <div class="section-description">
           Codec a layout builds, packing its fields in native byte order but those the layout marks
  <code>bigendian</code>, which it packs big-endian.  Its <code>size</code> field holds the struct&rsquo;s size in bytes, and
- its <code>fields</code> field the layout&rsquo;s fields in offset order, the order <a href="../modules/struct.html#codec:pack">pack</a> takes and <a href="../modules/struct.html#codec:unpack">unpack</a>
+ its <code>fields</code> field the layout&rsquo;s fields in offset order, the order <a href="../modules/crater.struct.html#codec:pack">pack</a> takes and <a href="../modules/crater.struct.html#codec:unpack">unpack</a>
  returns their values.
           </div>
     <dl class="function">
@@ -372,7 +372,7 @@ local len, flags = header:unpack(bytes)
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
          <code>{size = bytes, fields = {{name, offset, size, signed, bigendian}, ...},
    bitfields = {{name, offset, size, signed, shift, mask}, ...}}</code>: <code>bigendian</code> true for a field
-   kept big-endian whatever the kernel&rsquo;s order, and <code>bitfields</code>, which <a href="../modules/struct.html#codec:pack">pack</a> and <a href="../modules/struct.html#codec:unpack">unpack</a> skip and
+   kept big-endian whatever the kernel&rsquo;s order, and <code>bitfields</code>, which <a href="../modules/crater.struct.html#codec:pack">pack</a> and <a href="../modules/crater.struct.html#codec:unpack">unpack</a> skip and
    which may be absent, each the <code>size</code> bytes at <code>offset</code> shifted right by <code>shift</code> and masked with
    <code>mask</code>
         </li>
@@ -381,7 +381,7 @@ local len, flags = header:unpack(bytes)
     <h3>Returns</h3>
     <ol>
 
-           <span class="types"><a class="type" href="../modules/struct.html#codec">codec</a></span>
+           <span class="types"><a class="type" href="../modules/crater.struct.html#codec">codec</a></span>
         a codec exposing <code>:pack</code>, <code>:unpack</code>, <code>:fieldsize</code>, <code>:view</code> and the <code>size</code> and <code>fields</code>
    fields.
     </ol>
@@ -406,11 +406,11 @@ local len, flags = header:unpack(bytes)
 <footer class="site-footer">
 <div>
 <span>Lunatik master ·
-<a href="../../modules/struct.html">5.2 docs</a> ·
-<a href="../../5.1/modules/struct.html">5.1 docs</a> ·
-<a href="../../5.0/modules/struct.html">5.0 docs</a> ·
+<a href="../../modules/crater.struct.html">5.2 docs</a> ·
+<a href="../../5.1/modules/crater.struct.html">5.1 docs</a> ·
+<a href="../../5.0/modules/crater.struct.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:23:18</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:49:37</span>
 </div>
 </footer>
 </body>

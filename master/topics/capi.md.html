@@ -121,11 +121,11 @@
 <h3>Data</h3>
 <ul class="mono">
   <li><a href="../modules/byteorder.html">byteorder</a></li>
-  <li><a href="../modules/class.html">class</a></li>
+  <li><a href="../modules/crater.class.html">crater.class</a></li>
+  <li><a href="../modules/crater.struct.html">crater.struct</a></li>
   <li><a href="../modules/data.html">data</a></li>
   <li><a href="../modules/rcu.html">rcu</a></li>
   <li><a href="../modules/set.html">set</a></li>
-  <li><a href="../modules/struct.html">struct</a></li>
 </ul>
 <h3>Cryptography</h3>
 <ul class="mono">
@@ -377,7 +377,7 @@ until it closes.</li>
 </pre>
 
 
-<p>A Lunatik object. A binding reads <a href="../modules/class.html#">class</a>, <code>private</code> and <code>opt</code>, and <code>gfp</code> through
+<p>A Lunatik object. A binding reads <code>class</code>, <code>private</code> and <code>opt</code>, and <code>gfp</code> through
 <a href="#lunatik_gfp"><code>lunatik_gfp</code></a>; the other fields are the core&rsquo;s.</p>
 
 <ul>
@@ -385,7 +385,7 @@ until it closes.</li>
 <a href="#lunatik_getobject"><code>lunatik_getobject</code></a>, <a href="#lunatik_trygetobject"><code>lunatik_trygetobject</code></a> and
 <a href="#lunatik_putobject"><code>lunatik_putobject</code></a>, whose drop to zero runs the release. It changes
 atomically, under no lock.</li>
-<li><a href="../modules/class.html#">class</a>: the class the object was created with, set at its creation and never changed.</li>
+<li><code>class</code>: the class the object was created with, set at its creation and never changed.</li>
 <li><code>private</code>: the data of the class. <a href="#lunatik_newobject"><code>lunatik_newobject</code></a> and
 <a href="#lunatik_createobject"><code>lunatik_createobject</code></a> allocate it zeroed, and the binding sets it for a
 <code>LUNATIK_OPT_EXTERNAL</code> class. <a href="#lunatik_closeprivate"><code>lunatik_closeprivate</code></a> clears it under the
@@ -1040,7 +1040,7 @@ lunatik_object_t *<span class="function-name">lunatik_percpudata</span>(lua_Stat
 </pre>
 
 
-<p>Returns the object of <a href="../modules/class.html#">class</a> a <code>percpu</code> object holds for its runtimes: the first runtime to ask
+<p>Returns the object of <code>class</code> a <code>percpu</code> object holds for its runtimes: the first runtime to ask
 creates it, as <code>lunatik_createobject(class, size, LUNATIK_OPT_NONE)</code> does, with its private zeroed;
 the following ones get the same object, so every runtime sees one. The <code>percpu</code> object owns it:
 <code>percpu:stop()</code> closes it (<code>lunatik_closeprivate</code>, which runs the class&rsquo;s <code>release</code> in process
@@ -2389,7 +2389,7 @@ allocated once, when the object is created, so an operation allocates only what 
 </pre>
 
 
-<p>Defines <code>int luacrypto_&lt;name&gt;_new(lua_State *L)</code>, the constructor of <a href="../modules/class.html#">class</a> a script calls with the
+<p>Defines <code>int luacrypto_&lt;name&gt;_new(lua_State *L)</code>, the constructor of <code>class</code> a script calls with the
 algorithm&rsquo;s name at index <code>1</code>. <code>LUACRYPTO_NEWCTX</code> is for a class whose private is a <code>luacrypto_ctx_t</code>: it
 runs the statements its optional <code>...</code> gives, with <code>L</code> in scope, before it reads the name, then
 allocates the transform with <code>alloc(algname, 0, CRYPTO_ALG_ASYNC)</code>, which passes over an asynchronous
@@ -2756,7 +2756,7 @@ declares: <code>__bpf_kfunc_start_defs</code> and <code>__bpf_kfunc_end_defs</co
 
 
 <p><code>LUAKFUNC_NEWLIB</code> is <a href="#lunatik_classes"><code>LUNATIK_CLASSES</code></a> and
-<a href="#lunatik_newlib"><code>LUNATIK_NEWLIB</code></a> for a library of the one class <a href="../modules/class.html#">class</a> points to.
+<a href="#lunatik_newlib"><code>LUNATIK_NEWLIB</code></a> for a library of the one class <code>class</code> points to.
 <code>LUAKFUNC_INIT</code> defines <code>lua&lt;subsys&gt;_init</code>, which registers <code>bpf_lua&lt;subsys&gt;_kfunc_set</code> for the
 programs of <code>prog_type</code> with <code>register_btf_kfunc_id_set</code> and returns what it returns: a module whose
 BTF is missing loads with its kfunc unregistered, as <a href="#building-out-of-tree">Building out of tree</a>
@@ -3010,7 +3010,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:23:18</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:49:37</span>
 </div>
 </footer>
 </body>

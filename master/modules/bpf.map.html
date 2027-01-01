@@ -121,11 +121,11 @@
 <h3>Data</h3>
 <ul class="mono">
   <li><a href="../modules/byteorder.html">byteorder</a></li>
-  <li><a href="../modules/class.html">class</a></li>
+  <li><a href="../modules/crater.class.html">crater.class</a></li>
+  <li><a href="../modules/crater.struct.html">crater.struct</a></li>
   <li><a href="../modules/data.html">data</a></li>
   <li><a href="../modules/rcu.html">rcu</a></li>
   <li><a href="../modules/set.html">set</a></li>
-  <li><a href="../modules/struct.html">struct</a></li>
 </ul>
 <h3>Cryptography</h3>
 <ul class="mono">
@@ -200,11 +200,11 @@
  Keyless maps become objects, with <a href="../modules/bpf.map.html#map_queue:push">push</a>, <a href="../modules/bpf.map.html#map_queue:pop">pop</a> and <a href="../modules/bpf.map.html#map_queue:peek">peek</a>.</p>
 
 <p> Keys and values are opaque fixed-size buffers to eBPF. A spec is either a
- <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format (e.g. <code>&quot;I4&quot;</code>, <code>&quot;c6&quot;</code>) or a <a href="../modules/struct.html#">struct</a> codec, and says both
+ <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format (e.g. <code>&quot;I4&quot;</code>, <code>&quot;c6&quot;</code>) or a <a href="../modules/crater.struct.html#">crater.struct</a> codec, and says both
  how many bytes it takes, validated against the map on open, and how to read
  them. Specs that pack a single value take and return it as a scalar;
  multi-value formats take and return an array of values, in field order, and
- <a href="../modules/struct.html#">struct</a> codecs a table keyed by the layout&rsquo;s field names. Encoding a table
+ <a href="../modules/crater.struct.html#">crater.struct</a> codecs a table keyed by the layout&rsquo;s field names. Encoding a table
  that lacks one of the fields raises, as <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> does on <code>nil</code>.</p>
 
 <p> Operations on a table proxy come from outside it (<a href="../modules/bpf.map.html#close">close</a> and <a href="../modules/bpf.map.html#info">info</a> are
@@ -316,11 +316,11 @@ print(events:pop())
         </li>
         <li><span class="parameter">keyspec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the key.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the key.
         </li>
         <li><span class="parameter">valuespec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the value.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the value.
         </li>
     </ul>
 
@@ -373,11 +373,11 @@ print(events:pop())
         </li>
         <li><span class="parameter">keyspec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the key.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the key.
         </li>
         <li><span class="parameter">valuespec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the value.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the value.
         </li>
     </ul>
 
@@ -436,11 +436,11 @@ print(events:pop())
         </li>
         <li><span class="parameter">keyspec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the key.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the key.
         </li>
         <li><span class="parameter">valuespec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the value.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the value.
         </li>
     </ul>
 
@@ -475,11 +475,11 @@ networks[{<span class="number">16</span>, <span class="number">0xc0000000</span>
         </li>
         <li><span class="parameter">keyspec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the key.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the key.
         </li>
         <li><span class="parameter">valuespec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the value.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the value.
         </li>
     </ul>
 
@@ -509,7 +509,7 @@ networks[{<span class="number">16</span>, <span class="number">0xc0000000</span>
         </li>
         <li><span class="parameter">valuespec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the value.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the value.
         </li>
     </ul>
 
@@ -539,7 +539,7 @@ networks[{<span class="number">16</span>, <span class="number">0xc0000000</span>
         </li>
         <li><span class="parameter">valuespec</span>
             <span class="types"><a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.4">string</a> or <a class="type" href="https://www.lua.org/manual/5.5/manual.html#6.6">table</a></span>
-         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/struct.html#">struct</a> codec for the value.
+         <a href="https://www.lua.org/manual/5.5/manual.html#pdf-string.pack">string.pack</a> format or <a href="../modules/crater.struct.html#">crater.struct</a> codec for the value.
         </li>
     </ul>
 
@@ -674,7 +674,7 @@ networks[{<span class="number">16</span>, <span class="number">0xc0000000</span>
 <a href="../../5.1/modules/bpf.map.html">5.1 docs</a> ·
 <a href="../../5.0/modules/bpf.map.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:23:18</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:49:37</span>
 </div>
 </footer>
 </body>
