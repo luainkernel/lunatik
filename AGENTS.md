@@ -31,7 +31,7 @@ In Lunatik, two rules outrank everything else in this document:
 | `examples/` | example kernel scripts |
 | `tools/` | Lunatik's own maintenance scripts, and its checks in `tools/checks/`, which `.agents/rules/lunatik-checks.md` describes |
 | `harness/` | the harness (luainkernel/harness), a submodule; it runs on the host, in a session and in CI, and installs nowhere |
-| `crater/` | what Lunatik and luaebpf share (luainkernel/crater), a submodule: `class` and `struct`, installed from its `lib/`, `crater.command` and `crater.shell`, the CLI's alone, the rule that builds `lunatic`, the site's style, `crater/doc/style/`, and the list the `linux.*` tables are generated from, `crater/autogen/specs.lua`, where a constant is added |
+| `crater/` | what Lunatik and luaebpf share (luainkernel/crater), a submodule: `crater.class` and `crater.struct`, installed from its `lib/`, `crater.command` and `crater.shell`, the host's alone, the rule that builds `lunatic`, the site's style, `crater/doc/style/`, and the list the `linux.*` tables are generated from, `crater/autogen/specs.lua`, where a constant is added |
 | `luaebpf/` | the Lua to eBPF compiler (luainkernel/luaebpf), mounted as a submodule and built and installed by its own Makefile, which this tree's calls |
 | `.agents/` | Lunatik's own skills, its host cycle (lunatik-cycle), a new binding and a new test suite, its rules for a kind of file, and the `harness.conf` the mount's scripts read |
 | `.claude/` | Claude Code's wiring of both trees, which runs Lunatik's own guards, `example-guard.sh` and `consumers-guard.sh` |
