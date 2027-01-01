@@ -17,11 +17,11 @@ In Lunatik, two rules outrank everything else in this document:
 
 | Path | What lives there |
 |------|------------------|
-| `lunatik_*.c`, `lunatik.h` | core runtime, object model, C API |
+| `lunatik_*.c`, `include/lunatik.h` | core runtime, object model, C API |
 | `lua/` | the Lua fork (luainkernel/lua) |
 | `luac/` | the luac fork (luainkernel/luac) |
 | `klibc/` | the klibc fork (luainkernel/klibc) |
-| `include/` | the C library headers the kernel's Lua includes, written over the kernel's headers and klibc's setjmp |
+| `include/` | the headers of Lunatik a binding includes, `lunatik*.h`, and the C library headers the kernel's Lua includes, written over the kernel's headers and klibc's setjmp |
 | `lib/lua*.c` | kernel modules, one `.ko` each, exposing a Lua module |
 | `lib/*.lua`, `lib/*/*.lua` | kernel side Lua libraries, installed to `/lib/modules/lua/` |
 | `autogen/` | what the build generates and git ignores: the `linux.*` constant tables, from the kernel headers, and `lunatik.config` |

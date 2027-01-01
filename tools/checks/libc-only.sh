@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Names what a header of include/ declares past the C library it stands in for: a definition under a
@@ -9,7 +9,8 @@
 # declaration is compared with, by gcc, which refuses the second one. A macro that keeps the number of
 # arguments, a function the host declares in another header and a name that is neither Lunatik's nor the C
 # library's are the review's. Prints one finding per line and exits 1 when there are any. Files outside
-# include/ are skipped silently, so callers can pass any path.
+# include/, and Lunatik's own headers there, lunatik*.h, are skipped silently, so callers can pass any
+# path.
 #
 # Usage: bash tools/checks/libc-only.sh <file>...
 
@@ -17,7 +18,7 @@ status=0
 
 for file in "$@"; do
 	case "$file" in
-		*/usr/include/*) continue ;;
+		*/usr/include/*|include/lunatik*.h|*/include/lunatik*.h) continue ;;
 		include/*.h|*/include/*.h) ;;
 		*) continue ;;
 	esac

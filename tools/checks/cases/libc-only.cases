@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 # run over files, and over the headers libc-only.fixture.sh builds
 # file: include/stdio.h
@@ -18,6 +18,10 @@ fails	#define fopen(p, m, err)\topen_it((p), (m), (err))
 # file: include/setjmp.h
 silent	extern void __attribute__((noreturn)) longjmp(jmp_buf, int);
 fails	extern void __attribute__((noreturn)) longjmp(jmp_buf, long);
+# file: include/lunatik.h
+silent	extern int lunatik_isready(void);
+# file: include/lunatik_conf.h
+silent	#define LUNATIK_X\t(1)
 # file: include/ctype.h
 fails	int isalpha(int c, int locale);
 # file: lib/luafoo.h

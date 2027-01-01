@@ -15,9 +15,9 @@ Lunatik's own checks live in its `tools/checks/`, beside the mount's, which
 (`core-helper.sh`), a deferral a change adds to the core or a binding (`deferral.sh`), a recursion in
 the Lua the kernel links that counts no C level and no bound names (`recursion.sh`), the classes and
 callers a changed core primitive reaches (`blast-radius.sh`), the examples that use a binding the
-change touches, which a review runs (`examples-touched.sh`), what `include/` declares past the C
-library (`libc-only.sh`), and the refusal of a string function the kernel removed (`pre-commit`, which
-runs the mount's gate first). Each takes file paths and skips what does not apply. The `edit`, `advisory` and `commit` keys of `.agents/harness.conf` name the ones the
+change touches, which a review runs (`examples-touched.sh`), what the C library headers of `include/`
+declare past it (`libc-only.sh`), and the refusal of a string function the kernel removed (`pre-commit`,
+which runs the mount's gate first). Each takes file paths and skips what does not apply. The `edit`, `advisory` and `commit` keys of `.agents/harness.conf` name the ones the
 mount's `on-edit.sh` runs at edit time and its `advisory.sh` over a change, and `range` the ones its
 `review-packet.sh` runs over a branch. The checks of the mount that read a kernel module project, its
 crash guards, its tests and the stimulus a finding is refused for, read Lunatik through the `guards`, `guardshape`, `guardwild`, `stimulus` and `tests` keys of
