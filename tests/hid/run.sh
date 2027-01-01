@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Runs hid regression tests and reports aggregated KTAP results.
@@ -21,7 +21,14 @@
 # name that fills NAME_MAX with no room for its terminator, and accepts the
 # longest one that does leave room, and refuses a name a driver it registered
 # already holds with EBUSY, the errno driver_register returns, leaving that
-# driver on the bus. The accepted ones
+# driver on the bus. It refuses a name that is missing or a number. It refuses a
+# name that holds a NUL past its first byte, which the kernel would cut there,
+# and then an empty one and one that starts with a NUL, which the kernel warns
+# on, each with an error naming the field. In that order, a luahid that checks
+# no name fails on the first, and the case ends before it hands the kernel an
+# empty one. An options table whose __index answers 'name' with
+# lunatik_hid_first once, and with a name holding a NUL after that, registers
+# lunatik_hid_first. The accepted ones
 # are read back from /sys/bus/hid/drivers, since a driver that raised nothing has
 # still not necessarily reached the bus, and read again after the runtime stops,
 # since they leave the bus with it.
@@ -43,7 +50,7 @@ source "$DIR/../lib.sh"
 SCRIPT=tests/hid/register
 DRIVERS=/sys/bus/hid/drivers
 LONGNAME=$(printf 'x%.0s' $(seq 1 254)) # NAME_MAX - 1, the longest name hid.register serves
-NAMES="lunatik_hid_one lunatik_hid_max lunatik_hid_top lunatik_hid_after $LONGNAME"
+NAMES="lunatik_hid_one lunatik_hid_max lunatik_hid_top lunatik_hid_first lunatik_hid_after $LONGNAME"
 TOTAL=$(echo $NAMES | wc -w)
 
 cleanup() { lunatik stop "$SCRIPT" > /dev/null 2>&1; }

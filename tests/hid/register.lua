@@ -1,12 +1,14 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the hid id_table test (see run.sh).
 
 local hid  = require("hid")
-local test = require("tests.lib").test
+local lib  = require("tests.lib")
+local test = lib.test
 local insert = table.insert
+local remove = table.remove
 local format = string.format
 
 local BUS      <const> = 0x03   -- BUS_USB
@@ -20,6 +22,7 @@ local U32      <const> = 1 << 32 -- past the __u32 vendor and product
 
 local idfields   = {"bus", "group", "vendor", "product", "driver_data"}
 local notnumbers = {"abc", "3", true}
+local renamed    = {"lunatik_hid_first", "lunatik_hid_second\0x"} -- what 'name' answers in rename, a read each
 
 -- past each field's type, with low bits that keep a truncating build's driver under VENDOR, where no device binds
 local pastrange = {
@@ -47,6 +50,12 @@ end
 
 local function raise()
 	error("id_table entry")
+end
+
+local function rename(_, field)
+	if field == "name" then
+		return remove(renamed, 1)
+	end
 end
 
 local function ids(n)
@@ -129,6 +138,23 @@ test("hid.register refuses a name that fills its buffer", function()
 	assert(not ok, "hid.register accepted a name with no room for its terminator")
 	assert(err:match("'name' is too long"), "hid.register raised something else: " .. err)
 	register(string.rep("x", MAXNAME - 1), ids(1))
+end)
+
+test("hid.register refuses a name that is missing or not a string", function()
+	lib.raises("bad field 'name' (string expected, got nil)", hid.register, {id_table = ids(1)})
+	lib.raises("bad field 'name' (string expected, got number)", hid.register, {name = 1, id_table = ids(1)})
+end)
+
+test("hid.register refuses a name that is empty or holds a NUL", function()
+	-- first: a luahid that checks no name fails here, before it is handed the empty one, which the kernel warns on
+	refuses("lunatik_hid_nul\0x", ids(1), "bad field 'name' %(contains zeros%)")
+	refuses("", ids(1), "bad field 'name' %(empty%)")
+	refuses("\0x", ids(1), "bad field 'name' %(empty%)")
+end)
+
+test("hid.register registers the name it checked", function()
+	hid.register(setmetatable({id_table = ids(1)}, {__index = rename}))
+	refuses("lunatik_hid_first", ids(1), "^EBUSY$")
 end)
 
 test("hid.register refuses a name another driver holds with the kernel's errno", function()

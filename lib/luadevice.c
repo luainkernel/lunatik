@@ -469,19 +469,6 @@ static const lunatik_class_t luadevice_class = {
 
 static const char *const luadevice_callbacks[] = {"open", "read", "write", "release", NULL};
 
-static inline const char *luadevice_checkname(lua_State *L, int ix)
-{
-	const char *name;
-
-	lunatik_checkfield(L, ix, "name", LUA_TSTRING);
-	name = lua_tostring(L, -1);
-	if (name[0] == '\0') /* kobject_add_internal WARNs on an empty name */
-		luaL_error(L, "bad field 'name' (empty)");
-	if (strlen(name) != lua_rawlen(L, -1)) /* the kernel would name the device by what precedes the NUL */
-		luaL_error(L, "bad field 'name' (contains zeros)");
-	return name;
-}
-
 static int luadevice_new(lua_State *L)
 {
 	lunatik_object_t *object;
@@ -493,7 +480,7 @@ static int luadevice_new(lua_State *L)
 	luaL_checktype(L, 1, LUA_TTABLE); /* driver */
 	lunatik_checkcallbacks(L, 1, luadevice_callbacks);
 
-	name = luadevice_checkname(L, 1);
+	name = lunatik_checkname(L, 1);
 
 	object = lunatik_newobject(L, &luadevice_class, 0, LUNATIK_OPT_NONE);
 	luadev = (luadevice_t *)lunatik_checkzalloc(L, sizeof(luadevice_t));

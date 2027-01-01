@@ -1109,9 +1109,17 @@ after the watch is stopped.
   terminator is refused too, and the longest that does leave room reaches
   the bus intact. A name a driver it registered already holds is refused with
   `EBUSY`, the errno `driver_register` returns, and that driver stays on the
-  bus. A `probe`, `report_fixup`, `raw_event` or `remove` that holds a string
-  or a boolean is refused with `function expected` and the field's name.
-  Skips when the kernel has no HID bus.
+  bus. A `name` that is missing or a number is refused with
+  `string expected`. A name that holds a NUL past its first byte is refused
+  with `bad field 'name' (contains zeros)`, and then `""` and `"\0x"` with
+  `bad field 'name' (empty)`. Keep the three in that order: the kernel warns
+  on an empty name, and a `luahid` that checks no name fails on the first,
+  which ends the case before an empty one reaches the kernel. An options table
+  whose `__index` answers `name` with `lunatik_hid_first` once, and with a
+  name holding a NUL after that, registers `lunatik_hid_first`. A `probe`,
+  `report_fixup`, `raw_event` or `remove` that holds a string or a boolean is
+  refused with `function expected` and the field's name. Skips when the kernel
+  has no HID bus.
 - **refused**: a driver the kernel refuses with `EBUSY`, collected once its
   runtime is armed, is released on a kernel worker, which leaves the runtime's
   Lua state alone. A softirq runtime collects one refused driver in its body,
