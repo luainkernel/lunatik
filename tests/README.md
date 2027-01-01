@@ -609,7 +609,8 @@ loader loaded.
   `test`, `-e` without a chunk, a value given to `--help`, a chunk or `-i` given
   with a command, an option on the wrong side of the verb, `-c` without a
   context, a value given to `--percpu`, a context or percpu given to `stop` or
-  `list`, `bpf` without its program file or with a word after it, `-c` given
+  `list`, `bpf` without its program file or with a word after it,
+  `bpf --errors` without its script or with a word after it, `-c` given
   to `bpf`, `-o` without an object, `-o` given to `run`, `--btf` without a
   file, `--btf` given to `run`, `--scripts` without a directory, `--scripts`
   given to `run`, `--dev` without a device, `--dev` given to `stop`,

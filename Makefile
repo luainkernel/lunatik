@@ -146,6 +146,8 @@ scripts_install:
 	${LN} ${SCRIPTS_INSTALL_PATH}/class.lua ${LUA_PATH}/lunatik/class.lua
 	${INSTALL} -m 0644 bin/links.lua ${LUA_PATH}/lunatik/links.lua
 	${INSTALL} -m 0644 bin/modules.lua ${LUA_PATH}/lunatik/modules.lua
+	${MKDIR} ${LUA_PATH}/crater
+	${INSTALL} -m 0644 crater/lib/crater/*.lua ${LUA_PATH}/crater/
 	${INSTALL} -D -m 0755 bin/lunatik ${LUNATIK_INSTALL_PATH}/lunatik
 	${INSTALL} -D -m 0755 ${LUNATIC} ${LUNATIK_INSTALL_PATH}/lunatic
 	${MKDIR} ${LUAEBPF_OBJECTS_INSTALL_PATH} # lunatik bpf -o writes here by hand, and INSTALL_BPF makes it only where it compiles
@@ -164,7 +166,7 @@ scripts_uninstall:
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/set
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/linux
 	${RM} ${LUNATIK_INSTALL_PATH}/lunatik ${LUNATIK_INSTALL_PATH}/lunatic
-	${RM} -r ${LUA_PATH}/lunatik
+	${RM} -r ${LUA_PATH}/lunatik ${LUA_PATH}/crater
 	${MAKE} -C luaebpf ${LUAEBPF_MOUNTS} uninstall
 
 # the running kernel's BTF, which vmlinux.h dumps, carries the sched_ext types only with sched_ext
