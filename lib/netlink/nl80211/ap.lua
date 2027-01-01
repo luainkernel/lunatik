@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -30,7 +30,7 @@ local attr    = nl80211.attr
 -- @function ap:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn ap the wrapped table or the derived class.
--- @see class
+-- @see crater.class
 local ap = object:new{START = cmd.START_AP, STOP = cmd.STOP_AP}
 
 ---

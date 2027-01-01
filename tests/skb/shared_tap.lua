@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side sender and packet socket for the shared test (see shared.sh).
@@ -7,7 +7,7 @@
 local inet   = require("socket.inet")
 local raw    = require("socket.raw")
 local linux  = require("linux")
-local struct = require("struct")
+local struct = require("crater.struct")
 local sk     = require("linux.socket")
 local eth    = require("linux.eth").proto
 

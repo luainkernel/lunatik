@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Kernel-side script for the netlink session test (see session.sh).
@@ -8,7 +8,7 @@ local session = require("netlink.session")
 local genl    = require("netlink.genl")
 local wiphy   = require("netlink.nl80211.wiphy")
 local message = require("netlink.message")
-local struct  = require("struct")
+local struct  = require("crater.struct")
 local nl      = require("linux.netlink")
 local nl80211 = require("linux.nl80211")
 

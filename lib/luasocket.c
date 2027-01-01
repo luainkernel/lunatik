@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -559,7 +559,7 @@ LUASOCKET_NEWGETTER(peername);
 * @raise Error if the operation fails; `unsupported option level` on a kernel before 6.7, at a level
 *   the socket's protocol has no `setsockopt` for.
 * @usage
-*   local struct = require("struct")
+*   local struct = require("crater.struct")
 *   local sk     = require("linux.socket")
 *
 *   -- bound blocking receives to 500 ms (a `struct __kernel_sock_timeval`)

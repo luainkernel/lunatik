@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -36,7 +36,7 @@ local AUTHORIZED = 1 << sta_flag.AUTHORIZED
 -- @function station:new
 -- @tparam[opt] table o an initial object table.
 -- @treturn station the wrapped table or the derived class.
--- @see class
+-- @see crater.class
 local station = object:new{
 	GET = cmd.GET_STATION, NEW = cmd.NEW_STATION,
 	DEL = cmd.DEL_STATION, SET = cmd.SET_STATION,

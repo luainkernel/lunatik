@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -11,11 +11,11 @@
 -- Keyless maps become objects, with `push`, `pop` and `peek`.
 --
 -- Keys and values are opaque fixed-size buffers to eBPF. A spec is either a
--- `string.pack` format (e.g. `"I4"`, `"c6"`) or a `struct` codec, and says both
+-- `string.pack` format (e.g. `"I4"`, `"c6"`) or a `crater.struct` codec, and says both
 -- how many bytes it takes, validated against the map on open, and how to read
 -- them. Specs that pack a single value take and return it as a scalar;
 -- multi-value formats take and return an array of values, in field order, and
--- `struct` codecs a table keyed by the layout's field names. Encoding a table
+-- `crater.struct` codecs a table keyed by the layout's field names. Encoding a table
 -- that lacks one of the fields raises, as `string.pack` does on `nil`.
 --
 -- Operations on a table proxy come from outside it (`close` and `info` are
@@ -47,7 +47,7 @@
 -- print(events:pop())
 
 local bpf   = require("bpf")
-local class = require("class")
+local class = require("crater.class")
 
 local pack, unpack, packsize = string.pack, string.unpack, string.packsize
 local tabunpack              = table.unpack
@@ -224,8 +224,8 @@ end
 -- Assigning a key the map does not hold raises `E2BIG` once the map is full.
 -- @function hash
 -- @tparam string pathname Path to the pinned map.
--- @tparam string|table keyspec `string.pack` format or `struct` codec for the key.
--- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
+-- @tparam string|table keyspec `string.pack` format or `crater.struct` codec for the key.
+-- @tparam string|table valuespec `string.pack` format or `crater.struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
 
@@ -236,8 +236,8 @@ end
 -- raises `EINVAL`; write a zero value instead.
 -- @function array
 -- @tparam string pathname Path to the pinned map.
--- @tparam string|table keyspec `string.pack` format or `struct` codec for the key.
--- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
+-- @tparam string|table keyspec `string.pack` format or `crater.struct` codec for the key.
+-- @tparam string|table valuespec `string.pack` format or `crater.struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
 
@@ -245,8 +245,8 @@ end
 -- Opens a pinned LRU hash map as a table.
 -- @function lru_hash
 -- @tparam string pathname Path to the pinned map.
--- @tparam string|table keyspec `string.pack` format or `struct` codec for the key.
--- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
+-- @tparam string|table keyspec `string.pack` format or `crater.struct` codec for the key.
+-- @tparam string|table valuespec `string.pack` format or `crater.struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
 
@@ -259,8 +259,8 @@ end
 -- the map does not hold raises `E2BIG` once it is full.
 -- @function lpm_trie
 -- @tparam string pathname Path to the pinned map.
--- @tparam string|table keyspec `string.pack` format or `struct` codec for the key.
--- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
+-- @tparam string|table keyspec `string.pack` format or `crater.struct` codec for the key.
+-- @tparam string|table valuespec `string.pack` format or `crater.struct` codec for the value.
 -- @treturn map_hash the table proxy
 -- @raise Error if the map cannot be opened or a spec does not match its sizes.
 -- @usage
@@ -273,7 +273,7 @@ end
 -- Opens a pinned queue map (FIFO).
 -- @function queue
 -- @tparam string pathname Path to the pinned map.
--- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
+-- @tparam string|table valuespec `string.pack` format or `crater.struct` codec for the value.
 -- @treturn map_queue the map object
 -- @raise Error if the map cannot be opened or the spec does not match its value size.
 
@@ -281,7 +281,7 @@ end
 -- Opens a pinned stack map (LIFO).
 -- @function stack
 -- @tparam string pathname Path to the pinned map.
--- @tparam string|table valuespec `string.pack` format or `struct` codec for the value.
+-- @tparam string|table valuespec `string.pack` format or `crater.struct` codec for the value.
 -- @treturn map_queue the map object
 -- @raise Error if the map cannot be opened or the spec does not match its value size.
 

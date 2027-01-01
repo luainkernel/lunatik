@@ -1,6 +1,6 @@
 --
 -- SPDX-FileCopyrightText: (c) 2025-2026 jperon <cataclop@hotmail.com>
--- SPDX-FileCopyrightText: (c) 2025-2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2025-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -22,7 +22,7 @@ file = {
 	'./lib/luabpf.c',
 	'./lib/bpf/map.lua',
 	'./lib/luabyteorder.c',
-	'./crater/lib/class.lua',
+	'./crater/lib/crater/class.lua',
 	'./lib/luacompletion.c',
 	'./lib/luacpu.c',
 	'./lib/luacrypto_core.c',
@@ -78,7 +78,7 @@ file = {
 	'./lib/socket/inet.lua',
 	'./lib/socket/raw.lua',
 	'./lib/socket/unix.lua',
-	'./crater/lib/struct.lua',
+	'./crater/lib/crater/struct.lua',
 	'./lib/luasyscall.c',
 	'./lib/syscall/table.lua',
 	'./lib/luatask.c',
@@ -164,7 +164,7 @@ vars = {
 			{'^device$', '^hid$', '^notifier$', '^fsnotify$'},
 			'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'},
 		{'data', 'Data', 'Memory buffers, RCU tables, sets, byte order and records.',
-			{'^data$', '^rcu$', '^set$', '^byteorder$', '^struct$', '^class$'},
+			{'^data$', '^rcu$', '^set$', '^byteorder$', '^crater%.'},
 			'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'},
 		{'crypto', 'Cryptography', 'The kernel crypto API and encrypted scripts.',
 			{'^crypto', '^darken$', '^lighten$'},
