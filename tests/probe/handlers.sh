@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Covers which handler a hit runs, over the four handlers tables probe.new takes:
@@ -44,7 +44,6 @@ SET="tests/probe/handlers_set"
 DISABLED="tests/probe/handlers_disabled"
 ENABLED="tests/probe/handlers_enabled"
 REFUSED="tests/probe/handlers_refused"
-KPROBES="/sys/kernel/debug/kprobes/list"
 
 source "$(dirname "$(readlink -f "$0")")/../lib.sh"
 source "$(dirname "$(readlink -f "$0")")/common.sh"
@@ -60,12 +59,6 @@ cleanup()
 	lunatik stop "$DISABLED" > /dev/null 2>&1
 	lunatik stop "$ENABLED" > /dev/null 2>&1
 	lunatik stop "$REFUSED" > /dev/null 2>&1
-}
-
-# how many kprobes the kernel holds; nothing where debugfs does not say
-kprobes()
-{
-	[ -r "$KPROBES" ] && grep -c "" "$KPROBES"
 }
 
 # runs one script over a single call to the probed syscall, and reports what each

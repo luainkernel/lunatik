@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # The call to the personality syscall that a test's handlers act on, and no other. Any process of
@@ -9,9 +9,14 @@
 # task after the file it executes, and setarch takes its own name from argv[0]. The argument would not
 # tell the call apart: a syscall wrapper receives a pointer to the caller's registers, which a handler
 # cannot follow, and the instruction a post handler runs after may have overwritten it.
+# This file also defines kprobes, which prints how many kprobes the kernel holds.
 # Source this file, and tests/lib.sh, from each case.
 
 OWN="lunatik_own" # must match OWN in own.lua
+KPROBES="/sys/kernel/debug/kprobes/list"
+
+# how many kprobes the kernel holds; nothing where debugfs does not say
+kprobes() { [ -r "$KPROBES" ] && grep -c "" "$KPROBES"; }
 
 foreign_call() { setarch "$(uname -m)" -R true > /dev/null 2>&1; }
 

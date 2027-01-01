@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Regression test for a kprobe in a percpu script: the runtimes share one
@@ -46,7 +46,6 @@ RELEASE="lunatik_release" # must match RELEASE in percpu_probe_early.lua
 TARGETS="percpu probe twice: two targets armed"
 EARLYPERCPU="a call reaching the shared kprobe before the runtimes are published is dropped"
 EARLYPLAIN="a call reaching a plain runtime's kprobe before the script body returns is dropped"
-KPROBES="/sys/kernel/debug/kprobes/list"
 REFCNT="/sys/module/luaprobe/refcnt"
 COUNT=3
 TRIES=100
@@ -65,12 +64,6 @@ cleanup()
 	lunatik stop "$LATE" > /dev/null 2>&1
 	lunatik stop "$ROLLBACK" > /dev/null 2>&1
 	ip link del "$RELEASE" 2> /dev/null
-}
-
-# how many kprobes the kernel holds; nothing where debugfs does not say
-kprobes()
-{
-	[ -r "$KPROBES" ] && grep -c "" "$KPROBES"
 }
 
 # COUNT calls of the test's own to the probed syscall
