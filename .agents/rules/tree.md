@@ -15,7 +15,6 @@ paths:
   - "**/config.ld"
   - "**/Makefile"
   - "**/Kbuild"
-  - "**/driver.lua"
   - "**/lunatik*.c"
   - "**/lunatik*.h"
 ---
@@ -41,7 +40,7 @@ All documentation lives under `doc/`. A guide page goes in `doc/guide/` and in t
 fills the rest of `doc/`.
 
 What runs in the kernel, the bindings, their Lua libraries, the examples and the test scripts, lives
-in `lib/`, `examples/` and `tests/`, with `driver.lua` and the tables the build writes in `autogen/`, and installs
+in `lib/`, `examples/` and `tests/`, with the tables the build writes in `autogen/`, and installs
 under `/lib/modules/lua/`, the tree the kernel's `require` reads; what runs in the CLI, on the host,
 lives in `bin/` and installs where the host finds it, its Lua where the host's Lua does, as
 `lunatik/config.lua` is linked into the host's `LUA_PATH`; what both run lives in `crater/lib/`, and

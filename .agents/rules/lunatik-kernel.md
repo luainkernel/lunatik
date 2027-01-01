@@ -7,7 +7,6 @@ paths:
   - "**/examples/**"
   - "**/tests/**"
   - "**/autogen/**"
-  - "**/driver.lua"
   - "**/lua/**"
   - "**/klibc/**"
 ---
