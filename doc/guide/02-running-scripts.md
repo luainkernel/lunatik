@@ -422,8 +422,7 @@ itself each exit 2 with the usage. The script a place names has to have its own 
 or the command exits 1 with `<script> has no compiled program running` before anything is touched. The
 other failures come at the attach, so the command exits 1 and takes back what it attached:
 
-* `couldn't attach <script>: <other script> has no program at <ifname>'s tcx ingress or egress`;
-* `couldn't attach <program>: an XDP program takes no place`;
-* `couldn't attach <program>: No such file or directory`, from the kernel, where the program is at the
-  other hook, ingress or egress, than those of the script the place names.
+* `couldn't attach <script>: <other script> has no program at <ifname>'s tcx <hook>`, where the script
+  the place names has none at the hook, `ingress` or `egress`, of a program being placed;
+* `couldn't attach <program>: an XDP program takes no place`.
 

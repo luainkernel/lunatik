@@ -645,7 +645,7 @@ loader loaded.
   `list` prints one script a line, in order of name; a stop
   of two running scripts removes both, `list` then exits 0 and prints no empty
   line, and a stop of one nothing runs exits 1, not running, after stopping the
-  others it was given; with `lunatik.links` and luaebpf's modules out of the
+  others it was given; with luaebpf's modules out of the
   CLI's Lua path, a run of a script with no compiled program and its stop exit
   0, and the stop removes it; a spawn exits 0, `list` names it, and its stop
   exits 0 and removes it.
@@ -1625,9 +1625,14 @@ luaebpf` runs only the ones below.
   first, after a script's last program or before its first, the programs always
   in their file's order. A place beside a script with nothing pinned exits 1
   and one beside the script itself exits 2, each with the live run of the
-  script untouched; one beside a script with no program on the device, and one
-  for an XDP program, exit 1 and leave nothing. The case skips where the CLI's
-  loader names a libbpf older than 1.3.0.
+  script untouched; one beside a script with no program on the device, one of a
+  program at each hook beside a script at ingress alone, its error naming egress,
+  and one for an XDP program, exit 1 and leave nothing; an attach refused the same
+  way takes back the link it made at ingress. Beside a script that runs
+  on another device alone, a run on a device that is not there exits 1, not found,
+  and one of an XDP program exits 1, since it takes no place. A run of a program at
+  each hook placed before a script with one at each goes before it on both
+  chains. The case skips where the CLI's loader names a libbpf older than 1.3.0.
 - **notarget**: what the command line owes a compiled program, refused before
   anything is created: an XDP program with no `--dev` and an execution context
   for a script with no kernel side exit 2 naming the option, and a name with a
