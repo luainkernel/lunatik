@@ -39,6 +39,13 @@ A file `loadfile`, `dofile` or `require` opens and cannot read fails with the er
 `EINVAL` for a directory. A file `loadfile` or `dofile` cannot open fails with `cannot open <file>: `
 and the errno's name, `ENOENT` for a missing one.
 
+`io` reads a file only where its driver defines `read_iter` and does not also define `read`, and writes
+one only where the driver defines `write_iter` and does not also define `write`. Some files that a program
+reads with `read(2)` or writes with `write(2)` therefore fail through `io`, among them `/dev/null` and
+`/dev/zero`, for reads and writes; `status`, `stat`, `cmdline` and `maps` under `/proc/<pid>`, for reads;
+and every file under `/proc` but those of `/proc/sys`, for writes. On these, `file:read` and `file:write`
+return `nil`, `EINVAL` and `22`, and the kernel logs a rate-limited `not supported for file` warning.
+
 Lunatik **modifies** the following identifiers:
 * [\_VERSION](https://www.lua.org/manual/5.5/manual.html#pdf-_VERSION): is defined as `"Lua 5.5-kernel"`.
 * [`collectgarbage("count")`](https://www.lua.org/manual/5.5/manual.html#pdf-collectgarbage): returns the total memory in use by Lua in **bytes**, instead of _Kbytes_.

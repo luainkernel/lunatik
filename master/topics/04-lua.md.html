@@ -236,6 +236,13 @@ A file <a href="https://www.lua.org/manual/5.5/manual.html#pdf-loadfile">loadfil
 <code>EINVAL</code> for a directory. A file <a href="https://www.lua.org/manual/5.5/manual.html#pdf-loadfile">loadfile</a> or <a href="https://www.lua.org/manual/5.5/manual.html#pdf-dofile">dofile</a> cannot open fails with <code>cannot open &lt;file&gt;: </code>
 and the errno&rsquo;s name, <code>ENOENT</code> for a missing one.</p>
 
+<p><a href="https://www.lua.org/manual/5.5/manual.html#6.8">io</a> reads a file only where its driver defines <code>read_iter</code> and does not also define <code>read</code>, and writes
+one only where the driver defines <code>write_iter</code> and does not also define <code>write</code>. Some files that a program
+reads with <code>read(2)</code> or writes with <code>write(2)</code> therefore fail through <a href="https://www.lua.org/manual/5.5/manual.html#6.8">io</a>, among them <code>/dev/null</code> and
+<code>/dev/zero</code>, for reads and writes; <code>status</code>, <code>stat</code>, <code>cmdline</code> and <code>maps</code> under <code>/proc/&lt;pid&gt;</code>, for reads;
+and every file under <code>/proc</code> but those of <code>/proc/sys</code>, for writes. On these, <a href="https://www.lua.org/manual/5.5/manual.html#pdf-file:read">file:read</a> and <a href="https://www.lua.org/manual/5.5/manual.html#pdf-file:write">file:write</a>
+return <code>nil</code>, <code>EINVAL</code> and <code>22</code>, and the kernel logs a rate-limited <code>not supported for file</code> warning.</p>
+
 <p>Lunatik <strong>modifies</strong> the following identifiers:
 * <a href="https://www.lua.org/manual/5.5/manual.html#pdf-_VERSION">_VERSION</a>: is defined as <code>&quot;Lua 5.5-kernel&quot;</code>.
 * <a href="https://www.lua.org/manual/5.5/manual.html#pdf-collectgarbage"><code>collectgarbage(&quot;count&quot;)</code></a>: returns the total memory in use by Lua in <strong>bytes</strong>, instead of <em>Kbytes</em>.
@@ -316,7 +323,7 @@ raise <code>not allowed once the runtime is armed</code>, and <a href="https://w
 <a href="../../5.1/topics/04-lua.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/04-lua.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 21:12:56</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:21:45</span>
 </div>
 </footer>
 </body>
