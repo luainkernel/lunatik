@@ -1,5 +1,5 @@
 /*
-* SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+* SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 * SPDX-License-Identifier: MIT OR GPL-2.0-only
 */
 
@@ -192,11 +192,10 @@ static luaprobe_t *luaprobe_find(struct hlist_head *kprobes, const luaprobe_t *s
 	return NULL;
 }
 
-static luaprobe_t *luaprobe_register(lua_State *L, lunatik_object_t *runtime, const luaprobe_t *spec)
+static luaprobe_t *luaprobe_create(lua_State *L, lunatik_object_t *runtime, const luaprobe_t *spec)
 {
 	luaprobe_t *probe = lunatik_checkalloc(L, sizeof(luaprobe_t));
 	struct kprobe *kp = &probe->kp;
-	int ret;
 
 	*probe = *spec;
 	probe->runtime = runtime;
@@ -209,13 +208,29 @@ static luaprobe_t *luaprobe_register(lua_State *L, lunatik_object_t *runtime, co
 			lunatik_enomem(L);
 		}
 	}
+	return probe;
+}
 
+static void luaprobe_register(lua_State *L, lunatik_object_t *object, struct hlist_head *kprobes)
+{
+	luaprobe_t *probe = (luaprobe_t *)object->private;
+	struct kprobe *kp = &probe->kp;
+	int ret;
+
+	if (kp->pre_handler != NULL) /* another runtime of the set registered it */
+		return;
+
+	kp->pre_handler = luaprobe_pre_handler;
 	if ((ret = register_kprobe(kp)) != 0) {
-		kfree(kp->symbol_name);
-		lunatik_free(probe);
+		kp->pre_handler = NULL; /* the kernel has nothing for luaprobe_delete to unregister */
+		lunatik_stopobject(L, object); /* left to the collector, the handle would hold its runtime */
 		lunatik_throw(L, ret);
 	}
-	return probe;
+
+	if (kprobes != NULL) { /* the set holds only what the kernel took */
+		kref_get(&probe->kref);
+		hlist_add_head(&probe->node, kprobes);
+	}
 }
 
 static void luaprobe_free(struct kref *kref)
@@ -437,18 +452,16 @@ static void luaprobe_checkspec(lua_State *L, int ix, luaprobe_t *spec)
 	if (lua_islightuserdata(L, ix))
 		spec->requested = spec->kp.addr = lua_touserdata(L, ix);
 	else
-		spec->kp.symbol_name = luaL_checkstring(L, ix); /* anchored at ix until luaprobe_register copies it */
+		spec->kp.symbol_name = luaL_checkstring(L, ix); /* anchored at ix until luaprobe_create copies it */
 }
 
-static luaprobe_t *luaprobe_share(lua_State *L, lunatik_object_t *percpu, const luaprobe_t *spec)
+static luaprobe_t *luaprobe_share(lua_State *L, lunatik_object_t *percpu, struct hlist_head *kprobes,
+	const luaprobe_t *spec)
 {
-	struct hlist_head *kprobes = lunatik_percpudata(L, &luaprobe_kprobes_class, sizeof(struct hlist_head))->private;
 	luaprobe_t *probe = luaprobe_find(kprobes, spec);
 
-	if (probe == NULL) {
-		probe = luaprobe_register(L, percpu, spec);
-		hlist_add_head(&probe->node, kprobes);
-	}
+	if (probe == NULL)
+		return luaprobe_create(L, percpu, spec);
 	else if (lunatik_getregistry(L, probe) != LUA_TNIL)
 		luaL_error(L, "probe already registered");
 	else if (spec->kp.post_handler != probe->kp.post_handler)
@@ -462,7 +475,7 @@ static luaprobe_t *luaprobe_share(lua_State *L, lunatik_object_t *percpu, const 
 
 static luaprobe_t *luaprobe_own(lua_State *L, lunatik_object_t *runtime, const luaprobe_t *spec)
 {
-	luaprobe_t *probe = luaprobe_register(L, runtime, spec);
+	luaprobe_t *probe = luaprobe_create(L, runtime, spec);
 
 	lunatik_getobject(runtime); /* a percpu object is held by its data; a plain runtime is held here */
 	return probe;
@@ -473,7 +486,7 @@ static const char *const luaprobe_handlers[] = {"pre", "post", NULL};
 static int luaprobe_new(lua_State *L)
 {
 	lunatik_checkarmed(L);
-	luaprobe_t spec = {.kp = {.pre_handler = luaprobe_pre_handler}};
+	luaprobe_t spec = {};
 	luaprobe_checkspec(L, 1, &spec);
 	luaL_checktype(L, 2, LUA_TTABLE); /* handlers */
 	lunatik_checkcallbacks(L, 2, luaprobe_handlers);
@@ -482,16 +495,18 @@ static int luaprobe_new(lua_State *L)
 	lua_pop(L, 1);
 	lunatik_object_t *runtime = lunatik_checkruntime(L, luaprobe_class.name, LUNATIK_OPT_HARDIRQ);
 	lunatik_object_t *percpu = lunatik_getpercpu(L);
+	struct hlist_head *kprobes = percpu == NULL ? NULL :
+		lunatik_percpudata(L, &luaprobe_kprobes_class, sizeof(struct hlist_head))->private;
 
 	if (!luaprobe_hasregs(L))
 		luaprobe_newregs(L);
 
 	lunatik_object_t *object = lunatik_newobject(L, &luaprobe_class, 0, LUNATIK_OPT_NONE);
 
-	object->private = percpu != NULL ? luaprobe_share(L, percpu, &spec) : luaprobe_own(L, runtime, &spec);
+	object->private = percpu != NULL ? luaprobe_share(L, percpu, kprobes, &spec) : luaprobe_own(L, runtime, &spec);
 
-	/* register_kprobe already ran: lunatik_run drops every hit until the runtime is ready */
 	lunatik_registerobject(L, 2, object); /* keyed by the kprobe, which is what the handler looks up */
+	luaprobe_register(L, object, kprobes); /* last: a raise in lunatik_registerobject must leave no kprobe */
 	return 1; /* object */
 }
 

@@ -2155,6 +2155,24 @@ from a pid namespace other than the initial one, whose pids are not the ones
   load generator per CPU; `lunatik stop` must complete within 30 s with no
   kernel errors under concurrent handler firings.
 
+- **nested**: a `probe.new` that raises leaves no kprobe, and no handlers
+  table, of its own. To make it raise partway, a script recurses through `pcall`
+  up to Lua's limit on nested C calls and, as the recursion unwinds, calls
+  `probe.new` at the first level that leaves it room to start. It does so from
+  eight starting depths, each with its own target, so that at least one call
+  raises `C stack overflow` after it has stored the handlers table. Three cases
+  then count the kernel's kprobes: in a plain runtime and in a percpu script,
+  both with the collector stopped, there is one for each target whose
+  `probe.new` succeeded; and in a percpu script whose other runtimes registered
+  every target before the last runtime's calls raised, all of those kprobes stay.
+  A fourth case probes a symbol the kernel does not have, in a plain runtime and
+  in a percpu script: `probe.new` is refused with `ENOENT`, its handlers table can
+  be collected, and a second call that adds a `post` handler is refused with
+  `ENOENT` too. A fifth makes one such call with the collector stopped and checks,
+  through a kprobe on `luaprobe_release`, that the probe object is released before
+  the script returns. The first three cases skip where debugfs does not list the
+  kprobes, the third also with one possible CPU, and the fifth where the kprobe on
+  `luaprobe_release` cannot be placed.
 - **percpu_probe**: the runtimes of a percpu script share one kprobe on
   the `personality` syscall: a pinned call of the test's, made between two of
   another task that the handlers, reading the task's `comm`, do not count, is
