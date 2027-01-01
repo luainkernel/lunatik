@@ -1631,7 +1631,8 @@ preserves the value because a constructor reached from inside the callback must 
 
 <p>Creates a new object by calling <code>new_fn(L, ...)</code>, stores it in <code>LUA_REGISTRYINDEX</code> keyed by
 the returned pointer, sets <code>obj-&gt;field</code> to the result, and pops the userdata from the stack.
-Defined as a macro.</p>
+A call that raises leaves <code>obj-&gt;field</code> as it was, so the field must be <code>NULL</code> before the call:
+<a href="#lunatik_detach"><code>lunatik_detach</code></a> then has no object to unregister. Defined as a macro.</p>
 
 <h3 id="lunatik_detach">lunatik_detach</h3>
 
@@ -2995,7 +2996,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 12:37:16</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 12:42:16</span>
 </div>
 </footer>
 </body>
