@@ -1,6 +1,6 @@
 #
 # SPDX-FileCopyrightText: (c) 2025-2026 Physic69 <162324988+Physic69@users.noreply.github.com>
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 
@@ -130,6 +130,8 @@ jobs:
         done
         # luaebpf's own Makefile installs its command, without which its suite skips every case
         test -x "$dest/bin/luaebpf" || { echo "make install installed no luaebpf"; exit 1; }
+        # what the CLI's Lua requires; lunatik's come before luaebpf, which would answer them from copies of its own
+        LUA_PATH="$dest/share/?.lua;$dest/share/?/init.lua" LUA_CPATH="$dest/lib/?.so" lua5.5 -e 'for _, name in ipairs({"crater.command", "crater.shell", "lunatik.modules", "lunatik.class", "luaebpf", "luaebpf.links", "luaebpf.loader", "luaebpf.pins"}) do require(name) end'
         # where a program file compiled by hand goes, on an install that compiled none
         test -d "$dest/bpf" || { echo "make install made no directory for compiled objects"; exit 1; }
         # the objects an earlier install compiled there, and those compiled by hand, which a second install keeps
