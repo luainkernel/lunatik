@@ -464,9 +464,10 @@ static int luahid_register(lua_State *L)
 	driver->remove = luahid_remove;
 	driver->driver.probe_type = PROBE_FORCE_SYNCHRONOUS; /* an async worker's probe is no replay */
 
-	hid->runtime = lunatik_checkruntime(L, luahid_class.name, luahid_class.opt);
-	lunatik_getobject(hid->runtime);
+	lunatik_object_t *runtime = lunatik_checkruntime(L, luahid_class.name, luahid_class.opt);
 	lunatik_attach(L, hid, data, luadata_new, LUNATIK_OPT_SINGLE);
+	hid->runtime = runtime;
+	lunatik_getobject(runtime);
 	lunatik_registerobject(L, 1, object);
 
 	int ret;
