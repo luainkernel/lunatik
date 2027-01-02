@@ -72,8 +72,8 @@ designed, and every one of the curation mistakes worth catching (sentinels that 
 `nf_nat_setup_info` ignores, bit positions dressed as masks) is only visible once you know who reads
 the table.
 
-Deliverables: `crater/autogen/specs.lua` entries for the four conntrack tables, plus whatever small
-`crater/autogen.lua` change the `IPS_*` prefix collision needs.
+Deliverables: `crater/generator/specs.lua` entries for the four conntrack tables, plus whatever small
+`crater/generator/autogen.lua` change the `IPS_*` prefix collision needs (`api.md`).
 
 ### Phase 1: read the connection
 

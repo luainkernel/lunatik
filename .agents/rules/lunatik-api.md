@@ -4,6 +4,7 @@ paths:
   - "**/lunatik*.c"
   - "**/lunatik*.h"
   - "**/autogen/**"
+  - "**/crater/generator/**"
 ---
 
 # The API a script of Lunatik sees
@@ -29,7 +30,7 @@ on it, and not by a flag on the runtime and refusals in every binding.
   `lunatik_throw`.
 * A `linux.*` table of Lunatik holds only names a kernel header defines, keyed by the name without its
   prefix, one table per kernel family; a hook's verdict table is `action`. `linux.errno` keeps the `E`,
-  the name `linux.errname` gives, and its spec in Lunatik's `crater/autogen/specs.lua` says so with
+  the name `linux.errname` gives, and its spec in Lunatik's `crater/generator/specs.lua` says so with
   `strip = false`. A constant with no kernel name behind it, one the binding defines itself, is built at the
   binding's opener beside the C that reads it, under the module's own name, as `fsnotify.action` is.
 * A top-level name belongs to a binding or to Lunatik (`lunatik`, `linux`, `examples`, `tests`), and

@@ -145,8 +145,8 @@ through without requiring it, a library that requires it, as `netlink` reaches `
 a binding that builds its objects for a callback, as `netfilter` and `tc` hand an `skb`. A change to the
 runner adds the examples a README starts with the CLI verb whose function it touches. A move of the `crater/`
 submodule adds the modules of its `lib/` that differ between the two commits, and the `linux.*` tables whose
-specs, their entries in `crater/autogen/specs.lua`, differ, read in the submodule's own history: a checkout that
-lacks either commit is told so, and Lunatik's `consumers-guard.sh` and the harness's `pr-body-guard.sh` refuse
+specs, their entries in `crater/generator/specs.lua`, differ, read in the submodule's own history: a checkout
+that lacks either commit is told so, and Lunatik's `consumers-guard.sh` and the harness's `pr-body-guard.sh` refuse
 the write. The CI annotation reads the files a pull request adds or modifies, so a deleted module is named by
 the guard and the pull request's preparation, which read the whole diff. `examples-touched.sh` and `consumers.sh`
 read the change from `CHECK_BASE` in the working tree, where the preparation, the review and the CI hold
