@@ -1041,8 +1041,10 @@ Stores the value at `ix`, typically the options table holding the callback, unde
 `object->private`, where a handler reads it with `lunatik_getregistry(L, private)`, and the
 userdata on top of the stack, which must be `object`'s, under the key `object`, keeping it from
 collection until `lunatik_unregisterobject`. When it raises, for lack of memory or with
-`C stack overflow`, it keeps neither value. Call it with the object's userdata on top, as right
-after `lunatik_newobject`.
+`C stack overflow`, it keeps neither value and closes the object as
+[`lunatik_closeprivate`](#lunatik_closeprivate) does, so the class's `release` runs on the calling
+task before the raise. Call it with the object's userdata on top, as right after `lunatik_newobject`,
+once `release` can take the object as it is, and where `release` may run.
 
 ### lunatik\_registerhandle
 ```C
@@ -1052,7 +1054,8 @@ Does what [`lunatik_registerobject`](#lunatik_registerobject) does under keys th
 value at `ix` goes under `private` and the userdata on top of the stack under `key`. It is for a
 handler the kernel gives `key` and not the object, which it then reads with
 [`lunatik_getregistryobject`](#lunatik_getregistryobject). When it raises, `private` holds nothing and
-`key` what it held before the call. The binding clears each key with
+`key` what it held before the call, and the object on top of the stack is closed the same way. The
+binding clears each key with
 [`lunatik_unregister`](#lunatik_unregister).
 
 ### lunatik\_unregisterobject
@@ -1062,17 +1065,6 @@ void lunatik_unregisterobject(lua_State *L, lunatik_object_t *object);
 Clears the registry entries keyed by `object->private` and by `object`, so the userdata may be
 collected.
 
-### lunatik\_unregisterthrow
-```C
-void lunatik_unregisterthrow(lua_State *L, lunatik_object_t *object, int ret);
-```
-Clears the registry entries as [`lunatik_unregisterobject`](#lunatik_unregisterobject) does, then raises
-`ret` through [`lunatik_throw`](#lunatik_throw), which does not return. Call it in a binding that anchored
-an object and then got an errno, from the kernel or from a lock: the entries go first, since pushing the
-errno's name can raise for lack of memory. Call it as well for an object stored only under the key `object`,
-with [`lunatik_register`](#lunatik_register): clearing the key `object->private`, which holds no entry, does
-nothing and allocates nothing.
-
 ### lunatik\_stopobject
 ```C
 void lunatik_stopobject(lua_State *L, lunatik_object_t *object);
@@ -1081,6 +1073,25 @@ Stops an object `lunatik_registerobject` anchored: clears its registry entries, 
 [`lunatik_unregisterobject`](#lunatik_unregisterobject) does, and closes its private through
 [`lunatik_closeprivate`](#lunatik_closeprivate). An object already stopped, whose private is
 `NULL`, is left as it is, so a `stop` built on it is idempotent.
+
+### lunatik\_thrower
+```C
+void lunatik_thrower(lua_State *L, int ret, undo, lunatik_object_t *object);
+```
+Calls `undo(L, object)`, then raises `ret` through [`lunatik_throw`](#lunatik_throw), which does not
+return. Defined as a macro, which reads `ret` after `undo` has run, so `ret` must not read what `undo`
+frees. Call it in a binding that anchored an object and then got an errno, from the kernel or from a
+lock: `undo` goes first, since pushing the errno's name can raise for lack of memory. `undo` is one of:
+
+* [`lunatik_stopobject`](#lunatik_stopobject), in a constructor the kernel refused: the script never
+  gets the handle, and one left to the collector keeps what it holds, a reference to its runtime among
+  it, until a collection that may never come. The class's `release` runs on the calling task before the
+  raise, so call it where `release` may run, and `release` must take an object the kernel did not
+  register.
+* [`lunatik_unregisterobject`](#lunatik_unregisterobject), for a handle that holds nothing yet, which it
+  leaves to the collector. It serves as well an object stored only under the key `object`, with
+  [`lunatik_register`](#lunatik_register): clearing the key `object->private`, which holds no entry, does
+  nothing and allocates nothing.
 
 ### lunatik\_getregistry
 ```C

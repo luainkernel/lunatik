@@ -316,7 +316,7 @@ static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *w
 
 	if ((ret = luafsnotify_kernpath(L, pathname, &path)) != 0) {
 		lunatik_free(mark);
-		lunatik_unregisterthrow(L, object, ret);
+		lunatik_thrower(L, ret, lunatik_unregisterobject, object);
 	}
 
 	fsnotify_init_mark(&mark->mark, watch->group);
@@ -330,7 +330,7 @@ static luafsnotify_mark_t *luafsnotify_attachmark(lua_State *L, luafsnotify_t *w
 
 	if (ret != 0) {
 		fsnotify_put_mark(&mark->mark); /* frees through free_mark */
-		lunatik_unregisterthrow(L, object, ret);
+		lunatik_thrower(L, ret, lunatik_unregisterobject, object);
 	}
 
 	list_add(&mark->entry, &watch->marks);

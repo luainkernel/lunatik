@@ -570,9 +570,9 @@ each script allocates before its cases, and where its configuration lacks
 - **duplicate**: a second `device.new()` under the name of a live device raises
   `EEXIST`, which `device_create` returns after the second driver's table is in
   the Lua registry, and keeps nothing: that table, which the script holds only
-  weakly, is collected, and `/proc/devices` lists one region under the name, the
-  live device's. The kernel logs the duplicate with a call trace, which fails no
-  case.
+  weakly, is collected, and, in a script whose collector is stopped,
+  `/proc/devices` lists one region under the name, the live device's. The kernel
+  logs the duplicate with a call trace, which fails no case.
 
 ### dmesg
 
@@ -904,9 +904,9 @@ permission mark allows and only asks whether the mask is taken.
   `mark:mask` adds and writes nothing; a mark refused with `EEXIST` writes, adds
   and drops the handle; one on a missing path writes and drops it; `mark:mask`
   of a file moved away drops it; and so does a mark's `stop`. Each of the three
-  steps that fail drops the handle with two writes, as `lunatik_unregisterthrow`
-  clears two keys, and the `stop` with one. Skips where one of the two cannot be
-  probed.
+  steps that fail drops the handle with two writes, as
+  `lunatik_unregisterobject` clears two keys, and the `stop` with one. Skips
+  where one of the two cannot be probed.
 
 - **inside**: a mark stopped, and a mark's mask set, from inside the callback,
   which runs in fsnotify's SRCU read section and takes the group's mark mutex
@@ -1122,18 +1122,14 @@ after the watch is stopped.
   `report_fixup`, `raw_event` or `remove` that holds a string or a boolean is
   refused with `function expected` and the field's name. Skips when the kernel
   has no HID bus.
-- **refused**: a driver the kernel refuses with `EBUSY`, collected once its
-  runtime is armed, is released on a kernel worker, which leaves the runtime's
-  Lua state alone. A softirq runtime collects one refused driver in its body,
-  where a probe on `luadata_release` reads its data object freed at the next
-  collection, catches the raise of another with its collector
-  stopped and is resumed twice to run a full collection under its lock, the
-  second time once the release has returned; a probe on `luahid_release` reads
-  that release on a kworker, and the one on `luadata_release` reads that
-  driver's data object freed when the runtime stops, by the task that stops it,
-  and not on a kworker at the second collection. Skips where the two functions
-  cannot be probed. A build without the fix writes the state from the worker
-  with no lock, so run it only over the build it came with.
+- **refused**: a driver the kernel refuses with `EBUSY` is released at the
+  refusal, so that its runtime can close without waiting for a collection. A
+  softirq runtime, its collector stopped, registers a driver and then another
+  under the same name; a probe on `luahid_release` reads the refused one
+  released when the script returns. The runtime is then resumed to run a full
+  collection, and a probe on `luadata_release` reads the refused driver's data
+  object freed while the runtime runs. Skips where the two functions cannot be
+  probed.
 - **idtable_leak**: an `id_table` whose entries raise from `__index` leaves
   nothing allocated behind. The refusal is repeated until what a leak would
   hold is tens of MiB in `SUnreclaim`, and the script then holds as many
@@ -2175,7 +2171,7 @@ from a pid namespace other than the initial one, whose pids are not the ones
   up to Lua's limit on nested C calls and, as the recursion unwinds, calls
   `probe.new` at the first level that leaves it room to start. It does so from
   eight starting depths, each with its own target, so that at least one call
-  raises `C stack overflow` after it has stored the handlers table. Three cases
+  raises `C stack overflow` as it stores its handle. Three cases
   then count the kernel's kprobes: in a plain runtime and in a percpu script,
   both with the collector stopped, there is one for each target whose
   `probe.new` succeeded; and in a percpu script whose other runtimes registered
@@ -2185,9 +2181,11 @@ from a pid namespace other than the initial one, whose pids are not the ones
   be collected, and a second call that adds a `post` handler is refused with
   `ENOENT` too. A fifth makes one such call with the collector stopped and checks,
   through a kprobe on `luaprobe_release`, that the probe object is released before
-  the script returns. The first three cases skip where debugfs does not list the
-  kprobes, the third also with one possible CPU, and the fifth where the kprobe on
-  `luaprobe_release` cannot be placed.
+  the script returns. A sixth counts, through the same kprobe, the probe objects
+  released while the plain runtime of the first case runs: one for each call that
+  raised. The first three cases and the sixth skip where debugfs does not list the
+  kprobes, the third also with one possible CPU, and the fifth and the sixth where
+  the kprobe on `luaprobe_release` cannot be placed.
 - **percpu_probe**: the runtimes of a percpu script share one kprobe on
   the `personality` syscall: a pinned call of the test's, made between two of
   another task that the handlers, reading the task's `comm`, do not count, is
@@ -2682,18 +2680,19 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   process-context class, handed to a softirq runtime, none of them running the
   body, which raises. The hardirq row skips on `CONFIG_PREEMPT_RT`.
 
-- **registerobject**: a registration that raises after it stored its callback
-  takes the callback out of the registry. The handle's store runs in a protected
+- **registerobject**: a registration that raises as it stores its handle keeps no
+  callback and closes the handle at the raise. Both stores run in one protected
   call, which raises "C stack overflow" near the bound on nested C calls, and no
   allocation is failed. The read of a device recurses through `pcall` from eight
   starting depths, calling `fsnotify.watch` at each level, and answers how many
   callbacks of the calls that raised a full collection leaves, which is none;
-  kprobes on `lunatik_lua_rawsetp` and `lunatik_lua_pcallk` show that a raise came
-  between the two stores. A `netfilter.register`, whose handle is stored under
-  the hook, writes one key, then the hook's in a protected call, and reaches
-  `nf_register_net_hook` with no other store; the order is read and nothing
-  raises, and the case skips without `luanetfilter`. Skips without `luafsnotify`
-  or where one of the functions cannot be probed.
+  kprobes on `lunatik_lua_rawsetp` and `lunatik_lua_pcallk` show a raise at that
+  call clearing the key the callback goes under and then the key of the watch's
+  event, which the release of the watch drops. A `netfilter.register`, whose
+  handle is stored under the hook, writes both keys in its protected call and
+  reaches `nf_register_net_hook`; the order is read and nothing raises, and the
+  case skips without `luanetfilter`. Skips without `luafsnotify` or where one of
+  the functions cannot be probed.
 
 ### scx
 
@@ -3583,7 +3582,7 @@ Regression tests for `luathread`.
   suspended runtime, one on a stopped runtime, and one killed as it waits for a
   running runtime's lock. Each writes the registry, creates no thread, and writes
   the registry again to take the thread out, the killed one twice, as
-  `lunatik_unregisterthrow` clears two keys. Skips where one of the two functions
+  `lunatik_unregisterobject` clears two keys. Skips where one of the two functions
   cannot be probed. No case covers taking the thread out after the kernel fails to
   create it, as nothing here makes the kernel fail.
 

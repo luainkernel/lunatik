@@ -691,36 +691,35 @@ static inline void lunatik_tryregister(lua_State *L, const void *key, lua_CFunct
 	lunatik_checkregister(L, key, lunatik_cpcall(L, f, ctx));
 }
 
-static inline int lunatik_storehandle(lua_State *L)
+static inline int lunatik_sethandle(lua_State *L)
 {
-	lua_rawsetp(L, LUA_REGISTRYINDEX, lua_touserdata(L, 1));
+	/* stack: key, private, handle, value */
+	lua_rawsetp(L, LUA_REGISTRYINDEX, lua_touserdata(L, 2)); /* pop value */
+	lua_rawsetp(L, LUA_REGISTRYINDEX, lua_touserdata(L, 1)); /* pop handle */
 	return 0;
 }
 
 static inline void lunatik_registerhandle(lua_State *L, int ix, const void *private, const void *key)
 {
-	lunatik_register(L, ix, private);
-	lua_pushcfunction(L, lunatik_storehandle);
+	ix = lua_absindex(L, ix);
+	lua_pushcfunction(L, lunatik_sethandle);
 	lua_pushlightuserdata(L, (void *)key);
-	lua_pushvalue(L, -3); /* handle */
-	lunatik_checkregister(L, private, lua_pcall(L, 2, 0, 0)); /* a raise leaves the script no handle to stop */
+	lua_pushlightuserdata(L, (void *)private);
+	lua_pushvalue(L, -4); /* handle */
+	lua_pushvalue(L, ix);
+	if (lua_pcall(L, 4, 0, 0) != LUA_OK) {
+		lunatik_unregister(L, private);
+		lunatik_closeprivate(lunatik_toobject(L, -2)); /* a raise leaves the script no handle to stop */
+		lua_error(L);
+	}
 }
 
-static inline void lunatik_registerobject(lua_State *L, int ix, lunatik_object_t *object)
-{
-	lunatik_registerhandle(L, ix, object->private, object);
-}
+#define lunatik_registerobject(L, ix, object)	lunatik_registerhandle((L), (ix), (object)->private, (object))
 
 static inline void lunatik_unregisterobject(lua_State *L, lunatik_object_t *object)
 {
 	lunatik_unregister(L, object->private); /* remove private */
 	lunatik_unregister(L, object); /* remove object, now it might be GC'ed */
-}
-
-static inline void lunatik_unregisterthrow(lua_State *L, lunatik_object_t *object, int ret)
-{
-	lunatik_unregisterobject(L, object); /* first: pushing the errno's name can raise */
-	lunatik_throw(L, ret);
 }
 
 static inline void lunatik_stopobject(lua_State *L, lunatik_object_t *object)
@@ -730,6 +729,12 @@ static inline void lunatik_stopobject(lua_State *L, lunatik_object_t *object)
 		lunatik_closeprivate(object);
 	}
 }
+
+#define lunatik_thrower(L, ret, undo, object)					\
+do {										\
+	undo((L), (object)); /* first: pushing the errno's name can raise */	\
+	lunatik_throw((L), (ret));						\
+} while (0)
 
 static inline void lunatik_setflag(lua_State *L, const void *key, bool on)
 {

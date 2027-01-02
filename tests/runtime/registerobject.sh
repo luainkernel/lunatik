@@ -1,15 +1,15 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
-# A registration that raises after it stored its callback takes the callback out
-# of the registry, where the script has no handle to remove it with.
+# A registration that raises as it stores its handle keeps no callback and closes
+# the handle at the raise, since the script never got one to stop.
 #
-# A registration stores the callback and then its handle, the second in a
-# protected call, and takes the callback out on any error of that call. No case
-# makes the store run out of memory: the raise comes from the protected call
-# itself, "C stack overflow" near the bound on nested C calls.
+# A registration stores the callback and then its handle in one protected call,
+# and on any error of that call takes the callback out and closes the handle. No
+# case makes the store run out of memory: the raise comes from the protected call
+# itself, "C stack overflow" near the bound on nested C calls, before either store.
 #
 # - registerobject.lua, on the read of its device, recurses through pcall and at
 #   each level calls fsnotify.watch, stopping the watch it gets. It does so from
@@ -17,13 +17,14 @@
 #   and its protected call crosses it. It answers how many callbacks of the calls
 #   that raised a full collection leaves, which has to be none. Kprobes on
 #   lunatik_lua_rawsetp and lunatik_lua_pcallk, the core's symbols for the
-#   lua_rawsetp that writes the registry and for lua_pcall, show that a raise did
-#   come between the two stores: a key is written, a protected call is made, and
-#   the next write is to the same key.
+#   lua_rawsetp that writes the registry and for lua_pcall, show a raise closing
+#   its watch: the watch's event is written, the protected call is made, and the
+#   next writes clear the key the callback goes under and then the event's, which
+#   the release of the watch drops.
 # - percpu_netfilter.lua, run as a plain runtime, registers a hook, whose handle
-#   is stored under the hook: a key is written, then another in a protected call,
-#   and nf_register_net_hook comes next, with no store outside that call after the
-#   first. The order is read and nothing raises. Skips without luanetfilter.
+#   is stored under the hook: a protected call is made, then the two keys are
+#   written, and nf_register_net_hook comes next. The order is read and nothing
+#   raises. Skips without luanetfilter.
 #
 # Skips without luafsnotify, or where one of the functions cannot be probed.
 #
@@ -70,8 +71,8 @@ kept=$(cat "$DEVICE") || fail "the device did not open and read"
 ran=$(calls)
 lunatik stop "$SCRIPT" > /dev/null
 [ "$kept" = 0 ] || fail "the registry keeps $kept callbacks of registrations that raised"
-grep -qE "($KEY) !\1 " <<< "$ran" || fail "no registration raised between its two stores and took its callback out"
-ktap_pass "a registration that raises keeps no callback"
+grep -qE "($KEY) !$KEY \1 " <<< "$ran" || fail "no registration that raised closed its handle there"
+ktap_pass "a registration that raises keeps no callback and closes its handle"
 
 name="netfilter.register stores its handle in a protected call"
 if [ ! -e /sys/module/luanetfilter ]; then
@@ -83,7 +84,7 @@ else
 	run_script --context=softirq "$NETFILTER"
 	ran=$(calls)
 	lunatik stop "$NETFILTER" > /dev/null
-	grep -qE "$KEY !$KEY \|" <<< "$ran" || fail "a script that registers a hook ran: $ran"
+	grep -qE "!$KEY $KEY \|" <<< "$ran" || fail "a script that registers a hook ran: $ran"
 	ktap_pass "$name"
 fi
 

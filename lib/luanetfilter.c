@@ -174,8 +174,7 @@ static void luanetfilter_register(lua_State *L, lunatik_object_t *object, luanet
 
 	if (ret != 0) {
 		lunatik_unregister(L, hook);
-		lunatik_stopobject(L, object);
-		lunatik_throw(L, ret);
+		lunatik_thrower(L, ret, lunatik_stopobject, object);
 	}
 	hook->registered = true;
 }

@@ -249,7 +249,7 @@ static void luathread_pushargs(lua_State *L, lunatik_object_t *object, lunatik_o
 	int ret = lunatik_lockkillable(runtime);
 
 	if (ret != 0)
-		lunatik_unregisterthrow(L, object, ret);
+		lunatik_thrower(L, ret, lunatik_unregisterobject, object);
 	Lto = lunatik_isready(runtime) ? lunatik_getstate(runtime) : NULL;
 	if (Lto != NULL && nargs > 0 && (status = lunatik_copyobjects(Lto, L, LUATHREAD_ARGIX, nargs)) != LUA_OK)
 		lua_pop(Lto, 1); /* error message */
@@ -321,7 +321,7 @@ static int luathread_run(lua_State *L)
 	struct task_struct *task = kthread_create(luathread_func, object, "%s", name);
 	if (IS_ERR(task)) {
 		luathread_popargs(runtime, nargs);
-		lunatik_unregisterthrow(L, object, PTR_ERR(task));
+		lunatik_thrower(L, PTR_ERR(task), lunatik_unregisterobject, object);
 	}
 
 	lunatik_getobject(object);
