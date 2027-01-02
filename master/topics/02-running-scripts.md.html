@@ -686,10 +686,9 @@ or the command exits 1 with <code>&lt;script&gt; has no compiled program running
 other failures come at the attach, so the command exits 1 and takes back what it attached:</p>
 
 <ul>
-<li><code>couldn&apos;t attach &lt;script&gt;: &lt;other script&gt; has no program at &lt;ifname&gt;&apos;s tcx ingress or egress</code>;</li>
-<li><code>couldn&apos;t attach &lt;program&gt;: an XDP program takes no place</code>;</li>
-<li><code>couldn&apos;t attach &lt;program&gt;: No such file or directory</code>, from the kernel, where the program is at the
-other hook, ingress or egress, than those of the script the place names.</li>
+<li><code>couldn&apos;t attach &lt;script&gt;: &lt;other script&gt; has no program at &lt;ifname&gt;&apos;s tcx &lt;hook&gt;</code>, where the script
+the place names has none at the hook, <code>ingress</code> or <code>egress</code>, of a program being placed;</li>
+<li><code>couldn&apos;t attach &lt;program&gt;: an XDP program takes no place</code>.</li>
 </ul>
 
 <nav class="pager" aria-label="Guide pages">
@@ -713,7 +712,7 @@ other hook, ingress or egress, than those of the script the place names.</li>
 <a href="../../5.1/topics/02-running-scripts.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/02-running-scripts.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-02 01:07:12</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-02 01:14:53</span>
 </div>
 </footer>
 </body>
