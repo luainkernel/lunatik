@@ -37,9 +37,11 @@ crater_modules() {
 	local base head changed specs file every=""
 	read -r base head < <(git diff --submodule=short "$CHECK_BASE" $CHECK_HEAD -- crater 2>/dev/null |
 		sed -nE 's/^[-+]Subproject commit ([0-9a-f]+)$/\1/p' | paste -sd' ')
-	changed=$(git -C crater diff -U0 "$base" "$head" -- autogen/specs.lua 2>/dev/null) &&
-		specs=$(git -C crater show "$head:autogen/specs.lua" 2>/dev/null) || return 1
-	git -C crater diff --quiet "$base" "$head" -- autogen.lua autogen/lists.lua autogen/Kbuild || every=1
+	# a crater up to v0.3.0 holds autogen.lua at its root and the rest in autogen/
+	changed=$(git -C crater diff -U0 "$base" "$head" -- {autogen,generator}/specs.lua 2>/dev/null) &&
+		specs=$(git -C crater show "$head:generator/specs.lua" 2>/dev/null ||
+			git -C crater show "$head:autogen/specs.lua" 2>/dev/null) || return 1
+	git -C crater diff --quiet "$base" "$head" -- {,generator/}autogen.lua {autogen,generator}/{lists.lua,Kbuild} || every=1
 	for file in $(git -C crater diff --name-only --no-renames "$base" "$head" -- lib); do defined_modules "$file"; done
 	changed=$(sed -nE 's/^@@ -[0-9,]+ \+([0-9]+)(,([0-9]+))? @@.*/\1:\3/p' <<< "$changed" | paste -sd' ')
 	awk -v changed="$changed" -v every="$every" '
