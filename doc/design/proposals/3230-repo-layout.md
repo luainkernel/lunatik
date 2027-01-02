@@ -8,7 +8,6 @@ A proposal for #3230, from the default branches on 2027-01-01: Lunatik at `de795
 | Decision | Repository | Move | Recommended |
 |----------|------------|------|-------------|
 | D1 | Lunatik | the core leaves the root for `src/` | yes |
-| D3 | Lunatik | the generated site leaves `doc/` for `site/` | yes |
 | D4 | crater | the generator's `autogen/` becomes `generator/` | yes |
 | D5 | harness | no path moves, and the index of its scripts sorts them by kind | yes |
 
@@ -30,8 +29,8 @@ The names, in one sense in every repository:
 | `bin/` | the host commands and what only they require | nothing |
 | `tests/` | the test suite | nothing |
 | `tools/` | maintenance scripts, and in `tools/checks/` the repository's checks | nothing |
-| `doc/` | documentation written by hand | Lunatik's generated site is in it too, and crater's holds the site's template |
-| `site/` | the site LDoc generates, ignored by git | only luaebpf has it |
+| `doc/` | documentation written by hand | crater's holds the site's template |
+| `site/` | the site LDoc generates, ignored by git | nothing |
 | `autogen/` | what a build generates, ignored by git | crater's, up to v0.3.0, holds what the generator reads |
 
 ## D1. Lunatik's core leaves the root
@@ -67,27 +66,6 @@ B costs what A does.
 Recommendation: A. Over B, `src/` is the name luaebpf's compiler has from `cbd4ec9`, and the one
 lttng-modules has beside its `include/`. Over D, it takes out of the root the 11 files that
 crowd it.
-
-## D3. Lunatik's generated site leaves `doc/`
-
-`doc/` holds `capi.md`, `guide/` and `design/`, and LDoc writes its output into it too. `.gitignore`
-ignores `doc/*` and admits the sources back with five lines, so git ignores a new page anywhere else
-under `doc/`. luaebpf writes its site to `site/`.
-
-- A) LDoc writes to `site/`.
-- B) Leave it.
-
-What A costs: `dir` in `config.ld`, the `doc-site` rule, `doc.yml`, `.gitignore`, the `doc/` row of
-`AGENTS.md` and the tree rule. `doc/.tags` and `doc/.releases` stay, since crater's template reads
-them there. `doc.yml` builds each release with master's Makefile and that release's `config.ld`,
-which says `dir = 'doc'`, so `doc-site` passes `ldoc -d site`, which wins over it. The pages keep
-their addresses. The raw `capi.md`, `guide/` and `design/` stop being published, since `doc.yml`
-deploys `doc/` whole, at the root, under each version and under `master/`: no page of the site or of
-the other three repositories links them, and keeping them takes a copy step in `doc.yml`. #980, #984
-and #985 edit the module list of `config.ld`.
-
-Recommendation: A. Over B, `doc/` holds only what is written by hand, and the two repositories that
-build a site write it under one name.
 
 ## D4. crater's generator gives up the name of its output
 
@@ -162,8 +140,8 @@ sources one changes.
 
 ## What an installed Lunatik or luaebpf shows
 
-Nothing, for D1, D3, D4 and D5: the same modules, scripts and commands, at the same paths. Outside an
-install, the OpenWrt feed sees D1, and a reader of a raw file on Lunatik's site sees D3.
+Nothing, for D1, D4 and D5: the same modules, scripts and commands, at the same paths. Outside an
+install, the OpenWrt feed sees D1.
 
 crater's v0.3.0, which neither project mounts at the commits above, renames `require("class")` to
 `require("crater.class")`, and `struct` alike. A user sees that with the mount move that takes it,
@@ -176,7 +154,6 @@ Each is one pull request, and each repository builds after each, which its pull 
 | Step | Repository | What lands | After |
 |------|------------|------------|-------|
 | 3 | Lunatik | the core's C files move (D1 A or B) | best after #2909 |
-| 4 | Lunatik | the site moves to `site/` (D3) | |
 | 7 | luaebpf | the mount of a crater release that holds `generator/`, and its Makefile, in one commit | that release |
 | 8 | Lunatik | the mount of crater at that release and the one of luaebpf at 7, the Makefile and `modules.sh`, in one commit (D4) | 7 |
 | 9 | harness | the index by kind (D5) | |
