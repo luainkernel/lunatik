@@ -1,8 +1,7 @@
 # The layout of Lunatik, luaebpf, crater and the harness
 
 A proposal for #3230, from the default branches on 2027-01-01: Lunatik at `de795310`, luaebpf at
-`8e7b7c1`, crater at `c5e8775`, the harness at `6d15526`. It moves no file, and no move in it was
-built.
+`8e7b7c1`, crater at `c5e8775`, the harness at `6d15526`. It moves no file.
 
 ## The proposal
 
@@ -13,13 +12,12 @@ built.
 | D4 | crater | the generator's `autogen/` becomes `generator/` | yes |
 | D5 | harness | no path moves, and the index of its scripts sorts them by kind | yes |
 
-No recommended move changes a file that Lunatik or luaebpf installs. The directories Lunatik,
-crater and the harness are left with, the dot ones aside:
+No recommended move changes a file that Lunatik or luaebpf installs. The directories Lunatik and
+the harness are left with, the dot ones aside:
 
 | Repository | Its own | Submodules |
 |------------|---------|------------|
 | Lunatik | `bin/` `doc/` `examples/` `include/` `lib/` `src/` `tests/` `tools/` | `crater/` `harness/` `klibc/` `lua/` `luac/` `luaebpf/` |
-| crater | `doc/` `generator/` `lib/` `lunatic/` `tests/` | `harness/` |
 | harness | `tools/`, as it is | none |
 
 The names, in one sense in every repository:
@@ -34,7 +32,7 @@ The names, in one sense in every repository:
 | `tools/` | maintenance scripts, and in `tools/checks/` the repository's checks | nothing |
 | `doc/` | documentation written by hand | Lunatik's generated site is in it too, and crater's holds the site's template |
 | `site/` | the site LDoc generates, ignored by git | only luaebpf has it |
-| `autogen/` | what a build generates, ignored by git | crater's holds what the generator reads |
+| `autogen/` | what a build generates, ignored by git | crater's, up to v0.3.0, holds what the generator reads |
 
 ## D1. Lunatik's core leaves the root
 
@@ -101,23 +99,22 @@ build a site write it under one name.
 
 ## D4. crater's generator gives up the name of its output
 
-In Lunatik and luaebpf `autogen/` is build output that git ignores. In crater it is source written by
-hand, `specs.lua`, where a constant is added, among it, and `autogen.lua`, the script that reads it,
-sits at the root.
+In Lunatik and luaebpf `autogen/` is build output that git ignores. In crater up to v0.3.0 it is
+source written by hand, `specs.lua`, where a constant is added, among it, and `autogen.lua`, the
+script that reads it, sits at the root. From `0914b2e` crater holds both in `generator/`.
 
 - A) `generator/` holds `autogen.lua`, `specs.lua`, `lists.lua`, `ldoc.lua` and `Kbuild`.
 - B) Leave it.
 
-What A costs: in crater, its workflow, `specs=` of `.agents/harness.conf`, `AGENTS.md`, its test
-list and the scripts themselves. In luaebpf, the Makefile, `AGENTS.md` and a design note. In
-Lunatik, the Makefile, `AGENTS.md`, three rules, `tests/linux/run.sh`, `tools/checks/modules.sh`
-with its case, `cases/crater.sh`, and five design notes. In the harness, the message of
-`hardcoded.sh` and two case fixtures. `modules.sh` reads `autogen/specs.lua` inside the mount of
-crater, and refuses a mount where it cannot read it, so it has to name `generator/specs.lua` in the
-commit that moves the mount. The move takes a release of crater, then a mount move in each of the
-other two, whose Makefile changes in the same commit. No release of Lunatik mounts crater yet, but
-one cut before step 8 would mount a crater that still has `autogen/`, so `doc-stubs` has to keep
-that path for such a release.
+What A costs: in luaebpf, the Makefile, `AGENTS.md` and a design note. In Lunatik, the Makefile,
+`AGENTS.md`, three rules, `tests/linux/run.sh`, `tools/checks/modules.sh` with its case,
+`cases/crater.sh`, and five design notes. In the harness, the message of `hardcoded.sh` and two
+case fixtures. `modules.sh` reads `autogen/specs.lua` inside the mount of crater, and refuses a
+mount where it cannot read it, so it has to name `generator/specs.lua` in the commit that moves the
+mount. The move takes a release of crater, then a mount move in each of the other two, whose
+Makefile changes in the same commit. No release of Lunatik mounts crater yet, but one cut before
+step 8 would mount a crater that still has `autogen/`. The site builds each release with the
+Makefile of `master`, so its `doc-stubs` rule has to go on reading `autogen/` in such a release.
 
 Recommendation: A. Over B, `autogen/` means one thing in the three repositories, and the directory a
 constant is added to no longer has the name of the one a build overwrites.
@@ -190,9 +187,8 @@ Each is one pull request, and each repository builds after each, which its pull 
 | 2 | Lunatik | the public headers move to `include/`, which `Kbuild` already searches (D1 A or B) | best after #2909 and #3232 |
 | 3 | Lunatik | the core's C files move (D1 A or B) | 2, and best after #2909 |
 | 4 | Lunatik | the site moves to `site/` (D3) | |
-| 6 | crater | `generator/`, and a release (D4) | |
-| 7 | luaebpf | the mount of 6 and its Makefile, in one commit | 6 |
-| 8 | Lunatik | both mounts of 7, its Makefile and `modules.sh`, in one commit (D4) | 7 |
+| 7 | luaebpf | the mount of a crater release that holds `generator/`, and its Makefile, in one commit | that release |
+| 8 | Lunatik | the mount of crater at that release and the one of luaebpf at 7, the Makefile and `modules.sh`, in one commit (D4) | 7 |
 | 9 | harness | the index by kind (D5) | |
 | 10 | harness | `hardcoded.sh` and its fixtures name `generator/` (D4) | 8 |
 
