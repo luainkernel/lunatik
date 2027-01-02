@@ -15,14 +15,14 @@ point or an exponent, `1.5` or `1e3`, does not parse. A fraction takes fixed poi
 
 ## Lua API
 
-Lunatik **does not** support the [os](https://www.lua.org/manual/5.5/manual.html#6.9) library,
+Lunatik **does not** support the [os](https://www.lua.org/manual/5.5/manual.html#6.10) library,
 floating-point arithmetic (`__div`, `__pow`), or `debug.debug`.
 The `math` library keeps `abs`, `max`, `min`, `tointeger`, `ult`, `maxinteger` and `mininteger`.
 The rest is absent, `math.random` (use `linux.random`), `math.floor` and `math.type` (use
 `type(x) == "number"`) among them. `string.format` has no `%a`, `%e`, `%f` or `%g` conversion,
 `string.pack` and `string.unpack` have no `f` or `d` option, and their `n` is a 64-bit integer.
 
-The [io](https://www.lua.org/manual/5.5/manual.html#6.8) library is supported with the
+The [io](https://www.lua.org/manual/5.5/manual.html#6.9) library is supported with the
 following limitations: there are no default streams (`io.stdin`, `io.stdout`, `io.stderr`),
 no default input/output (`io.read`, `io.write`, `io.input`, `io.output`), no process pipes
 (`io.popen`), no temporary files (`io.tmpfile`), and no buffering control (`file:setvbuf`).
