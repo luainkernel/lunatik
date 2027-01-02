@@ -52,7 +52,7 @@ What A costs:
 
 - Outside the C sources and the design notes, `Kbuild`, `Makefile`, `config.ld`, `.gitignore`,
   `AGENTS.md`, rules and checks name a core file that moves.
-- `code=` of `.agents/harness.conf` and five checks, `blast-radius.sh`, `core-helper.sh`,
+- `code=` of `.agents/harness.conf` and four checks, `blast-radius.sh`,
   `core-subject.sh`, `modules.sh` and `recursion.sh`, have to change with the move: they know a core
   file by its place at the root, and would go on passing while seeing none. `layout.sh` takes
   the new path, `src/lunatik_libgcc.c`, and the Layout table of `AGENTS.md` a row for `src/`.
