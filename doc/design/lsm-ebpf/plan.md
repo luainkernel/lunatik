@@ -205,9 +205,8 @@ after it assumes the operator opted into `lsm=bpf`.
 
 ## What this epic needs from the Lua to eBPF compiler
 
-The maintainer, on 2026-11-15: "quanto a LSM, deve ser registrado no documento do LSM o que
-precisaremos". What follows are needs of this epic for the compiler `doc/design/luaebpf/` plans,
-not deliverables of that plan: none of its phases builds them.
+What follows are needs of this epic for the compiler `doc/design/luaebpf/` plans, not deliverables of
+that plan: none of its phases builds them.
 
 * **An LSM program type.** `BPF_PROG_TYPE_LSM` compiled from Lua on a hook the program names,
   `lsm.program("bprm_check_security", ...)`, with the hook's arguments as struct views and a verdict
