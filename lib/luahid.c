@@ -157,15 +157,6 @@ static const lunatik_class_t luahid_class = {
 #define LUAHID_MAXIDS	(4096)
 #define LUAHID_MAXDATA	((lua_Integer)min_t(u64, ULONG_MAX, LUA_MAXINTEGER))
 
-static inline const char *luahid_checkname(lua_State *L, int ix)
-{
-	const char *name = lunatik_checkname(L, ix);
-
-	if (strlen(name) >= NAME_MAX)
-		luaL_error(L, "'name' is too long");
-	return name;
-}
-
 static void luahid_setidtable(lua_State *L, int idx, struct hid_driver *driver)
 {
 	lunatik_checkfield(L, idx, "id_table", LUA_TTABLE);
@@ -457,7 +448,7 @@ static int luahid_register(lua_State *L)
 	luaL_checktype(L, 1, LUA_TTABLE);
 	lunatik_checkcallbacks(L, 1, luahid_callbacks);
 
-	const char *name = luahid_checkname(L, 1);
+	const char *name = lunatik_checkname(L, 1, NAME_MAX);
 
 	lunatik_object_t *object = lunatik_newobject(L, &luahid_class, sizeof(luahid_t), LUNATIK_OPT_NONE);
 	luahid_t *hid = (luahid_t *)object->private;

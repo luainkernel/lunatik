@@ -421,6 +421,7 @@ static int luadevice_stop(lua_State *L)
 *   if the `name` field is missing or not a string, or if called from a percpu runtime;
 *   `bad field 'name' (empty)` if `name` is the empty string or starts with a NUL byte;
 *   `bad field 'name' (contains zeros)` if `name` holds a NUL byte anywhere else;
+*   `'name' is too long` if `name` has more than `NAME_MAX` bytes;
 *   `bad field 'mode' (number expected, got <type>)` if `mode` is present and not a number;
 *   `bad field '<field>' (function expected, got <type>)` if `open`, `read`, `write` or
 *   `release` is present and not a function;
@@ -480,7 +481,7 @@ static int luadevice_new(lua_State *L)
 	luaL_checktype(L, 1, LUA_TTABLE); /* driver */
 	lunatik_checkcallbacks(L, 1, luadevice_callbacks);
 
-	name = lunatik_checkname(L, 1);
+	name = lunatik_checkname(L, 1, NAME_MAX + 1); /* a longer name registers a device with no node */
 
 	object = lunatik_newobject(L, &luadevice_class, 0, LUNATIK_OPT_NONE);
 	luadev = (luadevice_t *)lunatik_checkzalloc(L, sizeof(luadevice_t));

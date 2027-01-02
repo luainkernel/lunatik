@@ -1241,13 +1241,14 @@ The field stays on the stack for the caller to read and pop.
 
 ### lunatik\_checkname
 ```C
-const char *lunatik_checkname(lua_State *L, int ix);
+const char *lunatik_checkname(lua_State *L, int ix, size_t maxlen);
 ```
 Pushes the field `name` of the table at `ix` and returns it as a C string, a name to hand the
 kernel. It raises as [`lunatik_checkfield`](#lunatik_checkfield) does when the field is not a string,
-`bad field 'name' (empty)` when it is empty or starts with a NUL byte, and
-`bad field 'name' (contains zeros)` when it holds a NUL byte anywhere else. The field stays on the
-stack, and the string returned is valid while it does.
+`bad field 'name' (empty)` when it is empty or starts with a NUL byte,
+`bad field 'name' (contains zeros)` when it holds a NUL byte anywhere else, and
+`'name' is too long` when it does not fit, with its terminator, in `maxlen` bytes. The field stays on
+the stack, and the string returned is valid while it does.
 
 ### lunatik\_optfield
 ```C

@@ -563,7 +563,10 @@ each script allocates before its cases, and where its configuration lacks
   logs no WARNING, which `kobject_add_internal` prints for such a name. A name
   that holds a NUL further in, `"lunatik_name_refused\0x"`, is refused with
   `bad field 'name' (contains zeros)`, and neither `/proc/devices` nor `/dev`
-  lists the part before the NUL.
+  lists the part before the NUL. A name of more than `NAME_MAX` bytes, for which
+  devtmpfs makes no node while the device still registers, is refused with
+  `'name' is too long` and leaves no region in `/proc/devices`, and a name of
+  `NAME_MAX` bytes gets its node.
 - **duplicate**: a second `device.new()` under the name of a live device raises
   `EEXIST`, which `device_create` returns after the second driver's table is in
   the Lua registry, and keeps nothing: that table, which the script holds only
