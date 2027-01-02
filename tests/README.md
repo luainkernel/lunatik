@@ -570,9 +570,9 @@ each script allocates before its cases, and where its configuration lacks
 - **duplicate**: a second `device.new()` under the name of a live device raises
   `EEXIST`, which `device_create` returns after the second driver's table is in
   the Lua registry, and keeps nothing: that table, which the script holds only
-  weakly, is collected, and `/proc/devices` lists one region under the name, the
-  live device's. The kernel logs the duplicate with a call trace, which fails no
-  case.
+  weakly, is collected, and, in a script whose collector is stopped,
+  `/proc/devices` lists one region under the name, the live device's. The kernel
+  logs the duplicate with a call trace, which fails no case.
 
 ### dmesg
 
@@ -904,9 +904,9 @@ permission mark allows and only asks whether the mask is taken.
   `mark:mask` adds and writes nothing; a mark refused with `EEXIST` writes, adds
   and drops the handle; one on a missing path writes and drops it; `mark:mask`
   of a file moved away drops it; and so does a mark's `stop`. Each of the three
-  steps that fail drops the handle with two writes, as `lunatik_unregisterthrow`
-  clears two keys, and the `stop` with one. Skips where one of the two cannot be
-  probed.
+  steps that fail drops the handle with two writes, as
+  `lunatik_unregisterobject` clears two keys, and the `stop` with one. Skips
+  where one of the two cannot be probed.
 
 - **inside**: a mark stopped, and a mark's mask set, from inside the callback,
   which runs in fsnotify's SRCU read section and takes the group's mark mutex
@@ -1122,18 +1122,14 @@ after the watch is stopped.
   `report_fixup`, `raw_event` or `remove` that holds a string or a boolean is
   refused with `function expected` and the field's name. Skips when the kernel
   has no HID bus.
-- **refused**: a driver the kernel refuses with `EBUSY`, collected once its
-  runtime is armed, is released on a kernel worker, which leaves the runtime's
-  Lua state alone. A softirq runtime collects one refused driver in its body,
-  where a probe on `luadata_release` reads its data object freed at the next
-  collection, catches the raise of another with its collector
-  stopped and is resumed twice to run a full collection under its lock, the
-  second time once the release has returned; a probe on `luahid_release` reads
-  that release on a kworker, and the one on `luadata_release` reads that
-  driver's data object freed when the runtime stops, by the task that stops it,
-  and not on a kworker at the second collection. Skips where the two functions
-  cannot be probed. A build without the fix writes the state from the worker
-  with no lock, so run it only over the build it came with.
+- **refused**: a driver the kernel refuses with `EBUSY` is released at the
+  refusal, so that its runtime can close without waiting for a collection. A
+  softirq runtime, its collector stopped, registers a driver and then another
+  under the same name; a probe on `luahid_release` reads the refused one
+  released when the script returns. The runtime is then resumed to run a full
+  collection, and a probe on `luadata_release` reads the refused driver's data
+  object freed while the runtime runs. Skips where the two functions cannot be
+  probed.
 - **idtable_leak**: an `id_table` whose entries raise from `__index` leaves
   nothing allocated behind. The refusal is repeated until what a leak would
   hold is tens of MiB in `SUnreclaim`, and the script then holds as many
@@ -3583,7 +3579,7 @@ Regression tests for `luathread`.
   suspended runtime, one on a stopped runtime, and one killed as it waits for a
   running runtime's lock. Each writes the registry, creates no thread, and writes
   the registry again to take the thread out, the killed one twice, as
-  `lunatik_unregisterthrow` clears two keys. Skips where one of the two functions
+  `lunatik_unregisterobject` clears two keys. Skips where one of the two functions
   cannot be probed. No case covers taking the thread out after the kernel fails to
   create it, as nothing here makes the kernel fail.
 

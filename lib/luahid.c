@@ -472,7 +472,7 @@ static int luahid_register(lua_State *L)
 	int ret;
 	luahid_replay(L, hid, ret = hid_register_driver(driver));
 	if (ret != 0)
-		lunatik_unregisterthrow(L, object, ret);
+		lunatik_thrower(L, ret, lunatik_stopobject, object);
 
 	hid->registered = true;
 	return 1; /* object */

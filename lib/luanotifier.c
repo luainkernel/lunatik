@@ -100,9 +100,8 @@ static void luanotifier_release(void *private)
 {
 	luanotifier_t *notifier = (luanotifier_t *)private;
 
-	/* release runs from lua_close, in process context, where unregister may sleep */
 	if (notifier->unregister)
-		notifier->unregister(&notifier->nb);
+		notifier->unregister(&notifier->nb); /* may sleep: left to the runtime's close, in process context */
 	if (notifier->runtime) /* NULL if checkruntime errored in init */
 		lunatik_putobject(notifier->runtime);
 }
@@ -113,8 +112,8 @@ static void luanotifier_release(void *private)
 * kernel chain until the owning runtime is torn down, but firings become
 * silent no-ops. This keeps `stop()` safe in any context (including hardirq)
 * since it performs no sleeping operations; the real unregistration happens
-* in `release`, which always runs in process context. A to-be-closed variable
-* holding the notifier stops it the same way.
+* as the runtime closes, in process context. A to-be-closed variable holding
+* the notifier stops it the same way.
 * @function stop
 * @treturn nil
 * @usage my_notifier:stop()
@@ -328,7 +327,7 @@ static int luanotifier_new(lua_State *L, luanotifier_register_t register_fn, lua
 	int err;
 	lunatik_registering(notifier->registrant, err = register_fn(&notifier->nb));
 	if (err != 0)
-		lunatik_unregisterthrow(L, object, err);
+		lunatik_thrower(L, err, lunatik_stopobject, object);
 
 	notifier->unregister = unregister_fn; /* release skips a block register_fn did not take */
 	return 1; /* object */

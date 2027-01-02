@@ -504,7 +504,7 @@ static int luadevice_new(lua_State *L)
 
 	device = device_create(luadevice_devclass, NULL, luadev->devt, luadev, "%s", name); /* calls devnode */
 	if (IS_ERR(device))
-		lunatik_unregisterthrow(L, object, PTR_ERR(device));
+		lunatik_thrower(L, PTR_ERR(device), lunatik_stopobject, object);
 	lua_remove(L, -2); /* remove name */
 
 	return 1; /* object */

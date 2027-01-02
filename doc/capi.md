@@ -1062,17 +1062,6 @@ void lunatik_unregisterobject(lua_State *L, lunatik_object_t *object);
 Clears the registry entries keyed by `object->private` and by `object`, so the userdata may be
 collected.
 
-### lunatik\_unregisterthrow
-```C
-void lunatik_unregisterthrow(lua_State *L, lunatik_object_t *object, int ret);
-```
-Clears the registry entries as [`lunatik_unregisterobject`](#lunatik_unregisterobject) does, then raises
-`ret` through [`lunatik_throw`](#lunatik_throw), which does not return. Call it in a binding that anchored
-an object and then got an errno, from the kernel or from a lock: the entries go first, since pushing the
-errno's name can raise for lack of memory. Call it as well for an object stored only under the key `object`,
-with [`lunatik_register`](#lunatik_register): clearing the key `object->private`, which holds no entry, does
-nothing and allocates nothing.
-
 ### lunatik\_stopobject
 ```C
 void lunatik_stopobject(lua_State *L, lunatik_object_t *object);
@@ -1081,6 +1070,25 @@ Stops an object `lunatik_registerobject` anchored: clears its registry entries, 
 [`lunatik_unregisterobject`](#lunatik_unregisterobject) does, and closes its private through
 [`lunatik_closeprivate`](#lunatik_closeprivate). An object already stopped, whose private is
 `NULL`, is left as it is, so a `stop` built on it is idempotent.
+
+### lunatik\_thrower
+```C
+void lunatik_thrower(lua_State *L, int ret, undo, lunatik_object_t *object);
+```
+Calls `undo(L, object)`, then raises `ret` through [`lunatik_throw`](#lunatik_throw), which does not
+return. Defined as a macro, which reads `ret` after `undo` has run, so `ret` must not read what `undo`
+frees. Call it in a binding that anchored an object and then got an errno, from the kernel or from a
+lock: `undo` goes first, since pushing the errno's name can raise for lack of memory. `undo` is one of:
+
+* [`lunatik_stopobject`](#lunatik_stopobject), in a constructor the kernel refused: the script never
+  gets the handle, and one left to the collector keeps what it holds, a reference to its runtime among
+  it, until a collection that may never come. The class's `release` runs on the calling task before the
+  raise, so call it where `release` may run, and `release` must take an object the kernel did not
+  register.
+* [`lunatik_unregisterobject`](#lunatik_unregisterobject), for a handle that holds nothing yet, which it
+  leaves to the collector. It serves as well an object stored only under the key `object`, with
+  [`lunatik_register`](#lunatik_register): clearing the key `object->private`, which holds no entry, does
+  nothing and allocates nothing.
 
 ### lunatik\_getregistry
 ```C

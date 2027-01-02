@@ -223,8 +223,7 @@ static void luaprobe_register(lua_State *L, lunatik_object_t *object, struct hli
 	kp->pre_handler = luaprobe_pre_handler;
 	if ((ret = register_kprobe(kp)) != 0) {
 		kp->pre_handler = NULL; /* the kernel has nothing for luaprobe_delete to unregister */
-		lunatik_stopobject(L, object); /* left to the collector, the handle would hold its runtime */
-		lunatik_throw(L, ret);
+		lunatik_thrower(L, ret, lunatik_stopobject, object);
 	}
 
 	if (kprobes != NULL) { /* the set holds only what the kernel took */
