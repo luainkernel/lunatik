@@ -1041,8 +1041,10 @@ Stores the value at `ix`, typically the options table holding the callback, unde
 `object->private`, where a handler reads it with `lunatik_getregistry(L, private)`, and the
 userdata on top of the stack, which must be `object`'s, under the key `object`, keeping it from
 collection until `lunatik_unregisterobject`. When it raises, for lack of memory or with
-`C stack overflow`, it keeps neither value. Call it with the object's userdata on top, as right
-after `lunatik_newobject`.
+`C stack overflow`, it keeps neither value and closes the object as
+[`lunatik_closeprivate`](#lunatik_closeprivate) does, so the class's `release` runs on the calling
+task before the raise. Call it with the object's userdata on top, as right after `lunatik_newobject`,
+once `release` can take the object as it is, and where `release` may run.
 
 ### lunatik\_registerhandle
 ```C
@@ -1052,7 +1054,8 @@ Does what [`lunatik_registerobject`](#lunatik_registerobject) does under keys th
 value at `ix` goes under `private` and the userdata on top of the stack under `key`. It is for a
 handler the kernel gives `key` and not the object, which it then reads with
 [`lunatik_getregistryobject`](#lunatik_getregistryobject). When it raises, `private` holds nothing and
-`key` what it held before the call. The binding clears each key with
+`key` what it held before the call, and the object on top of the stack is closed the same way. The
+binding clears each key with
 [`lunatik_unregister`](#lunatik_unregister).
 
 ### lunatik\_unregisterobject

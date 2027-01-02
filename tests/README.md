@@ -2171,7 +2171,7 @@ from a pid namespace other than the initial one, whose pids are not the ones
   up to Lua's limit on nested C calls and, as the recursion unwinds, calls
   `probe.new` at the first level that leaves it room to start. It does so from
   eight starting depths, each with its own target, so that at least one call
-  raises `C stack overflow` after it has stored the handlers table. Three cases
+  raises `C stack overflow` as it stores its handle. Three cases
   then count the kernel's kprobes: in a plain runtime and in a percpu script,
   both with the collector stopped, there is one for each target whose
   `probe.new` succeeded; and in a percpu script whose other runtimes registered
@@ -2181,9 +2181,11 @@ from a pid namespace other than the initial one, whose pids are not the ones
   be collected, and a second call that adds a `post` handler is refused with
   `ENOENT` too. A fifth makes one such call with the collector stopped and checks,
   through a kprobe on `luaprobe_release`, that the probe object is released before
-  the script returns. The first three cases skip where debugfs does not list the
-  kprobes, the third also with one possible CPU, and the fifth where the kprobe on
-  `luaprobe_release` cannot be placed.
+  the script returns. A sixth counts, through the same kprobe, the probe objects
+  released while the plain runtime of the first case runs: one for each call that
+  raised. The first three cases and the sixth skip where debugfs does not list the
+  kprobes, the third also with one possible CPU, and the fifth and the sixth where
+  the kprobe on `luaprobe_release` cannot be placed.
 - **percpu_probe**: the runtimes of a percpu script share one kprobe on
   the `personality` syscall: a pinned call of the test's, made between two of
   another task that the handlers, reading the task's `comm`, do not count, is
@@ -2678,18 +2680,19 @@ Regression tests for `lunatik_newruntime` and cross-runtime plumbing.
   process-context class, handed to a softirq runtime, none of them running the
   body, which raises. The hardirq row skips on `CONFIG_PREEMPT_RT`.
 
-- **registerobject**: a registration that raises after it stored its callback
-  takes the callback out of the registry. The handle's store runs in a protected
+- **registerobject**: a registration that raises as it stores its handle keeps no
+  callback and closes the handle at the raise. Both stores run in one protected
   call, which raises "C stack overflow" near the bound on nested C calls, and no
   allocation is failed. The read of a device recurses through `pcall` from eight
   starting depths, calling `fsnotify.watch` at each level, and answers how many
   callbacks of the calls that raised a full collection leaves, which is none;
-  kprobes on `lunatik_lua_rawsetp` and `lunatik_lua_pcallk` show that a raise came
-  between the two stores. A `netfilter.register`, whose handle is stored under
-  the hook, writes one key, then the hook's in a protected call, and reaches
-  `nf_register_net_hook` with no other store; the order is read and nothing
-  raises, and the case skips without `luanetfilter`. Skips without `luafsnotify`
-  or where one of the functions cannot be probed.
+  kprobes on `lunatik_lua_rawsetp` and `lunatik_lua_pcallk` show a raise at that
+  call clearing the key the callback goes under and then the key of the watch's
+  event, which the release of the watch drops. A `netfilter.register`, whose
+  handle is stored under the hook, writes both keys in its protected call and
+  reaches `nf_register_net_hook`; the order is read and nothing raises, and the
+  case skips without `luanetfilter`. Skips without `luafsnotify` or where one of
+  the functions cannot be probed.
 
 ### scx
 
