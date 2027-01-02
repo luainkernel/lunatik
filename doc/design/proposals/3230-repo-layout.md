@@ -9,18 +9,16 @@ built.
 | Decision | Repository | Move | Recommended |
 |----------|------------|------|-------------|
 | D1 | Lunatik | the core leaves the root for `src/` and `include/` | yes |
-| D2 | luaebpf | the compiler leaves the root for `src/` | yes |
 | D3 | Lunatik | the generated site leaves `doc/` for `site/` | yes |
 | D4 | crater | the generator's `autogen/` becomes `generator/` | yes |
 | D5 | harness | no path moves, and the index of its scripts sorts them by kind | yes |
 
-No recommended move changes a file that Lunatik or luaebpf installs. The directories each repository
-is left with, the dot ones aside:
+No recommended move changes a file that Lunatik or luaebpf installs. The directories Lunatik,
+crater and the harness are left with, the dot ones aside:
 
 | Repository | Its own | Submodules |
 |------------|---------|------------|
 | Lunatik | `bin/` `doc/` `examples/` `include/` `lib/` `src/` `tests/` `tools/` | `crater/` `harness/` `klibc/` `lua/` `luac/` `luaebpf/` |
-| luaebpf | `bin/` `doc/` `lib/` `src/` `tests/` | `crater/` `harness/` `lua/` `luac/` |
 | crater | `doc/` `generator/` `lib/` `lunatic/` `tests/` | `harness/` |
 | harness | `tools/`, as it is | none |
 
@@ -29,7 +27,7 @@ The names, in one sense in every repository:
 | Name | What it holds | What breaks it at the commits above |
 |------|---------------|-------------------------------------|
 | `lib/` | the modules other Lua asks for with `require`, and what installs among them: a kernel script in Lunatik, a program file in luaebpf, either or a command in crater | nothing |
-| `src/` | the repository's own program: Lunatik's core, luaebpf's compiler | both sit at the root |
+| `src/` | the repository's own program: Lunatik's core, luaebpf's compiler | Lunatik's core sits at the root |
 | `include/` | the headers a C file is compiled against | Lunatik's own headers sit at the root |
 | `bin/` | the host commands and what only they require | nothing |
 | `tests/` | the test suite | nothing |
@@ -81,30 +79,9 @@ What A costs:
 
 B costs what A does. C costs the `Makefile`, `AGENTS.md`, the tree rule and the same feed.
 
-Recommendation: A. Over B, `src/` is the name luaebpf's compiler takes in D2, and the one
+Recommendation: A. Over B, `src/` is the name luaebpf's compiler has from `cbd4ec9`, and the one
 lttng-modules has beside its `include/`. Over C and D, it takes out of the root the 18 files that
 crowd it, and separates a binding's headers from the core's own.
-
-## D2. luaebpf's compiler leaves the root
-
-The root holds 39 entries besides the dot files: 20 Lua modules of the package, `loader.c` and
-`bytecode.c`, beside `emit/`, which is part of the same package. `make install` takes `*.lua` from
-the root, so any Lua file put there ships with the compiler.
-
-- A) `src/` holds the modules, `emit/`, `loader.c` and `bytecode.c`. The root goes from 39 entries
-  to 17.
-- B) The same in `luaebpf/`, the package's name, as Teal and MoonScript do.
-- C) Leave it.
-
-What A costs: the Makefile's rules and install, five entries of `config.ld`, `code=` and `host=` of
-`.agents/harness.conf`, the step of `build.yml` that lists what an install holds, `AGENTS.md`, the
-luaebpf rule, two design notes and `tests/README.md`. The draft luainkernel/luaebpf#333 edits
-`writer.lua` and `emit/`. Lunatik calls luaebpf's Makefile and reads no path of the compiler, so it
-takes the move with its next mount move and edits nothing.
-
-Recommendation: A. Over B, Lunatik's checkout would show `luaebpf/luaebpf/`, a directory named as the
-one that holds it, which `harness/.agents/rules/design.md` refuses. Over C, the root says which files
-are the compiler, and a stray Lua file no longer ships.
 
 ## D3. Lunatik's generated site leaves `doc/`
 
@@ -201,7 +178,7 @@ sources one changes.
 
 ## What an installed Lunatik or luaebpf shows
 
-Nothing, for D1 to D5: the same modules, scripts and commands, at the same paths. Outside an
+Nothing, for D1, D3, D4 and D5: the same modules, scripts and commands, at the same paths. Outside an
 install, a binding built without `-I$(LUNATIK)/include` and the OpenWrt feed see D1, and a reader of
 a raw file on Lunatik's site sees D3.
 
@@ -219,7 +196,6 @@ Each is one pull request, and each repository builds after each, which its pull 
 | 2 | Lunatik | the public headers move to `include/`, which `Kbuild` already searches (D1 A or B) | best after #2909 and #3232 |
 | 3 | Lunatik | the core's C files move (D1 A or B) | 2, and best after #2909 |
 | 4 | Lunatik | the site moves to `site/` (D3) | |
-| 5 | luaebpf | the compiler moves to `src/` (D2) | |
 | 6 | crater | `generator/`, and a release (D4) | |
 | 7 | luaebpf | the mount of 6 and its Makefile, in one commit | 6 |
 | 8 | Lunatik | both mounts of 7, its Makefile and `modules.sh`, in one commit (D4) | 7 |
@@ -239,9 +215,6 @@ mounts move together.
 | lunarmodules/luasocket `9e5a5ef` | the C and the Lua of a module side by side in `src/` | `lib/` |
 | luaposix/luaposix `3355d1d` | C in `ext/`, Lua in `lib/` | `lib/` |
 | luvit/luv `f320dee` | `src/`, `tests/`, submodules in `deps/` | mounts |
-| bakpakin/Fennel `d370f8d` | the compiler in `src/fennel/` | D2 |
-| teal-language/tl `28b9e81`, leafo/moonscript `dc34a65` | the compiler in `teal/` and `moonscript/` | D2 |
-| bpftrace/bpftrace `97f0dcf`, iovisor/ply `53cd6c4` | the compiler in `src/`, tests apart | D2 |
 | libbpf/bpftool `f95a91b` | `libbpf` mounted at the root | mounts |
 | bats-core/bats-core `76427d9` | `bin/` run by hand, `libexec/` by other scripts, `lib/` sourced | D5 |
 | pre-commit/pre-commit-hooks `79a2c1e` | its hooks flat in one directory, tests in `tests/` | D5 |
