@@ -281,8 +281,8 @@ $(AUTOGEN_CONFIG): FORCE
 	@printf '%s\n' '$(AUTOGEN_KEY)' | cmp -s - $@ 2>/dev/null || \
 		printf '%s\n' '$(AUTOGEN_KEY)' > $@
 
-$(AUTOGEN_STAMP): crater/autogen.lua $(wildcard crater/autogen/*) $(AUTOGEN_CONFIG)
-	CC='$(CC)' "$(LUA)" crater/autogen.lua "$(MODULES_BUILD_PATH)" "$(KERNEL_RELEASE)" "$(CURDIR)/autogen" \
+$(AUTOGEN_STAMP): crater/generator/autogen.lua $(wildcard crater/generator/*) $(AUTOGEN_CONFIG)
+	CC='$(CC)' "$(LUA)" crater/generator/autogen.lua "$(MODULES_BUILD_PATH)" "$(KERNEL_RELEASE)" "$(CURDIR)/autogen" \
 		"lunatik $(addprefix lua,$(shell echo $(LUNATIK_MODULES) | tr A-Z a-z)) lunatik_run"
 	@touch $@
 
@@ -301,10 +301,10 @@ moontastik_uninstall_%:
 	[ $* ] || (echo "usage: make moontastik_uninstall_TARGET" ; exit 1)
 	${RM} -r ${SCRIPTS_INSTALL_PATH}/$*
 
-# the site builds an older release's tree with this file, and that release carries a generator of its own
+# the site builds past releases with this file, and those up to v5.2 hold the generator in autogen/
 doc-stubs:
 	${RM} -r lib/linux
-	"$(LUA)" $(firstword $(wildcard autogen/ldoc.lua) crater/autogen/ldoc.lua) lib/linux
+	"$(LUA)" $(firstword $(wildcard autogen/ldoc.lua) crater/generator/ldoc.lua) lib/linux
 
 # DOC_RELEASES lists the release tags the site serves, latest first, for the header's version switch
 doc-site: doc-stubs

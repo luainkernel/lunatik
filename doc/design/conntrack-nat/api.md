@@ -319,7 +319,7 @@ about the conntrack and NAT plumbing.
 
 ## Autogen additions
 
-New entries in `crater/autogen/specs.lua`, added in luainkernel/crater. **Each table lands with the phase that consumes it**, not all up
+New entries in `crater/generator/specs.lua`, added in luainkernel/crater. **Each table lands with the phase that consumes it**, not all up
 front: `linux.nf` is published API, and a table whose consumer does not exist yet freezes a shape
 before the API that uses it has been designed.
 
@@ -339,7 +339,7 @@ the most fragile source available. Add it if an API ever needs to name a manip t
 Wrinkles the contributor will hit:
 
 * `IPS_*` defines both `IPS_FOO_BIT` and `IPS_FOO`. `specs.lua` supports `exclude`, but it matches a
-  prefix, so it cannot drop the `_BIT` names. Either add suffix exclusion to `crater/autogen.lua` (small,
+  prefix, so it cannot drop the `_BIT` names. Either add suffix exclusion to `crater/generator/autogen.lua` (small,
   self contained, a good warm up task) or enumerate with `include`.
 * `IP_CT_` and `IP_CT_DIR_` share a prefix, so the `nf.ct.info` entry needs `exclude = "IP_CT_DIR_"`,
   the same way `nf.br` excludes `NF_BR_PRI_`.

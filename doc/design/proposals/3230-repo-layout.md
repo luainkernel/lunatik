@@ -69,25 +69,9 @@ crowd it.
 
 ## D4. crater's generator gives up the name of its output
 
-In Lunatik and luaebpf `autogen/` is build output that git ignores. In crater up to v0.3.0 it is
-source written by hand, `specs.lua`, where a constant is added, among it, and `autogen.lua`, the
-script that reads it, sits at the root. From `0914b2e` crater holds both in `generator/`.
-
-- A) `generator/` holds `autogen.lua`, `specs.lua`, `lists.lua`, `ldoc.lua` and `Kbuild`.
-- B) Leave it.
-
-What A costs: in luaebpf, the Makefile, `AGENTS.md` and a design note. In Lunatik, the Makefile,
-`AGENTS.md`, three rules, `tests/linux/run.sh`, `tools/checks/modules.sh` with its case,
-`cases/crater.sh`, and five design notes. In the harness, the message of `hardcoded.sh` and two
-case fixtures. `modules.sh` reads `autogen/specs.lua` inside the mount of crater, and refuses a
-mount where it cannot read it, so it has to name `generator/specs.lua` in the commit that moves the
-mount. The move takes a release of crater, then a mount move in each of the other two, whose
-Makefile changes in the same commit. No release of Lunatik mounts crater yet, but one cut before
-step 8 would mount a crater that still has `autogen/`. The site builds each release with the
-Makefile of `master`, so its `doc-stubs` rule has to go on reading `autogen/` in such a release.
-
-Recommendation: A. Over B, `autogen/` means one thing in the three repositories, and the directory a
-constant is added to no longer has the name of the one a build overwrites.
+crater holds its generator in `generator/` from v0.4.0, so what is left of D4 is in the harness, where
+the message of `hardcoded.sh` and two case fixtures still name `autogen/`: step 10 has them name
+`generator/`.
 
 ## D5. The harness's scripts
 
@@ -154,13 +138,8 @@ Each is one pull request, and each repository builds after each, which its pull 
 | Step | Repository | What lands | After |
 |------|------------|------------|-------|
 | 3 | Lunatik | the core's C files move (D1 A or B) | best after #2909 |
-| 7 | luaebpf | the mount of a crater release that holds `generator/`, and its Makefile, in one commit | that release |
-| 8 | Lunatik | the mount of crater at that release and the one of luaebpf at 7, the Makefile and `modules.sh`, in one commit (D4) | 7 |
 | 9 | harness | the index by kind (D5) | |
-| 10 | harness | `hardcoded.sh` and its fixtures name `generator/` (D4) | 8 |
-
-Steps 7 and 8 are in that order because Lunatik hands luaebpf's Makefile its own crater, so its two
-mounts move together.
+| 10 | harness | `hardcoded.sh` and its fixtures name `generator/` (D4) | |
 
 ## Projects compared
 
