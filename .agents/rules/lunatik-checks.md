@@ -11,8 +11,7 @@ paths:
 
 Lunatik's own checks live in its `tools/checks/`, beside the mount's, which
 `harness/tools/checks.md` describes: comment and LDoc style on framework files
-(`module-conventions.sh`), a sequence of calls a change adds that another C file already makes
-(`core-helper.sh`), a deferral a change adds to the core or a binding (`deferral.sh`), a recursion in
+(`module-conventions.sh`), a recursion in
 the Lua the kernel links that counts no C level and no bound names (`recursion.sh`), the classes and
 callers a changed core primitive reaches (`blast-radius.sh`), the examples that use a binding the
 change touches, which a review runs (`examples-touched.sh`), what the C library headers of `include/`
@@ -60,22 +59,6 @@ raised with the family's wording as a literal, `luaL_error(L, "not allowed ...")
 Lunatik's `guards` key names, and a local array a copy fills only for `lua_pushstring` or `lua_pushlstring` to
 read, which copy the string themselves. It annotates rather than fails, since the release-then-throw shape is not `lunatik_try`'s and the line
 between the check and the throw is what the reader decides on.
-
-`core-helper.sh` reads the lines a change adds to a C file, against `CHECK_BASE`, for three in a row
-inside a function whose calls another C file of the tree already makes in the same order, read with
-the arguments left out: the sequence is one helper, in `lunatik.h` when its calls are the core's, as `lunatik_pushfail`
-spells `lua_pushnil`, `lunatik_pusherrname` and `return 2`. It runs at edit time and over a pull request's
-diff and annotates, since two encryptions that set up one request each are two callers of the
-kernel's API and not a helper missing; the review answers each line it prints with the helper or
-the reason the calls are the kernel's sequence.
-
-`deferral.sh` reads the lines a change adds to the C of the core or a binding, against `CHECK_BASE`,
-for a deferral: an item of `lunatik_defer`, a work, an irq_work or a tasklet. A hazard is refused in
-its context before it is engineered around (`harness/.agents/rules/kernel.md`, *Hazards and refusals*),
-in Lunatik as anywhere. It runs
-at edit time and over a pull request's diff and annotates, since the core's deferred close is the
-kernel's answer to a release in atomic context; the commit body names the refusal each line it
-prints was weighed against.
 
 `recursion.sh` compiles the objects `Kbuild` links from `lua/` with the host compiler and the
 configuration `lunatic` takes, reads GCC's call graph (`-fcallgraph-info`) for its cycles, and names a

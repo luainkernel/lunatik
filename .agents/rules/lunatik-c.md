@@ -61,8 +61,8 @@ What Lunatik's C adds beside `harness/.agents/rules/c.md` and `harness/.agents/r
 * Kernel headers first, then a blank line, then `#include <lunatik.h>`. Do not remove that blank line.
 * `<lua.h>` and `<lauxlib.h>` are already pulled in by `lunatik.h`.
 * Lunatik has no floats. Do not check `lua_isinteger`.
-* A sequence two bindings spell is one helper, in `lunatik.h` when its calls are the core's, and
-  `tools/checks/core-helper.sh` names the sequence a change adds that another file already spells.
+* A sequence two bindings spell is one helper, in `include/lunatik.h` when its calls are the core's, and
+  `harness/tools/checks/core-helper.sh` names the sequence a change adds that another file already spells.
 * A secondary check that must always follow a `LUNATIK_PRIVATECHECKER` (a field that must be set,
   the class identity of the object) goes in the macro's vararg body, in the mold of `luaskb_check`;
   `L` and `ix` are in scope there. A hand written checker only when the macro's shape does not fit.
