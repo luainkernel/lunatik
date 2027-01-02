@@ -694,6 +694,7 @@ window.SEARCH_INDEX = [
 ["LUNATIK_ERR_CLOSED","topics/capi.md.html#lunatik_err_closed","Guide · Lunatik C API"],
 ["Table Fields","topics/capi.md.html#table-fields","Guide · Lunatik C API"],
 ["lunatik_checkfield","topics/capi.md.html#lunatik_checkfield","Guide · Lunatik C API"],
+["lunatik_checkname","topics/capi.md.html#lunatik_checkname","Guide · Lunatik C API"],
 ["lunatik_optfield","topics/capi.md.html#lunatik_optfield","Guide · Lunatik C API"],
 ["lunatik_checkfieldinteger","topics/capi.md.html#lunatik_checkfieldinteger","Guide · Lunatik C API"],
 ["lunatik_optcfunction","topics/capi.md.html#lunatik_optcfunction","Guide · Lunatik C API"],

@@ -341,6 +341,9 @@ hid.register({
      &ldquo;not allowed once the runtime is armed&rdquo; past the script body; from a percpu runtime; if
    required fields are missing, or <code>id_table</code> is invalid or too long; the kernel&rsquo;s errno if it
    refuses the driver, <code>EBUSY</code> for a name another driver holds on the bus;
+   <code>bad field &apos;name&apos; (empty)</code> if <code>name</code> is the empty string or starts with a NUL byte;
+   <code>bad field &apos;name&apos; (contains zeros)</code> if <code>name</code> holds a NUL byte anywhere else;
+   <code>&apos;name&apos; is too long</code> if <code>name</code> has more than <code>NAME_MAX</code> bytes;
    <code>bad field &apos;&lt;field&gt;&apos; (number expected, got &lt;type&gt;)</code> if an entry&rsquo;s <code>bus</code>, <code>group</code>, <code>vendor</code>,
    <code>product</code> or <code>driver_data</code> is present and not a number, and
    <code>bad field &apos;&lt;field&gt;&apos; (out of bounds)</code> if it is past its range;
@@ -372,7 +375,7 @@ hid.register({
 <a href="../../5.1/modules/hid.html">5.1 docs</a> ·
 <a href="../../5.0/modules/hid.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-02 01:14:53</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-02 01:38:19</span>
 </div>
 </footer>
 </body>

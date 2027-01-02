@@ -1788,6 +1788,20 @@ script body, so a script reads one message for one condition.</p>
 <code>bad field &apos;&lt;field&gt;&apos; (&lt;type&gt; expected, got &lt;type&gt;)</code> when its Lua type differs from the one given.
 The field stays on the stack for the caller to read and pop.</p>
 
+<h3 id="lunatik_checkname">lunatik_checkname</h3>
+
+<pre>
+<span class="keyword">const</span> <span class="keyword">char</span> *<span class="function-name">lunatik_checkname</span>(lua_State *L, <span class="keyword">int</span> ix, size_t maxlen);
+</pre>
+
+
+<p>Pushes the field <code>name</code> of the table at <code>ix</code> and returns it as a C string, a name to hand the
+kernel. It raises as <a href="#lunatik_checkfield"><code>lunatik_checkfield</code></a> does when the field is not a string,
+<code>bad field &apos;name&apos; (empty)</code> when it is empty or starts with a NUL byte,
+<code>bad field &apos;name&apos; (contains zeros)</code> when it holds a NUL byte anywhere else, and
+<code>&apos;name&apos; is too long</code> when it has more than <code>maxlen</code> bytes. The field stays on
+the stack, and the string returned is valid while it does.</p>
+
 <h3 id="lunatik_optfield">lunatik_optfield</h3>
 
 <pre>
@@ -3010,7 +3024,7 @@ schedules from inside the scheduler.</p>
 <a href="../../5.1/topics/capi.md.html">5.1 docs</a> ·
 <a href="../../5.0/topics/capi.md.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-02 01:14:53</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-02 01:38:19</span>
 </div>
 </footer>
 </body>
