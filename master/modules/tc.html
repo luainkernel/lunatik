@@ -313,7 +313,12 @@ callback an empty argument.</li>
  before <code>bpf_luatc_run</code>, after which the verifier has it reload its packet pointers. For the same
  reason a packet whose head a clone shares, as a packet socket&rsquo;s on ingress, is not unshared:
  <code>skb:data()</code> returns a read only view of it, and <code>skb:resize()</code> and <code>skb:checksum()</code> raise &ldquo;skb is
- not writable&rdquo;. The same <code>bpf_skb_pull_data</code> gives the packet a head of its own.
+ not writable&rdquo;. The same <code>bpf_skb_pull_data</code> gives the packet a head of its own.</p>
+
+<p> A <code>skb:resize()</code> in the callback moves the packet&rsquo;s end, and <code>skb-&gt;data_end</code> reads the new one from
+ then on. The verifier keeps the program&rsquo;s registers across a kfunc, so a packet pointer or a bounds
+ check from before <code>bpf_luatc_run</code> still holds the old end: after the call, the program reads
+ <code>skb-&gt;data</code> and <code>skb-&gt;data_end</code> again.
 
 
     <h3>Parameters</h3>
@@ -408,7 +413,7 @@ tc.<span class="function-name">attach</span>(my_traffic_shaper)
 <a href="../../5.1/modules/tc.html">5.1 docs</a> ·
 <a href="../../5.0/modules/tc.html">5.0 docs</a> ·
 MIT or GPL-2.0-only · <a href="https://github.com/luainkernel/lunatik">github.com/luainkernel/lunatik</a></span>
-<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-01 23:49:37</span>
+<span>Built with <a href="https://github.com/lunarmodules/LDoc">LDoc 1.5.0</a> · 2027-01-02 00:06:13</span>
 </div>
 </footer>
 </body>
