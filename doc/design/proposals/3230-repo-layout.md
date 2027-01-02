@@ -38,25 +38,20 @@ The names, in one sense in every repository:
 
 ## D1. Lunatik's core leaves the root
 
-The root holds 43 entries besides the dot files, and 18 of them are the core's C files and headers.
-Nothing there tells the headers a binding includes from the two only the core does, `lunatik_core.h`
-and `lunatik_defer.h`, and `include/` holds the C library's headers and not `lunatik.h`. The build
-writes `lunatik_sym.h` and `lunatik_prefix.h` between the sources. `driver.lua` sits at the root
-although it installs as `lunatik/driver`, which is `lib/lunatik/`, and `gensymbols.sh` is run by two
-Makefile rules alone.
+At `d18271d2` the root holds 41 entries besides the dot files, 18 of them the core's C files and
+headers. Nothing there tells the headers a binding includes from the two only the core does,
+`lunatik_core.h` and `lunatik_defer.h`, and `include/` holds the C library's headers and not
+`lunatik.h`. The build writes `lunatik_sym.h` and `lunatik_prefix.h` between the sources.
 
 ```
 include/              the headers it holds today, lunatik.h, lunatik_{conf,cfi,lock,fs,val,percpu}.h
                       and the generated lunatik_prefix.h
 src/                  lunatik_{aux,core,defer,fs,libgcc,obj,percpu,run,val}.c, lunatik_core.h,
                       lunatik_defer.h and the generated lunatik_sym.h
-lib/lunatik/driver.lua
-tools/gensymbols.sh
 ```
 
-- A) The tree above. The root goes from 43 entries to 24.
+- A) The tree above. The root goes from 41 entries to 24.
 - B) The same, with `core/` in place of `src/`.
-- C) Only `driver.lua` and `gensymbols.sh` move.
 - D) Leave it.
 
 What A costs:
@@ -74,13 +69,13 @@ What A costs:
   `-I$(LUNATIK)/include` is one of them. One that passes `-I$(LUNATIK)` alone stops finding
   `lunatik.h`.
 - [openwrt_feed](https://github.com/luainkernel/openwrt_feed), read at `1b8f792`, which builds
-  v4.4.1, installs `driver.lua`, runs `./gensymbols.sh` and ships `lunatik_run.ko` by path, the last
-  of which moves under `src/` in the build tree. Its next version has to follow.
+  v4.4.1, ships `lunatik_run.ko` by path, which moves under `src/` in the build tree. Its next
+  version has to follow.
 
-B costs what A does. C costs the `Makefile`, `AGENTS.md`, the tree rule and the same feed.
+B costs what A does.
 
 Recommendation: A. Over B, `src/` is the name luaebpf's compiler has from `cbd4ec9`, and the one
-lttng-modules has beside its `include/`. Over C and D, it takes out of the root the 18 files that
+lttng-modules has beside its `include/`. Over D, it takes out of the root the 18 files that
 crowd it, and separates a binding's headers from the core's own.
 
 ## D3. Lunatik's generated site leaves `doc/`
@@ -192,7 +187,6 @@ Each is one pull request, and each repository builds after each, which its pull 
 
 | Step | Repository | What lands | After |
 |------|------------|------------|-------|
-| 1 | Lunatik | `driver.lua` and `gensymbols.sh` move (D1 A, B or C) | |
 | 2 | Lunatik | the public headers move to `include/`, which `Kbuild` already searches (D1 A or B) | best after #2909 and #3232 |
 | 3 | Lunatik | the core's C files move (D1 A or B) | 2, and best after #2909 |
 | 4 | Lunatik | the site moves to `site/` (D3) | |
